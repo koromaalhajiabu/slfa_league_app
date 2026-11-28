@@ -86,14 +86,12 @@
 <link rel="stylesheet" href="buttons-compact.css?v=10">
 <link rel="preload" as="style" href="league-pages.css?v=7" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="league-pages.css?v=7"></noscript>
 <link rel="preload" as="style" href="competition-history.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="competition-history.css?v=1"></noscript>
-<link rel="preload" as="style" href="publications.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="publications.css?v=1"></noscript>
 <link rel="preload" as="style" href="football-intelligence.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="football-intelligence.css?v=1"></noscript>
 <link rel="preload" as="style" href="player-stats.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="player-stats.css"></noscript>
 <link rel="preload" as="style" href="player-directory.css?v=2" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="player-directory.css?v=2"></noscript>
 <link rel="preload" as="style" href="player-profile.css?v=5" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="player-profile.css?v=5"></noscript>
 <link rel="preload" as="style" href="matchday-premium.css?v=3" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="matchday-premium.css?v=3"></noscript>
 <link rel="preload" as="style" href="news-centre.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="news-centre.css"></noscript>
-<link rel="preload" as="style" href="premium-media.css?v=3" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="premium-media.css?v=3"></noscript>
 <link rel="stylesheet" href="premium-theme.css?v=64">
 <link rel="stylesheet" href="flag-mobile.css?v=17">
 <link rel="preload" as="style" href="home-dashboard.css?v=4" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="home-dashboard.css?v=4"></noscript>
@@ -266,6 +264,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
       <button role="tab" data-tab="players" aria-selected="false">Players</button>
       <button role="tab" data-tab="news" aria-selected="false">News</button>
       <button role="tab" data-tab="videos" aria-selected="false">Media Centre</button>
+      <button role="tab" data-tab="publications" aria-selected="false">Digital Publications</button>
     </nav>
 
     <section id="matchDay" class="matchday" aria-label="Match day" hidden></section>
@@ -517,7 +516,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 })();
 </script>
 <script src="match-minute-format.js?v=1"></script>
-<script src="public.js?v=96"></script>
+<script src="public.js?v=97"></script>
 <script src="match-centre.js?v=95"></script>
 <script>
 /* Load secondary public sections after the first league view has rendered.
@@ -531,14 +530,12 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 (function () {
   var files = [
     'league-pages.js?v=82',
-    'home-dashboard.js?v=7',
+    'home-dashboard.js?v=8',
     'football-intelligence.js?v=1',
-    'premium-media.js?v=7',
     'player-profile.js?v=6',
     'player-directory.js?v=6',
     'cosmic-theme.js?v=21',
     'competition-history.js?v=1',
-    'publications-public.js?v=2'
   ];
   function start() {
     var remaining = files.length;
