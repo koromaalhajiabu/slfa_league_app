@@ -1180,3 +1180,12 @@ html body .slfa-club-share { margin:6px 0 10px; padding:8px 12px; border-radius:
   .alert-dialog-panel { max-height:90dvh; padding:16px; }
   .alert-dialog .alert-clubs-list { grid-template-columns:1fr; max-height:30dvh; }
 }
+
+
+/* Alert preferences use a fixed overlay instead of the native dialog API for consistent Android/PWA behaviour. */
+.alert-dialog { position:fixed; inset:0; z-index:100000; display:grid; place-items:center; width:100%; max-width:none; height:100%; max-height:none; box-sizing:border-box; margin:0; padding:14px; border:0; border-radius:0; overflow:auto; background:rgba(5,18,12,.78); }
+.alert-dialog[hidden] { display:none !important; }
+.alert-dialog:not([hidden]) { display:grid !important; }
+.alert-dialog-panel { width:min(680px,100%); max-height:88dvh; box-sizing:border-box; overflow:auto; border:1px solid rgba(22,131,74,.22); border-radius:22px; color:var(--ink); background:var(--surface,#fff); box-shadow:0 24px 80px rgba(0,0,0,.32); padding:clamp(16px,4vw,26px); overscroll-behavior:contain; }
+.alert-dialog .alert-clubs-box[hidden] { display:none !important; }
+@media(max-width:480px) { .alert-dialog { padding:9px; } .alert-dialog-panel { width:100%; max-height:90dvh; padding:16px; border-radius:18px; } }
