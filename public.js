@@ -145,6 +145,50 @@
     publicTabLoaded[activePublicTab] = false;
     loadPublicTab(activePublicTab, true);
   }
+  var optionalAssetPromises = Object.create(null);
+  function ensureOptionalStyle(href) {
+    if (document.querySelector('link[data-slfa-optional-style="' + href.replace(/"/g, '') + '"]')) return Promise.resolve();
+    var key = 'style:' + href;
+    if (optionalAssetPromises[key]) return optionalAssetPromises[key];
+    optionalAssetPromises[key] = new Promise(function (resolve) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.setAttribute('data-slfa-optional-style', href);
+      link.onload = resolve;
+      link.onerror = resolve;
+      document.head.appendChild(link);
+    });
+    return optionalAssetPromises[key];
+  }
+  function ensureOptionalScript(src) {
+    if (document.querySelector('script[data-slfa-optional-script="' + src.replace(/"/g, '') + '"]')) {
+      return optionalAssetPromises['script:' + src] || Promise.resolve();
+    }
+    var key = 'script:' + src;
+    if (optionalAssetPromises[key]) return optionalAssetPromises[key];
+    optionalAssetPromises[key] = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.setAttribute('data-slfa-optional-script', src);
+      script.onload = resolve;
+      script.onerror = function () { delete optionalAssetPromises[key]; reject(new Error('Optional section failed to load: ' + src)); };
+      document.body.appendChild(script);
+    });
+    return optionalAssetPromises[key];
+  }
+  function loadOptionalSection(styleHref, scriptSrc, onReady, onError) {
+    Promise.all([ensureOptionalStyle(styleHref), ensureOptionalScript(scriptSrc)]).then(onReady).catch(function () {
+      if (onError) onError();
+    });
+  }
+  function loadPublications() {
+    if (window.slfaPublicationsOpen) { window.slfaPublicationsOpen(); return; }
+    loadOptionalSection('publications.css?v=1', 'publications-public.js?v=3', function () {
+      if (window.slfaPublicationsOpen) window.slfaPublicationsOpen();
+    });
+  }
   function loadPublicTab(name, force) {
     if (!name || name === 'matches' || name === 'live') return;
     if (!force && publicTabLoaded[name]) return;
@@ -154,6 +198,7 @@
     else if (name === 'players') loadPlayers();
     else if (name === 'news') loadNews();
     else if (name === 'videos') loadVideos();
+    else if (name === 'publications') loadPublications();
   }
   document.querySelectorAll('[data-tab]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -473,6 +518,10 @@
   function localFavs() { try { return JSON.parse(localStorage.getItem('slfa_fav_clubs') || '[]'); } catch (e) { return []; } }
   function saveLocalFavs(list) { try { localStorage.setItem('slfa_fav_clubs', JSON.stringify(list)); } catch (e) {} }
   var favsLoadedFor = null, favsInFlight = null, favsInFlightUser = null;
+  function publishFavouriteSnapshot() {
+    window.slfaFavouriteClubs = myFavList.slice();
+    document.dispatchEvent(new CustomEvent('slfa:favourites-ready', { detail: { clubs: window.slfaFavouriteClubs.slice() } }));
+  }
   function loadFavs(force) {
     return db.auth.getSession().then(function (u) {
       var user = u.data && u.data.session && u.data.session.user;
@@ -481,6 +530,7 @@
         myFavIds = {}; myFavNames = {}; myFavList = list.slice();
         list.forEach(function (f) { myFavIds[f.id] = true; myFavNames[f.name] = true; });
         favsLoadedFor = 'anonymous';
+        publishFavouriteSnapshot();
         return;
       }
       var userId = String(user.id);
@@ -494,6 +544,7 @@
           if (!name) return;
           myFavIds[f.club_id] = true; myFavNames[name] = true; myFavList.push({ id: f.club_id, name: name });
         });
+        publishFavouriteSnapshot();
         if (!r.error) favsLoadedFor = userId;
       }).then(function () {
         favsInFlight = null; favsInFlightUser = null;
@@ -541,6 +592,7 @@
       var list = localFavs();
       myFavIds = {}; myFavNames = {}; myFavList = list.slice();
       list.forEach(function (f) { myFavIds[f.id] = true; myFavNames[f.name] = true; });
+      publishFavouriteSnapshot();
       renderMyClub();
     }
   });
@@ -902,9 +954,8 @@
     wireShare();
   }
 
-  // Video highlights and replays: published news posts that carry a video link
-  function loadVideos() {
-    if (window.slfaPremiumMediaLoad) { window.slfaPremiumMediaLoad(); return; }
+  // Video assets are downloaded only when the Media Centre tab is opened.
+  function loadLegacyVideos() {
     var box = $('videoList'); if (!box) return;
     var q = db.from('media_posts').select('id, title, category, video_url, published_at, league_id').eq('status', 'PUBLISHED').not('video_url', 'is', null);
     if (currentLeague) q = q.or('league_id.is.null,league_id.eq.' + currentLeague);
@@ -917,6 +968,13 @@
           '<a class="btnlink" href="' + esc(v.video_url) + '" target="_blank" rel="noopener">Watch</a></article>';
       }).join('') : empty('No videos yet.'));
     });
+  }
+  function loadVideos() {
+    if (window.slfaPremiumMediaLoad) { window.slfaPremiumMediaLoad(); return; }
+    loadOptionalSection('premium-media.css?v=3', 'premium-media.js?v=8', function () {
+      if (window.slfaPremiumMediaLoad) window.slfaPremiumMediaLoad();
+      else loadLegacyVideos();
+    }, loadLegacyVideos);
   }
 
   // Sharing
