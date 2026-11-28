@@ -314,3 +314,60 @@ html[data-theme="light"] body[data-portal] .slfa-dashboard-return {
   border-color: rgba(10,40,80,.2);
   box-shadow: 0 7px 20px rgba(10,30,50,.22);
 }
+
+/* Navigation and mobile usability hardening — v4. */
+html { scroll-padding-top: 112px; }
+body[data-portal] #roleTools h2,
+body[data-portal] #portalArea h2,
+body[data-portal] #laApp h2,
+body:not([data-portal]) [id] { scroll-margin-top: 112px; }
+body[data-portal] .portal { padding-bottom: 104px; }
+.slfa-workspace-nav summary { min-height: 52px; -webkit-tap-highlight-color: transparent; }
+.slfa-workspace-nav summary:focus-visible,
+.slfa-workspace-nav__links a:focus-visible {
+  outline: 3px solid rgba(68,190,139,.75);
+  outline-offset: 2px;
+}
+.slfa-workspace-nav__links a { min-height: 42px; display: flex; align-items: center; }
+body:not([data-portal]) .tabs { scroll-padding-inline: 12px; }
+body:not([data-portal]) .tabs button { min-height: 46px; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 600px) {
+  body:not([data-portal]) .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+    padding: 8px 0 12px;
+    scroll-snap-type: none;
+  }
+  body:not([data-portal]) .tabs button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 8px;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  body:not([data-portal]) .top-controls { gap: 8px; }
+  body:not([data-portal]) .top-controls button,
+  body:not([data-portal]) .top-controls a,
+  body[data-portal] .portal-head .back {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  body[data-portal] .portal { padding-bottom: 116px; }
+  body[data-portal] .slfa-dashboard-return {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    border-radius: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+}
+
