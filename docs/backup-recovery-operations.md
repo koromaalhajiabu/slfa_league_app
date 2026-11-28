@@ -89,9 +89,9 @@ Snapshot from the implementation review:
 - Public tables without RLS: **0**.
 - Active scheduled jobs: **8**.
 - Cron runs in the preceding 24 hours: **1,683 successful** and **96 failed**. All 96 failures belong to obsolete job 2, which called the missing `public.close_unassigned_viewers()` function. That job is now inactive/unscheduled; the failure rows remain in the historical 24-hour window.
-- Public-schema `SECURITY DEFINER` functions: **165**; all 165 have a pinned `search_path`.
+- Public-schema `SECURITY DEFINER` functions: **164**; all 164 have a pinned `search_path`.
 - Anon-executable `SECURITY DEFINER` functions: **11**.
-- Authenticated-executable `SECURITY DEFINER` functions: **66**.
+- Authenticated-executable `SECURITY DEFINER` functions: **65**.
 
 The 11 anonymous endpoints include public league statistics, fan self-service operations protected by a high-entropy browser key, push-subscription preference operations bound to an unguessable push endpoint, the public push key, and bounded app-event logging. These endpoints were not blindly disabled because they support existing public features. The 66 authenticated functions also require function-by-function authorization review; a grant to `authenticated` alone is not proof of authorization. Several functions explicitly check `app_role()` or `auth.uid()`, but this inventory is not a substitute for testing every function with each role.
 
@@ -99,7 +99,7 @@ Security Advisor still needs a manual semantic review of the findings. Do not re
 
 ## Deployment and verification notes
 
-- The database migration is stored at `supabase/migrations/20261128232310_developer_operational_monitoring_snapshot.sql`.
+- The database migration is stored at `supabase/migrations/20261128232310_developer_operational_monitoring_snapshot.sql` and `supabase/migrations/20261128232445_move_developer_ops_snapshot_to_private_schema.sql`.
 - The RPC was created in the live database. A direct SQL-editor call without a signed-in Developer identity is expected to be rejected; verify the dashboard by signing into the Developer portal and using **Refresh reliability checks**.
 - The operational panel shows historical failed runs even when their cron job has since been unscheduled. The failure detail includes the job ID and last error so historical noise can be distinguished from active failures.
 - The database function does not create or upload backups. It reports the verified state honestly; an off-site database export, Storage-object backup, and isolated restore drill remain outstanding.
