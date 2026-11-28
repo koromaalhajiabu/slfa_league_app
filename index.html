@@ -84,12 +84,7 @@
 <link rel="stylesheet" href="match-centre.css?v=9">
 <link rel="preload" as="style" href="my-club.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="my-club.css?v=1"></noscript>
 <link rel="stylesheet" href="buttons-compact.css?v=10">
-<link rel="preload" as="style" href="league-pages.css?v=7" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="league-pages.css?v=7"></noscript>
-<link rel="preload" as="style" href="competition-history.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="competition-history.css?v=1"></noscript>
-<link rel="preload" as="style" href="football-intelligence.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="football-intelligence.css?v=1"></noscript>
 <link rel="preload" as="style" href="player-stats.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="player-stats.css"></noscript>
-<link rel="preload" as="style" href="player-directory.css?v=2" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="player-directory.css?v=2"></noscript>
-<link rel="preload" as="style" href="player-profile.css?v=5" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="player-profile.css?v=5"></noscript>
 <link rel="preload" as="style" href="matchday-premium.css?v=3" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="matchday-premium.css?v=3"></noscript>
 <link rel="preload" as="style" href="news-centre.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="news-centre.css"></noscript>
 <link rel="stylesheet" href="premium-theme.css?v=64">
@@ -523,43 +518,152 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 <script src="public.js?v=99"></script>
 <script src="match-centre.js?v=96"></script>
 <script>
-/* Load secondary public sections after the first league view has rendered.
-   The files are fetched in parallel (script.async = false keeps execution
-   in this list's order even though the browser downloads them all at
-   once), instead of one full network round trip at a time. On a slow or
-   high-latency connection that previously meant the Home, Insights,
-   Leagues, Media, Player and History tabs stayed unusable for as long as
-   nine chained round trips; now they are ready after roughly the slowest
-   single file. */
+/* Load secondary public modules only when requested. Core match and public data
+   remain untouched; section CSS and JavaScript are cached after first use. */
 (function () {
-  var files = [
-    'league-pages.js?v=82',
-    'home-dashboard.js?v=9',
-    'football-intelligence.js?v=1',
-    'player-profile.js?v=6',
-    'player-directory.js?v=6',
-    'cosmic-theme.js?v=21',
-    'competition-history.js?v=1',
-  ];
-  function start() {
-    var remaining = files.length;
-    function settled() {
-      remaining--;
-      if (remaining <= 0 && window.slfaPublicData) {
-        document.dispatchEvent(new CustomEvent('slfa:public-data-ready', { detail: window.slfaPublicData }));
-      }
+  'use strict';
+  var scripts = Object.create(null), styles = Object.create(null);
+  var featureReady = Object.create(null), featureLoads = Object.create(null);
+  var features = {
+    leagues: { script: 'league-pages.js?v=83', style: 'league-pages.css?v=7' },
+    insights: { script: 'football-intelligence.js?v=2', style: 'football-intelligence.css?v=1' },
+    players: { script: 'player-directory.js?v=7', style: 'player-directory.css?v=2' },
+    'records-rules': { script: 'competition-history.js?v=2', style: 'competition-history.css?v=1' }
+  };
+  function loadScript(src) {
+    if (scripts[src]) return scripts[src];
+    scripts[src] = new Promise(function (resolve, reject) {
+      var node = document.createElement('script');
+      node.src = src;
+      node.async = true;
+      node.onload = function () { resolve(); };
+      node.onerror = function () { delete scripts[src]; reject(new Error('Script failed: ' + src)); };
+      document.body.appendChild(node);
+    });
+    return scripts[src];
+  }
+  function loadStyle(href) {
+    if (styles[href]) return styles[href];
+    styles[href] = new Promise(function (resolve, reject) {
+      var node = document.createElement('link');
+      node.rel = 'stylesheet';
+      node.href = href;
+      node.onload = function () { resolve(); };
+      node.onerror = function () {
+        delete styles[href];
+        if (node.parentNode) node.parentNode.removeChild(node);
+        reject(new Error('Stylesheet failed: ' + href));
+      };
+      document.head.appendChild(node);
+    });
+    return styles[href];
+  }
+  function ensureFeature(key) {
+    var item = features[key];
+    if (!item) return Promise.reject(new Error('Unknown feature'));
+    if (featureReady[key]) return Promise.resolve();
+    if (featureLoads[key]) return featureLoads[key];
+    featureLoads[key] = Promise.all([loadStyle(item.style), loadScript(item.script)]).then(function () {
+      featureReady[key] = true;
+    }).catch(function (error) {
+      delete featureLoads[key];
+      throw error;
+    });
+    return featureLoads[key];
+  }
+  var nav = document.querySelector('.tabs');
+  function ensureTab(key, label, afterKey) {
+    if (!nav) return null;
+    var tab = nav.querySelector('[data-tab="' + key + '"]');
+    if (!tab) {
+      tab = document.createElement('button');
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('data-tab', key);
+      tab.setAttribute('aria-selected', 'false');
+      tab.textContent = label;
     }
-    files.forEach(function (file) {
-      var script = document.createElement('script');
-      script.src = file;
-      script.async = false;
-      script.onload = settled;
-      script.onerror = settled;
-      document.body.appendChild(script);
+    var after = afterKey ? nav.querySelector('[data-tab="' + afterKey + '"]') : null;
+    if (after && after.parentNode === nav) {
+      if (tab !== after.nextElementSibling) nav.insertBefore(tab, after.nextSibling);
+    } else if (tab.parentNode !== nav) nav.appendChild(tab);
+    return tab;
+  }
+  ensureTab('leagues', 'Leagues', 'matches');
+  ensureTab('insights', 'Insights', 'leagues');
+  ensureTab('records-rules', 'Records & Rules', null);
+
+  if (nav) nav.addEventListener('click', function (event) {
+    var tab = event.target.closest && event.target.closest('[data-tab]');
+    if (!tab) return;
+    var key = tab.getAttribute('data-tab');
+    if (!features[key] || featureReady[key]) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (tab.getAttribute('aria-busy') === 'true') return;
+    tab.setAttribute('aria-busy', 'true');
+    ensureFeature(key).then(function () {
+      tab.removeAttribute('aria-busy');
+      tab.click();
+    }).catch(function () {
+      tab.removeAttribute('aria-busy');
+      tab.title = 'This section could not load. Tap again to retry.';
+    });
+  }, true);
+
+  var profileReady = false, profileLoad = null;
+  function interceptProfile(event, trigger) {
+    if (!trigger || profileReady) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!profileLoad) {
+      profileLoad = Promise.all([
+        loadStyle('player-profile.css?v=5'),
+        loadScript('player-profile.js?v=7')
+      ]).then(function () {
+        profileReady = true;
+      }).catch(function (error) {
+        profileLoad = null;
+        throw error;
+      });
+    }
+    profileLoad.then(function () { trigger.click(); }).catch(function () {
+      trigger.setAttribute('aria-label', 'Player profile could not load. Activate again to retry.');
     });
   }
-  if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1400 });
-  else window.setTimeout(start, 700);
+  document.addEventListener('click', function (event) {
+    var trigger = event.target.closest && event.target.closest('[data-profile-player]');
+    interceptProfile(event, trigger);
+  }, true);
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    var trigger = event.target.closest && event.target.closest('[data-profile-player]');
+    interceptProfile(event, trigger);
+  }, true);
+
+  function idle(fn, timeout, fallback) {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: timeout });
+    else window.setTimeout(fn, fallback);
+  }
+  function afterFirstPaint(fn) {
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(fn);
+    });
+  }
+  afterFirstPaint(function () {
+    idle(function () { loadScript('home-dashboard.js?v=9').catch(function () {}); }, 1400, 450);
+    idle(function () { loadScript('cosmic-theme.js?v=22').catch(function () {}); }, 2600, 1500);
+  });
+
+  var hash = String(location.hash || '').toLowerCase();
+  var hashFeatures = { '#players': 'players', '#leagues': 'leagues', '#insights': 'insights', '#records-rules': 'records-rules' };
+  if (hashFeatures[hash]) {
+    var key = hashFeatures[hash];
+    ensureFeature(key).then(function () {
+      var tab = nav && nav.querySelector('[data-tab="' + key + '"]');
+      if (tab) tab.click();
+    }).catch(function () {});
+  }
 })();
 </script>
 </body>
