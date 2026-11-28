@@ -58,18 +58,20 @@
   function load(){
     host.innerHTML='<div class="si-loading">Loading verified league statistics…</div>';
     var shared=window.slfaPublicData;
-    var hasSharedCore=shared&&Array.isArray(shared.clubs)&&Array.isArray(shared.leagues)&&Array.isArray(shared.seasons);
+    var sharedClubs=shared&&Array.isArray(shared.clubs)&&shared.clubs.length?shared.clubs:null;
+    var sharedLeagues=shared&&Array.isArray(shared.leagues)&&shared.leagues.length?shared.leagues:null;
+    var sharedSeasons=shared&&Array.isArray(shared.seasons)&&shared.seasons.length?shared.seasons:null;
     function sharedResult(rows){return Promise.resolve({data:rows||[],error:null});}
     Promise.all([
       db.from('matches').select('id,league_id,season_id,match_date,match_status,home_team,away_team,home_score,away_score').order('match_date',{ascending:false}).limit(1000),
-      hasSharedCore?sharedResult(shared.clubs):db.from('league_clubs').select('club_name,league_id,logo_url,is_active').eq('is_active',true),
-      hasSharedCore?sharedResult(shared.leagues):db.from('leagues').select('id,name,is_active').eq('is_active',true),
+      sharedClubs?sharedResult(sharedClubs):db.from('league_clubs').select('club_name,league_id,logo_url,is_active').eq('is_active',true),
+      sharedLeagues?sharedResult(sharedLeagues):db.from('leagues').select('id,name,is_active').eq('is_active',true),
       db.from('league_standings').select('league_id,pos,club,mp,w,d,l,gf,ga,pts').order('pos',{ascending:true}),
       db.from('top_scorers').select('player,club,goals').order('goals',{ascending:false}).limit(100),
       db.from('top_assists').select('player,club,assists').order('assists',{ascending:false}).limit(100),
       db.from('clean_sheets').select('goalkeeper,club,clean_sheets').order('clean_sheets',{ascending:false}).limit(100),
       db.from('motm_awards').select('player,club,awards').order('awards',{ascending:false}).limit(100),
-      hasSharedCore?sharedResult(shared.seasons):db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date',{ascending:true})
+      sharedSeasons?sharedResult(sharedSeasons):db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date',{ascending:true})
     ]).then(function(r){
       matches=r[0].error?[]:(r[0].data||[]);clubs=r[1].error?[]:(r[1].data||[]);leagues=r[2].error?[]:(r[2].data||[]);standings=r[3].error?[]:(r[3].data||[]);
       scorers=r[4].error?[]:(r[4].data||[]);assists=r[5].error?[]:(r[5].data||[]);keepers=r[6].error?[]:(r[6].data||[]);awards=r[7].error?[]:(r[7].data||[]);seasons=r[8].error?[]:(r[8].data||[]);
