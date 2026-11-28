@@ -62,7 +62,6 @@
   }
   window.slfaPremiumMediaLoad=load;
   // The public tab router invokes this loader; do not attach a second tab-click load.
-  if(location.hash&&location.hash.indexOf('#media-')===0)nav.click();
   document.addEventListener('slfa:league-change',function(){if(!box.hidden)load();});
   window.addEventListener('online',function(){if(!box.hidden)load();});
 })();
