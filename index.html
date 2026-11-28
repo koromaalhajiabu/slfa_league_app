@@ -518,8 +518,8 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 })();
 </script>
 <script src="match-minute-format.js?v=1"></script>
-<script src="public.js?v=99"></script>
-<script src="match-centre.js?v=96"></script>
+<script src="public.js?v=100"></script>
+<script src="match-centre.js?v=97"></script>
 <script>
 /* Load secondary public modules only when requested. Core match and public data
    remain untouched; section CSS and JavaScript are cached after first use. */
@@ -653,9 +653,21 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
       window.requestAnimationFrame(fn);
     });
   }
+  function scheduleCosmicTheme() {
+    var delayElapsed = false, scheduled = false;
+    function tryLoad() {
+      if (!delayElapsed || scheduled || document.visibilityState === 'hidden') return;
+      scheduled = true;
+      document.removeEventListener('visibilitychange', tryLoad);
+      idle(function () { loadScript('cosmic-theme.js?v=22').catch(function () {}); }, 1800, 1200);
+    }
+    // Keep flag-themed CSS visible immediately; defer only the decorative JS atmosphere.
+    window.setTimeout(function () { delayElapsed = true; tryLoad(); }, 5000);
+    document.addEventListener('visibilitychange', tryLoad);
+  }
   afterFirstPaint(function () {
-    idle(function () { loadScript('home-dashboard.js?v=9').catch(function () {}); }, 1400, 450);
-    idle(function () { loadScript('cosmic-theme.js?v=22').catch(function () {}); }, 2600, 1500);
+    idle(function () { loadScript('home-dashboard.js?v=10').catch(function () {}); }, 1400, 450);
+    scheduleCosmicTheme();
   });
 
   var hash = String(location.hash || '').toLowerCase();
