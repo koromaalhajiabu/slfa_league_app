@@ -500,11 +500,14 @@
     }).then(function () { loading = false; });
   }
 
-  var tab = document.createElement('button');
-  tab.type = 'button'; tab.setAttribute('role','tab'); tab.setAttribute('data-tab','leagues');
-  tab.setAttribute('aria-selected','false'); tab.textContent = 'Leagues';
-  var matchesTab = nav.querySelector('[data-tab="matches"]');
-  nav.insertBefore(tab, matchesTab ? matchesTab.nextSibling : null);
+  var tab = nav.querySelector('[data-tab="leagues"]');
+  if (!tab) {
+    tab = document.createElement('button');
+    tab.type = 'button'; tab.setAttribute('role','tab'); tab.setAttribute('data-tab','leagues');
+    tab.setAttribute('aria-selected','false'); tab.textContent = 'Leagues';
+    var matchesTab = nav.querySelector('[data-tab="matches"]');
+    nav.insertBefore(tab, matchesTab ? matchesTab.nextSibling : null);
+  }
   host = document.createElement('div');
   host.className = 'view card slfa-lp-host'; host.id = 'leaguePages'; host.setAttribute('data-view','leagues'); host.hidden = true;
   var matchView = document.getElementById('matchList');
