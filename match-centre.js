@@ -4,7 +4,7 @@
   var db = window.slfaDb, host = document.getElementById('matchList');
   if (!db || !host) return;
   var matchesLoaded = false, allMatches = [], matches = [], seasons = [], leagueNames = {}, clubLogos = {}, leagueRows = [], clubRows = [], liveEvents = [], filter = 'all', chosenDate = '', chosenClub = '', updated = null, timer, fetchTimer, celebratedGoals = {}, commissionerConfirmed = {}, commissionerStatusRequested = Object.create(null), commissionerStatusGeneration = 0, visibleCount = 24;
-  var currentRows = [], recentRows = [], loadedHistory = [], historyCursor = null, hasMoreHistory = false, historyLoading = false, historyError = '', latestRefreshPromise = null, fullFetchPromise = null;
+  var currentRows = [], recentRows = [], undatedRows = [], loadedHistory = [], historyCursor = null, undatedCursorId = null, hasMoreHistory = false, hasMoreDateHistory = false, hasMoreUndated = false, historyLoading = false, historyError = '', latestRefreshPromise = null, fullFetchPromise = null;
   var HISTORY_PAGE_SIZE = 48;
   var MATCH_COLUMNS = 'id,match_date,venue,match_status,match_minute,status_set_at,current_half,league_id,season_id,home_team,away_team,home_score,away_score,motm_name,motm_jersey_number';
   // Season: the picker stores the chosen season; the default is the current season.
@@ -394,7 +394,7 @@
   }
   function rebuildMatches() {
     // Older pages are merged first so the most recent refresh wins for duplicate IDs.
-    allMatches = mergeMatchRows(loadedHistory.concat(recentRows, currentRows));
+    allMatches = mergeMatchRows(loadedHistory.concat(undatedRows, recentRows, currentRows));
     applySeason();
   }
   function fetchMatchRows() {
@@ -409,15 +409,25 @@
         .lt('match_date', todayStart)
         .order('match_date', { ascending: false })
         .order('id', { ascending: false })
+        .limit(HISTORY_PAGE_SIZE),
+      db.from('matches').select(MATCH_COLUMNS)
+        .is('match_date', null)
+        .order('id', { ascending: false })
         .limit(HISTORY_PAGE_SIZE)
     ]).then(function (results) {
       if (results[0].error) throw new Error(results[0].error.message || 'Current fixtures could not be loaded.');
       if (results[1].error) throw new Error(results[1].error.message || 'Recent results could not be loaded.');
+      if (results[2].error) throw new Error(results[2].error.message || 'Undated fixtures could not be loaded.');
       currentRows = results[0].data || [];
       recentRows = results[1].data || [];
+      undatedRows = results[2].data || [];
       var last = recentRows.length ? recentRows[recentRows.length - 1] : null;
+      var lastUndated = undatedRows.length ? undatedRows[undatedRows.length - 1] : null;
       historyCursor = last ? { date: last.match_date, id: last.id } : null;
-      hasMoreHistory = recentRows.length === HISTORY_PAGE_SIZE;
+      undatedCursorId = lastUndated ? lastUndated.id : null;
+      hasMoreDateHistory = recentRows.length === HISTORY_PAGE_SIZE;
+      hasMoreUndated = undatedRows.length === HISTORY_PAGE_SIZE;
+      hasMoreHistory = hasMoreDateHistory || hasMoreUndated;
       historyError = '';
       rebuildMatches();
       return true;
@@ -450,32 +460,63 @@
       });
   }
   function loadOlderMatches() {
-    if (historyLoading || !hasMoreHistory || !historyCursor) return Promise.resolve(false);
+    if (historyLoading || !hasMoreHistory) return Promise.resolve(false);
     historyLoading = true;
     historyError = '';
     render();
-    var cursor = historyCursor;
-    var condition = 'match_date.lt.' + cursor.date + ',and(match_date.eq.' + cursor.date + ',id.lt.' + cursor.id + ')';
-    return db.from('matches').select(MATCH_COLUMNS)
-      .or(condition)
-      .order('match_date', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(HISTORY_PAGE_SIZE)
-      .then(function (result) {
-        if (result.error) throw new Error(result.error.message || 'Older matches could not be loaded.');
-        var rows = result.data || [];
-        if (rows.length) {
-          loadedHistory = mergeMatchRows(loadedHistory.concat(rows));
-          var last = rows[rows.length - 1];
-          historyCursor = { date: last.match_date, id: last.id };
-          hasMoreHistory = rows.length === HISTORY_PAGE_SIZE;
-        } else {
-          hasMoreHistory = false;
-        }
+    var requests = [];
+    if (hasMoreDateHistory && historyCursor) {
+      var cursor = historyCursor;
+      var condition = 'match_date.lt.' + cursor.date + ',and(match_date.eq.' + cursor.date + ',id.lt.' + cursor.id + ')';
+      requests.push({
+        kind: 'dated',
+        promise: db.from('matches').select(MATCH_COLUMNS)
+          .or(condition)
+          .order('match_date', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(HISTORY_PAGE_SIZE)
+      });
+    }
+    if (hasMoreUndated && undatedCursorId != null) {
+      requests.push({
+        kind: 'undated',
+        promise: db.from('matches').select(MATCH_COLUMNS)
+          .is('match_date', null)
+          .lt('id', undatedCursorId)
+          .order('id', { ascending: false })
+          .limit(HISTORY_PAGE_SIZE)
+      });
+    }
+    if (!requests.length) {
+      hasMoreHistory = false;
+      historyLoading = false;
+      render();
+      return Promise.resolve(false);
+    }
+    return Promise.all(requests.map(function (item) { return item.promise; }))
+      .then(function (results) {
+        var pageRows = [];
+        results.forEach(function (result, index) {
+          if (result.error) throw new Error(result.error.message || 'Older matches could not be loaded.');
+          var rows = result.data || [];
+          pageRows = pageRows.concat(rows);
+          if (requests[index].kind === 'dated') {
+            if (rows.length) {
+              var lastDate = rows[rows.length - 1];
+              historyCursor = { date: lastDate.match_date, id: lastDate.id };
+            }
+            hasMoreDateHistory = rows.length === HISTORY_PAGE_SIZE;
+          } else {
+            if (rows.length) undatedCursorId = rows[rows.length - 1].id;
+            hasMoreUndated = rows.length === HISTORY_PAGE_SIZE;
+          }
+        });
+        loadedHistory = mergeMatchRows(loadedHistory.concat(pageRows));
+        hasMoreHistory = hasMoreDateHistory || hasMoreUndated;
         applySeason();
         publishPublicData();
         render();
-        return rows.length > 0;
+        return pageRows.length > 0;
       })
       .catch(function () {
         historyError = 'Older matches could not be loaded. Check your connection and retry.';
@@ -489,7 +530,7 @@
   }
   function ensureSelectedSeasonMatches() {
     var sel = selectedSeason();
-    if (!sel || matches.length || !hasMoreHistory || historyLoading || historyError) return;
+    if (!sel || matches.length || !hasMoreDateHistory || historyLoading || historyError) return;
     var cursorDay = historyCursor ? String(historyCursor.date).slice(0, 10) : '';
     if (sel.start_date && cursorDay && cursorDay <= String(sel.start_date)) return;
     loadOlderMatches().then(function (loaded) {
