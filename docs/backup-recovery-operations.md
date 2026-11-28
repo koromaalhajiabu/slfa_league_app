@@ -93,7 +93,7 @@ Snapshot from the implementation review:
 - Anon-executable `SECURITY DEFINER` functions: **11**.
 - Authenticated-executable `SECURITY DEFINER` functions: **65**.
 
-The 11 anonymous endpoints include public league statistics, fan self-service operations protected by a high-entropy browser key, push-subscription preference operations bound to an unguessable push endpoint, the public push key, and bounded app-event logging. These endpoints were not blindly disabled because they support existing public features. The 66 authenticated functions also require function-by-function authorization review; a grant to `authenticated` alone is not proof of authorization. Several functions explicitly check `app_role()` or `auth.uid()`, but this inventory is not a substitute for testing every function with each role.
+The 11 anonymous endpoints include public league statistics, fan self-service operations protected by a high-entropy browser key, push-subscription preference operations bound to an unguessable push endpoint, the public push key, and bounded app-event logging. These endpoints were not blindly disabled because they support existing public features. The 65 authenticated functions also require function-by-function authorization review; a grant to `authenticated` alone is not proof of authorization. Several functions explicitly check `app_role()` or `auth.uid()`, but this inventory is not a substitute for testing every function with each role.
 
 Security Advisor still needs a manual semantic review of the findings. Do not revoke execute privileges wholesale: doing so can break public fan features and staff workflows. The Developer Panel links directly to the Security Advisor for ongoing review.
 
