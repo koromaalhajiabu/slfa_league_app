@@ -823,3 +823,112 @@ html body #matchList .slfa-mc-share {
   padding:0 !important;
   border:0 !important;
 }
+
+
+/* Bundled homepage dashboard styles (formerly home-dashboard.css). */
+/* SLFA premium public homepage dashboard */
+.slfa-home-dashboard{display:grid;gap:14px;margin:14px 0 18px}
+.slfa-home-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px}
+.slfa-home-topline span{color:#b9efd0;font-size:9px;font-weight:800;letter-spacing:.18em}
+.slfa-home-topline small{color:#c5dfd0;font-size:10px}
+.slfa-home-feature{position:relative;overflow:hidden;padding:20px;border:1px solid rgba(139,245,190,.28);border-radius:22px;background:radial-gradient(90% 130% at 0% 0%,rgba(31,196,121,.32),transparent 60%),linear-gradient(135deg,rgba(4,41,77,.96),rgba(2,21,51,.98));box-shadow:0 20px 48px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.07)}
+.slfa-home-feature:after{content:"";position:absolute;right:-70px;top:-105px;width:230px;height:230px;border:1px solid rgba(176,255,211,.16);border-radius:50%;box-shadow:0 0 0 24px rgba(176,255,211,.035),0 0 0 50px rgba(176,255,211,.025);pointer-events:none}
+.slfa-home-feature-head{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.slfa-home-feature-head strong{color:#d4f9e2;font-size:10px;letter-spacing:.13em;text-transform:uppercase}
+.slfa-home-live{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid rgba(255,143,151,.4);border-radius:999px;background:rgba(120,28,42,.32);color:#fff;font-size:9px;font-weight:850;letter-spacing:.08em}
+.slfa-home-live:before{content:"";width:7px;height:7px;border-radius:50%;background:#ff6977;box-shadow:0 0 10px #ff6977;animation:slfa-home-pulse 1.4s infinite}
+@keyframes slfa-home-pulse{50%{opacity:.38;transform:scale(.78)}}
+.slfa-home-match{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.slfa-home-side{display:grid;justify-items:center;gap:9px;min-width:0;text-align:center}
+.slfa-home-crest{display:grid;place-items:center;width:66px;height:66px;padding:6px;border:1px solid rgba(210,255,229,.28);border-radius:20px;background:rgba(255,255,255,.09);object-fit:contain}
+.slfa-home-crest-fallback{color:#c7f6da;font-size:23px;font-weight:850}
+.slfa-home-side strong{max-width:100%;color:#fff;font-size:clamp(11px,2.8vw,14px);line-height:1.35;overflow-wrap:anywhere}
+.slfa-home-score{color:#fff;font-size:clamp(24px,7vw,36px);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:.04em;text-align:center;white-space:nowrap}
+.slfa-home-vs{color:#bde8d0;font-size:11px;font-weight:800;letter-spacing:.12em}
+.slfa-home-meta{position:relative;z-index:1;display:flex;justify-content:center;flex-wrap:wrap;gap:7px 14px;margin-top:16px;color:#d1eadb;font-size:10px;text-align:center}
+.slfa-home-meta span{display:inline-flex;align-items:center;gap:5px}
+.slfa-home-feature-foot{position:relative;z-index:1;display:flex;justify-content:center;margin-top:14px}
+.slfa-home-feature-foot button{padding:9px 15px;border:1px solid rgba(170,255,210,.32);border-radius:999px;background:rgba(255,255,255,.09);color:#f4fff8;font-size:10px;font-weight:750}
+.slfa-home-empty{position:relative;z-index:1;padding:18px 8px;color:#d6eee0;font-size:12px;line-height:1.6;text-align:center}
+.slfa-home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.slfa-home-stat{min-width:0;padding:13px 12px;border:1px solid rgba(125,241,184,.2);border-radius:15px;background:linear-gradient(145deg,rgba(7,41,78,.72),rgba(2,24,56,.82))}
+.slfa-home-stat strong{display:block;color:#f4fff8;font-size:clamp(19px,4vw,25px);font-variant-numeric:tabular-nums}
+.slfa-home-stat span{display:block;margin-top:4px;color:#c8e8d5;font-size:9px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.slfa-home-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.slfa-home-shortcut{display:flex;align-items:center;gap:9px;min-width:0;padding:12px 10px;border:1px solid rgba(125,241,184,.2);border-radius:14px;background:rgba(4,33,68,.66);color:#f2fff7;text-align:left;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+.slfa-home-shortcut:hover{transform:translateY(-2px);border-color:rgba(112,221,255,.6);background:rgba(4,41,79,.82)}
+.slfa-home-shortcut i{display:grid;place-items:center;flex:0 0 31px;width:31px;height:31px;border-radius:10px;background:rgba(98,230,160,.13);color:#a8f5c9;font-style:normal;font-size:16px}
+.slfa-home-shortcut span{min-width:0;color:#f2fff7;font-size:10px;font-weight:750;line-height:1.3}
+@media(max-width:520px){.slfa-home-feature{padding:16px 13px}.slfa-home-crest{width:54px;height:54px;border-radius:16px}.slfa-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.slfa-home-stat{padding:11px 9px}}
+@media(prefers-reduced-motion:reduce){.slfa-home-live:before{animation:none}.slfa-home-shortcut{transition:none}}
+
+/* Supporter fixture planner and one-tap calendar export */
+.slfa-home-upcoming{overflow:hidden;border:1px solid rgba(125,241,184,.2);border-radius:17px;background:linear-gradient(145deg,rgba(7,41,78,.72),rgba(2,24,56,.82))}
+.slfa-home-upcoming-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-bottom:1px solid rgba(125,241,184,.16)}
+.slfa-home-upcoming-head>div{display:grid;gap:4px}
+.slfa-home-upcoming-head>div span{color:#b9efd0;font-size:8px;font-weight:850;letter-spacing:.15em}
+.slfa-home-upcoming-head>div strong{color:#f4fff8;font-size:14px}
+.slfa-home-upcoming-head button{padding:9px 11px;border:1px solid rgba(170,255,210,.34);border-radius:999px;background:rgba(255,255,255,.08);color:#f4fff8;font-size:9px;font-weight:800}
+.slfa-home-fixture{padding:11px 14px;border-bottom:1px solid rgba(125,241,184,.12)}
+.slfa-home-fixture:last-child{border-bottom:0}
+.slfa-home-fixture strong{display:block;color:#fff;font-size:11px;line-height:1.4}
+.slfa-home-fixture strong span{color:#9bd9b6;font-size:9px}
+.slfa-home-fixture small{display:block;margin-top:4px;color:#c8e8d5;font-size:9px;line-height:1.4}
+.slfa-home-fixture-empty{padding:8px 12px}
+@media(max-width:390px){.slfa-home-upcoming-head{align-items:flex-start;flex-direction:column}.slfa-home-upcoming-head button{width:100%}}
+
+
+/* Personalised supporter dashboard and match reminders */
+.slfa-home-remind{flex:0 0 auto;align-self:center;padding:8px 10px;border:1px solid rgba(170,255,210,.34);border-radius:10px;background:rgba(255,255,255,.08);color:#f4fff8;font-size:9px;font-weight:800;cursor:pointer}
+.slfa-home-remind[aria-pressed=true]{border-color:rgba(115,230,173,.65);background:rgba(16,139,76,.28)}
+.slfa-home-remind:disabled{opacity:.55;cursor:wait}
+.slfa-supporter-dashboard{display:grid;gap:12px;padding:15px;border:1px solid rgba(125,241,184,.24);border-radius:19px;background:linear-gradient(145deg,rgba(10,47,60,.88),rgba(5,27,48,.95));box-shadow:0 14px 34px rgba(0,0,0,.2)}
+.slfa-supporter-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.slfa-supporter-head>div{display:grid;gap:4px}
+.slfa-supporter-head span{color:#aeeac6;font-size:8px;font-weight:900;letter-spacing:.16em}
+.slfa-supporter-head strong{color:#f4fff8;font-size:15px}
+.slfa-supporter-head small{color:#c5e4d2;font-size:8px}
+.slfa-supporter-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.slfa-supporter-groups section,.slfa-supporter-fixtures{min-width:0;padding:11px;border:1px solid rgba(154,235,190,.14);border-radius:13px;background:rgba(255,255,255,.035)}
+.slfa-supporter-dashboard h4{margin:0 0 8px;color:#d8f6e3;font-size:10px;font-weight:850}
+.slfa-follow-list{display:flex;flex-wrap:wrap;gap:6px}
+.slfa-follow-chip{max-width:100%;padding:6px 8px;border:1px solid rgba(145,233,185,.2);border-radius:999px;background:rgba(21,132,75,.16);color:#effff5;font-size:9px;overflow-wrap:anywhere}
+.slfa-supporter-empty,.slfa-supporter-hint,.slfa-supporter-loading{margin:0;color:#c4dfcf;font-size:9px;line-height:1.55}
+.slfa-supporter-fixtures{display:grid;gap:8px}
+.slfa-supporter-match{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px 0;border-top:1px solid rgba(154,235,190,.12)}
+.slfa-supporter-match:first-of-type{border-top:0}
+.slfa-supporter-match span{display:grid;gap:4px;min-width:0}
+.slfa-supporter-match strong{color:#f4fff8;font-size:10px;overflow-wrap:anywhere}
+.slfa-supporter-match small{color:#c5dfd0;font-size:8px}
+.slfa-supporter-match button{flex:0 0 auto;padding:7px 9px;border:1px solid rgba(170,255,210,.34);border-radius:9px;background:rgba(255,255,255,.08);color:#f4fff8;font-size:8px;font-weight:800}
+.slfa-supporter-hint{padding-top:2px;color:#aeeac6}
+@media(max-width:520px){.slfa-supporter-groups{grid-template-columns:1fr}.slfa-supporter-match{align-items:flex-start}.slfa-home-fixture{display:flex;align-items:center;justify-content:space-between;gap:10px}.slfa-home-remind{max-width:118px;white-space:normal}}
+
+
+/* Supporter-first home layout: make followed clubs and players a primary destination. */
+.slfa-supporter-dashboard{border-color:rgba(117,245,174,.42);background:linear-gradient(135deg,rgba(8,75,54,.96),rgba(5,31,54,.98));box-shadow:0 18px 40px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.07)}
+.slfa-supporter-head strong{font-size:16px}
+.slfa-supporter-actions{display:flex;flex-wrap:wrap;gap:8px}
+.slfa-supporter-actions button,.slfa-home-quick-actions button{min-height:38px;padding:9px 13px;border:1px solid rgba(145,238,184,.34);border-radius:999px;background:linear-gradient(135deg,rgba(16,148,84,.36),rgba(0,114,198,.2));color:#f1fff6;font-size:10px;font-weight:800;cursor:pointer}
+.slfa-supporter-actions button:focus-visible,.slfa-home-quick-actions button:focus-visible{outline:2px solid #a8f5c9;outline-offset:3px}
+.slfa-home-quick-table{overflow:hidden;border:1px solid rgba(145,238,184,.3);border-radius:17px;background:linear-gradient(145deg,rgba(7,41,78,.8),rgba(2,24,56,.91))}
+.slfa-home-quick-table>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;cursor:pointer;list-style:none}
+.slfa-home-quick-table>summary::-webkit-details-marker{display:none}
+.slfa-home-quick-table>summary>span:first-child{display:grid;gap:4px}
+.slfa-home-quick-table>summary small{color:#aeeac6;font-size:8px;font-weight:900;letter-spacing:.16em}
+.slfa-home-quick-table>summary strong{color:#f4fff8;font-size:14px}
+.slfa-home-quick-chevron{display:grid;place-items:center;width:29px;height:29px;border:1px solid rgba(145,238,184,.3);border-radius:50%;color:#baf4d0;font-size:17px;transition:transform .18s ease}
+.slfa-home-quick-table[open] .slfa-home-quick-chevron{transform:rotate(45deg)}
+.slfa-home-quick-body{display:grid;gap:10px;padding:0 13px 12px}
+.slfa-home-quick-group{min-width:0;padding:10px;border:1px solid rgba(145,238,184,.15);border-radius:12px;background:rgba(255,255,255,.035)}
+.slfa-home-quick-group h4{margin:0 0 7px;color:#d8f6e3;font-size:10px}
+.slfa-home-quick-scroll{max-width:100%;overflow-x:auto}
+.slfa-home-quick-scroll table{width:100%;border-collapse:collapse;font-size:10px;font-variant-numeric:tabular-nums}
+.slfa-home-quick-scroll th,.slfa-home-quick-scroll td{padding:7px 8px;border-bottom:1px solid rgba(145,238,184,.12);text-align:left;white-space:nowrap}
+.slfa-home-quick-scroll th{color:#aeeac6;font-size:8px;text-transform:uppercase;letter-spacing:.07em}
+.slfa-home-quick-scroll td{color:#eefaf2}
+.slfa-home-quick-scroll td:first-child{color:#9be9ba;font-weight:800}
+.slfa-home-quick-scroll td:last-child strong{color:#fff}
+.slfa-home-quick-empty{margin:0;padding:10px 3px;color:#c4dfcf;font-size:9px;line-height:1.5}
+.slfa-home-quick-actions{display:flex;justify-content:flex-end;padding:0 13px 13px}
+@media(max-width:520px){.slfa-supporter-dashboard{padding:13px}.slfa-supporter-actions button{flex:1 1 auto}.slfa-home-quick-table>summary{padding:12px}}
