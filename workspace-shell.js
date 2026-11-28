@@ -4,6 +4,15 @@
   var body = document.body;
   if (!body || !body.hasAttribute('data-portal')) return;
 
+  var textLabels = currentLabels();
+  var homeLink = document.createElement('a');
+  homeLink.className = 'slfa-dashboard-return';
+  homeLink.href = 'index.html';
+  homeLink.textContent = '← ' + textLabels.backToDashboard;
+  homeLink.setAttribute('aria-label', textLabels.backToDashboard);
+  homeLink.setAttribute('title', textLabels.backToDashboard);
+  document.body.appendChild(homeLink);
+
   var isLeagueAdmin = body.getAttribute('data-portal') === 'LEAGUE_ADMIN';
   var workspace = document.getElementById(isLeagueAdmin ? 'laApp' : 'portalArea');
   if (!workspace) return;
@@ -11,10 +20,10 @@
   var navId = 'slfaWorkspaceNavigation';
   var lastSignature = '';
   var labels = {
-    en: { navigation: 'Workspace navigation', hint: 'Jump to a section', dashboard: 'Dashboard', competition: 'Competition', match: 'Match operations', people: 'Clubs and players', media: 'Media and content', governance: 'Governance and reports', other: 'Other sections' },
-    fr: { navigation: 'Navigation de l’espace', hint: 'Accéder à une rubrique', dashboard: 'Vue d’ensemble', competition: 'Compétitions', match: 'Opérations de match', people: 'Clubs et joueurs', media: 'Médias et contenu', governance: 'Gouvernance et rapports', other: 'Autres rubriques' },
-    kri: { navigation: 'Navi-gation', hint: 'Go na wan seka', dashboard: 'Dashbɔd', competition: 'Kɔmpitishɔn', match: 'Mach dɛn', people: 'Klob ɛn pleya dɛn', media: 'Media ɛn kɔntɛnt', governance: 'Gɔvɛnans ɛn ripɔt dɛn', other: 'Oda seka dɛn' },
-    ar: { navigation: 'التنقل داخل مساحة العمل', hint: 'انتقل إلى قسم', dashboard: 'نظرة عامة', competition: 'المسابقات', match: 'عمليات المباريات', people: 'الأندية واللاعبون', media: 'الإعلام والمحتوى', governance: 'الحوكمة والتقارير', other: 'أقسام أخرى' }
+    en: { navigation: 'Workspace navigation', hint: 'Jump to a section', dashboard: 'Dashboard', competition: 'Competition', match: 'Match operations', people: 'Clubs and players', media: 'Media and content', governance: 'Governance and reports', other: 'Other sections', backToDashboard: 'Back to Dashboard' },
+    fr: { navigation: 'Navigation de l’espace', hint: 'Accéder à une rubrique', dashboard: 'Vue d’ensemble', competition: 'Compétitions', match: 'Opérations de match', people: 'Clubs et joueurs', media: 'Médias et contenu', governance: 'Gouvernance et rapports', other: 'Autres rubriques', backToDashboard: 'Retour au tableau de bord' },
+    kri: { navigation: 'Navi-gation', hint: 'Go na wan seka', dashboard: 'Dashbɔd', competition: 'Kɔmpitishɔn', match: 'Mach dɛn', people: 'Klob ɛn pleya dɛn', media: 'Media ɛn kɔntɛnt', governance: 'Gɔvɛnans ɛn ripɔt dɛn', other: 'Oda seka dɛn', backToDashboard: 'Go bak to Dashbɔd' },
+    ar: { navigation: 'التنقل داخل مساحة العمل', hint: 'انتقل إلى قسم', dashboard: 'نظرة عامة', competition: 'المسابقات', match: 'عمليات المباريات', people: 'الأندية واللاعبون', media: 'الإعلام والمحتوى', governance: 'الحوكمة والتقارير', other: 'أقسام أخرى', backToDashboard: 'العودة إلى لوحة التحكم' }
   };
 
   function currentLabels() {
