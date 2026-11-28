@@ -273,3 +273,44 @@ body[data-portal="SUPER_ADMIN"] #portalArea > nav[aria-label="Content Management
     background: rgba(5, 23, 36, .98) !important;
   }
 }
+
+
+/* Persistent return path: remains available while staff scroll through long panels. */
+body[data-portal] .slfa-dashboard-return {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 5000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  max-width: calc(100vw - 28px);
+  padding: 10px 16px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 999px;
+  background: linear-gradient(115deg, #087b48, #116fae);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,.32);
+  font: 700 13px/1.2 Inter,system-ui,sans-serif;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-portal] .slfa-dashboard-return:hover,
+body[data-portal] .slfa-dashboard-return:focus-visible {
+  filter: brightness(1.12);
+  outline: 3px solid rgba(115,205,255,.55);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  body[data-portal] .slfa-dashboard-return {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    min-height: 48px;
+    padding: 11px 15px;
+  }
+}
+html[data-theme="light"] body[data-portal] .slfa-dashboard-return {
+  border-color: rgba(10,40,80,.2);
+  box-shadow: 0 7px 20px rgba(10,30,50,.22);
+}
