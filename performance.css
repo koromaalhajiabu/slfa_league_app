@@ -190,3 +190,19 @@ body { background-attachment:scroll !important; }
     animation-play-state:paused !important;
   }
 }
+
+
+/* Final cascade guard for the higher-specificity animated card-heading rules. */
+@media (max-width: 900px), (hover: none), (pointer: coarse) {
+  html body .card h2,
+  html body .card h3,
+  html body .portal .card h2,
+  html body .portal .card h3,
+  html body .ps-panel h2,
+  html body .ps-panel h3,
+  html body .news-card h2,
+  html body .news-card h3 {
+    animation:none !important;
+    will-change:auto !important;
+  }
+}
