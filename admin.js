@@ -29,29 +29,20 @@
         continue;
       }
       if (node.tagName === 'H2') {
-        var titleText = node.textContent.trim();
         var group = document.createElement('details');
         group.className = 'dev-accordion';
         var sum = document.createElement('summary');
-        sum.textContent = titleText;
+        sum.textContent = node.textContent.trim();
         group.appendChild(sum);
         root.insertBefore(group, node);
         node.remove();
-        while (root.firstElementChild && root.firstElementChild !== group.nextElementSibling &&
+        while (root.firstElementChild && root.firstElementChild !== group &&
           root.firstElementChild.tagName !== 'H2' && root.firstElementChild.tagName !== 'SECTION') {
-          group.appendChild(group.nextElementSibling);
+          group.appendChild(root.firstElementChild);
         }
         continue;
       }
-      var following = node.nextElementSibling;
-      if (following && following.tagName === 'H2') {
-        root.insertBefore(following, node);
-      } else {
-        var orphan = node;
-        var nextNode = orphan.nextElementSibling;
-        if (!nextNode) { orphan.remove(); continue; }
-        root.insertBefore(nextNode, orphan);
-      }
+      node.remove();
     }
   }
   function msg(text) { var m = $('roleMsg'); if (m) m.textContent = text; }
