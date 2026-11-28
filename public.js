@@ -185,7 +185,7 @@
   }
   function loadPublications() {
     if (window.slfaPublicationsOpen) { window.slfaPublicationsOpen(); return; }
-    loadOptionalSection('publications.css?v=1', 'publications-public.js?v=3', function () {
+    loadOptionalSection('publications.css?v=1', 'publications-public.js?v=4', function () {
       if (window.slfaPublicationsOpen) window.slfaPublicationsOpen();
     });
   }
@@ -971,7 +971,7 @@
   }
   function loadVideos() {
     if (window.slfaPremiumMediaLoad) { window.slfaPremiumMediaLoad(); return; }
-    loadOptionalSection('premium-media.css?v=3', 'premium-media.js?v=8', function () {
+    loadOptionalSection('premium-media.css?v=3', 'premium-media.js?v=9', function () {
       if (window.slfaPremiumMediaLoad) window.slfaPremiumMediaLoad();
       else loadLegacyVideos();
     }, loadLegacyVideos);
