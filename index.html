@@ -520,7 +520,14 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 <script src="public.js?v=96"></script>
 <script src="match-centre.js?v=93"></script>
 <script>
-/* Load secondary public sections after the first league view has rendered. */
+/* Load secondary public sections after the first league view has rendered.
+   The files are fetched in parallel (script.async = false keeps execution
+   in this list's order even though the browser downloads them all at
+   once), instead of one full network round trip at a time. On a slow or
+   high-latency connection that previously meant the Home, Insights,
+   Leagues, Media, Player and History tabs stayed unusable for as long as
+   nine chained round trips; now they are ready after roughly the slowest
+   single file. */
 (function () {
   var files = [
     'league-pages.js?v=82',
@@ -533,20 +540,23 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     'competition-history.js?v=1',
     'publications-public.js?v=2'
   ];
-  function loadNext(index) {
-    if (index >= files.length) {
-      if (window.slfaPublicData) {
+  function start() {
+    var remaining = files.length;
+    function settled() {
+      remaining--;
+      if (remaining <= 0 && window.slfaPublicData) {
         document.dispatchEvent(new CustomEvent('slfa:public-data-ready', { detail: window.slfaPublicData }));
       }
-      return;
     }
-    var script = document.createElement('script');
-    script.src = files[index];
-    script.onload = function () { loadNext(index + 1); };
-    script.onerror = function () { loadNext(index + 1); };
-    document.body.appendChild(script);
+    files.forEach(function (file) {
+      var script = document.createElement('script');
+      script.src = file;
+      script.async = false;
+      script.onload = settled;
+      script.onerror = settled;
+      document.body.appendChild(script);
+    });
   }
-  var start = function () { loadNext(0); };
   if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1400 });
   else window.setTimeout(start, 700);
 })();

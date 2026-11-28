@@ -276,7 +276,7 @@ test('Krio translations load across public and all staff portals', () => {
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('i18n.js?v=33'), 'Service worker must precache the expanded language dictionary');
-  assert.ok(sw.includes('slfa-app-v337'), 'Service worker cache must be advanced for the Krio update');
+  assert.ok(sw.includes('slfa-app-v338'), 'Service worker cache must be advanced for the Krio update');
 });
 
 
@@ -510,7 +510,7 @@ test('Help, feedback, privacy and terms are fully covered by Krio translations',
   assert.ok(help.includes('i18n.js?v=33'));
   assert.ok(privacy.includes('i18n.js?v=33'));
   assert.ok(sw.includes('i18n.js?v=33'));
-  assert.match(sw, /slfa-app-v337/);
+  assert.match(sw, /slfa-app-v338/);
 });
 
 
@@ -593,7 +593,7 @@ test('Arabic translation covers privacy, public help, account data and staff ope
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('i18n.js?v=33'));
-  assert.match(sw, /slfa-app-v337/);
+  assert.match(sw, /slfa-app-v338/);
 });
 
 test('Arabic public match centre and dynamic operations wording is available in the shared dictionary', () => {
@@ -675,5 +675,5 @@ test('French translation covers privacy, help, account data and all staff operat
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('i18n.js?v=33'));
-  assert.match(sw, /slfa-app-v337/);
+  assert.match(sw, /slfa-app-v338/);
 });
