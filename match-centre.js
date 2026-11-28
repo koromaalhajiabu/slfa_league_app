@@ -4,6 +4,9 @@
   var db = window.slfaDb, host = document.getElementById('matchList');
   if (!db || !host) return;
   var matchesLoaded = false, allMatches = [], matches = [], seasons = [], leagueNames = {}, clubLogos = {}, leagueRows = [], clubRows = [], liveEvents = [], filter = 'all', chosenDate = '', chosenClub = '', updated = null, timer, fetchTimer, celebratedGoals = {}, commissionerConfirmed = {}, commissionerStatusRequested = Object.create(null), commissionerStatusGeneration = 0, visibleCount = 24;
+  var currentRows = [], recentRows = [], loadedHistory = [], historyCursor = null, hasMoreHistory = false, historyLoading = false, historyError = '', latestRefreshPromise = null, fullFetchPromise = null;
+  var HISTORY_PAGE_SIZE = 48;
+  var MATCH_COLUMNS = 'id,match_date,venue,match_status,match_minute,status_set_at,current_half,league_id,season_id,home_team,away_team,home_score,away_score,motm_name,motm_jersey_number';
   // Season: the picker stores the chosen season; the default is the current season.
   function selectedSeason() { var stored = ''; try { stored = localStorage.getItem('slfa_season') || ''; } catch (e) {} var cur = seasons.filter(function (x) { return x.is_current; })[0] || null; return seasons.filter(function (x) { return String(x.id) === stored; })[0] || cur; }
   // Matches saved without a season count toward the season their date falls in.
@@ -14,7 +17,7 @@
     window.slfaPublicData = payload;
     document.dispatchEvent(new CustomEvent('slfa:public-data-ready', { detail: payload }));
   }
-  document.addEventListener('slfa:season-change', function () { visibleCount = 24; applySeason(); publishPublicData(); render(); });
+  document.addEventListener('slfa:season-change', function () { visibleCount = 24; applySeason(); publishPublicData(); render(); ensureSelectedSeasonMatches(); });
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function league() { try { return localStorage.getItem('slfa_league') || ''; } catch (e) { return ''; } }
@@ -198,6 +201,7 @@
     var upcomingCount = scoped.filter(function (m) { return group(m) === 'upcoming'; }).length;
     var resultCount = scoped.filter(function (m) { return group(m) === 'results'; }).length;
     matches.forEach(function (m) { if (!league() || String(m.league_id || '') === league()) { clubs[m.home_team]=1; clubs[m.away_team]=1; } });
+    clubRows.forEach(function (c) { if (c.club_name) clubs[c.club_name] = 1; });
     var options = Object.keys(clubs).sort().map(function (n) { return '<option value="'+esc(n)+'"'+(chosenClub===n?' selected':'')+'>'+esc(n)+'</option>'; }).join('');
     var filters = [['all','All'],['live','Live'],['upcoming','Upcoming'],['results','Results'],['other','Other']].map(function (f) {
       var n = f[0]==='all' ? scoped.length : scoped.filter(function(m){return group(m)===f[0];}).length;
@@ -213,10 +217,13 @@
       '<p class="slfa-mc-count">'+visibleRows.length+' of '+list.length+' matches shown</p>'+
       (visibleRows.length?'<div class="slfa-mc-grid">'+visibleRows.map(card).join('')+'</div>':'<div class="slfa-mc-empty"><span>⚽</span><strong>No matches found</strong><p>Try another date, club or match filter.</p></div>')+
       (visibleRows.length<list.length?'<div class="slfa-mc-more-wrap"><button type="button" class="slfa-mc-more" id="mcLoadMore">Load more matches</button></div>':'')+
+      (hasMoreHistory || historyLoading || historyError ? '<div class="slfa-mc-more-wrap"><button type="button" class="slfa-mc-more" id="mcLoadOlder" '+(historyLoading?'disabled':'')+'>'+(historyLoading?'Loading older matches…':historyError?'Retry loading older matches':'Load older matches')+'</button><p class="slfa-mc-count">Older match history loads only when requested.</p></div>' : '')+
       '<p class="slfa-mc-footnote">Scores and match details reflect information currently published in the app.</p></section>';
     if (window.slfaTranslateDOM) window.slfaTranslateDOM(host);
     var moreButton = document.getElementById('mcLoadMore');
     if (moreButton) moreButton.addEventListener('click', function () { visibleCount += 24; render(); });
+    var olderButton = document.getElementById('mcLoadOlder');
+    if (olderButton) olderButton.addEventListener('click', function () { loadOlderMatches(); });
     requestCommissionerStatus(visibleRows);
     host.querySelectorAll('[data-mc-filter]').forEach(function (b) { b.addEventListener('click',function(){filter=b.dataset.mcFilter;visibleCount=24;render();}); });
     host.querySelectorAll('[data-mc-day]').forEach(function(b){b.addEventListener('click',function(){chosenDate=b.getAttribute('data-mc-day')||'';visibleCount=24;render();});});
@@ -373,64 +380,188 @@
     var b = e.target.closest && e.target.closest('[data-print-match]');
     if (b) printMatchSheet(b.getAttribute('data-print-match'));
   });
-  function fetchData() {
-    // Render fixtures immediately; secondary metadata must not block the first screen.
-    var request = db.from('matches')
-      .select('id,match_date,venue,match_status,match_minute,status_set_at,current_half,league_id,season_id,home_team,away_team,home_score,away_score,motm_name,motm_jersey_number')
-      .order('match_date',{ascending:false}).limit(300)
-      .then(function(matchResult) {
-        if (matchResult.error) throw new Error(matchResult.error.message || 'Matches could not be loaded.');
-        allMatches = matchResult.data || [];
-        matchesLoaded = true;
-        seasons = []; leagueRows = []; clubRows = []; liveEvents = [];
-        leagueNames = {}; clubLogos = {};
+  function matchDayStart() {
+    var d = new Date();
+    d.setUTCHours(0, 0, 0, 0);
+    return d.toISOString();
+  }
+  function mergeMatchRows(rows) {
+    var byId = Object.create(null);
+    (rows || []).forEach(function (m) {
+      if (m && m.id != null) byId[String(m.id)] = m;
+    });
+    return Object.keys(byId).map(function (id) { return byId[id]; });
+  }
+  function rebuildMatches() {
+    // Older pages are merged first so the most recent refresh wins for duplicate IDs.
+    allMatches = mergeMatchRows(loadedHistory.concat(recentRows, currentRows));
+    applySeason();
+  }
+  function fetchMatchRows() {
+    var todayStart = matchDayStart();
+    return Promise.all([
+      db.from('matches').select(MATCH_COLUMNS)
+        .gte('match_date', todayStart)
+        .order('match_date', { ascending: true })
+        .order('id', { ascending: true })
+        .limit(100),
+      db.from('matches').select(MATCH_COLUMNS)
+        .lt('match_date', todayStart)
+        .order('match_date', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(HISTORY_PAGE_SIZE)
+    ]).then(function (results) {
+      if (results[0].error) throw new Error(results[0].error.message || 'Current fixtures could not be loaded.');
+      if (results[1].error) throw new Error(results[1].error.message || 'Recent results could not be loaded.');
+      currentRows = results[0].data || [];
+      recentRows = results[1].data || [];
+      var last = recentRows.length ? recentRows[recentRows.length - 1] : null;
+      historyCursor = last ? { date: last.match_date, id: last.id } : null;
+      hasMoreHistory = recentRows.length === HISTORY_PAGE_SIZE;
+      historyError = '';
+      rebuildMatches();
+      return true;
+    });
+  }
+  function fetchLiveEvents() {
+    var live = matches.filter(function (m) { return group(m) === 'live'; });
+    if (!live.length) {
+      liveEvents = [];
+      return Promise.resolve([]);
+    }
+    return db.from('match_events')
+      .select('match_id,event_type,team_name,player_name,minute,half,published_at')
+      .in('match_id', live.map(function (m) { return String(m.id); }))
+      .not('published_at', 'is', null)
+      .order('minute', { ascending: true })
+      .then(function (result) {
+        liveEvents = result && !result.error ? (result.data || []) : [];
+        var goals = Object.create(null);
+        liveEvents.forEach(function (event) {
+          if (String(event.event_type || '').toUpperCase() !== 'GOAL') return;
+          var key = String(event.match_id) + '|' + String(event.team_name || '');
+          goals[key] = (goals[key] || 0) + 1;
+        });
+        live.forEach(function (m) {
+          if (m.home_score == null) m.home_score = goals[String(m.id) + '|' + String(m.home_team || '')] || 0;
+          if (m.away_score == null) m.away_score = goals[String(m.id) + '|' + String(m.away_team || '')] || 0;
+        });
+        return liveEvents;
+      });
+  }
+  function loadOlderMatches() {
+    if (historyLoading || !hasMoreHistory || !historyCursor) return Promise.resolve(false);
+    historyLoading = true;
+    historyError = '';
+    render();
+    var cursor = historyCursor;
+    var condition = 'match_date.lt.' + cursor.date + ',and(match_date.eq.' + cursor.date + ',id.lt.' + cursor.id + ')';
+    return db.from('matches').select(MATCH_COLUMNS)
+      .or(condition)
+      .order('match_date', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(HISTORY_PAGE_SIZE)
+      .then(function (result) {
+        if (result.error) throw new Error(result.error.message || 'Older matches could not be loaded.');
+        var rows = result.data || [];
+        if (rows.length) {
+          loadedHistory = mergeMatchRows(loadedHistory.concat(rows));
+          var last = rows[rows.length - 1];
+          historyCursor = { date: last.match_date, id: last.id };
+          hasMoreHistory = rows.length === HISTORY_PAGE_SIZE;
+        } else {
+          hasMoreHistory = false;
+        }
         applySeason();
+        publishPublicData();
+        render();
+        return rows.length > 0;
+      })
+      .catch(function () {
+        historyError = 'Older matches could not be loaded. Check your connection and retry.';
+        return false;
+      })
+      .then(function (loaded) {
+        historyLoading = false;
+        render();
+        return loaded;
+      });
+  }
+  function ensureSelectedSeasonMatches() {
+    var sel = selectedSeason();
+    if (!sel || matches.length || !hasMoreHistory || historyLoading || historyError) return;
+    var cursorDay = historyCursor ? String(historyCursor.date).slice(0, 10) : '';
+    if (sel.start_date && cursorDay && cursorDay <= String(sel.start_date)) return;
+    loadOlderMatches().then(function (loaded) {
+      if (!loaded || matches.length) return;
+      var nextDay = historyCursor ? String(historyCursor.date).slice(0, 10) : '';
+      if (sel.start_date && nextDay && nextDay <= String(sel.start_date)) return;
+      ensureSelectedSeasonMatches();
+    });
+  }
+  function refreshLatestData() {
+    if (!matchesLoaded || fullFetchPromise) return fetchData();
+    if (latestRefreshPromise) return latestRefreshPromise;
+    var request = fetchMatchRows()
+      .then(fetchLiveEvents)
+      .then(function () {
         updated = new Date();
         publishPublicData();
         render();
+        return true;
+      });
+    var timeout;
+    latestRefreshPromise = Promise.race([request, new Promise(function (_, reject) {
+      timeout = setTimeout(function () { reject(new Error('The latest match data refresh timed out.')); }, 10000);
+    })]).catch(function () {
+      return false;
+    }).then(function (result) {
+      clearTimeout(timeout);
+      latestRefreshPromise = null;
+      return result;
+    });
+    return latestRefreshPromise;
+  }
+  function fetchData() {
+    if (fullFetchPromise) return fullFetchPromise;
+    var request = fetchMatchRows().then(function () {
+      matchesLoaded = true;
+      seasons = []; leagueRows = []; clubRows = [];
+      leagueNames = {}; clubLogos = {};
+      updated = new Date();
+      publishPublicData();
+      render();
 
-        // Hydrate league names, crests and season selection after first paint.
-        return Promise.all([
-          db.from('leagues').select('id,name,logo_url,competition_type,gender_category,description,sort_order,season_id,start_date,end_date,venue,format_details').eq('is_active',true).order('sort_order'),
-          db.from('league_clubs').select('id,league_id,club_name,logo_url,stadium,city,founded_year,about').eq('is_active',true),
-          db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date',{ascending:false})
-        ]).then(function(meta) {
-          leagueRows = meta[0].error ? [] : (meta[0].data || []);
-          clubRows = meta[1].error ? [] : (meta[1].data || []);
-          seasons = meta[2].error ? [] : (meta[2].data || []);
-          leagueRows.forEach(function(x){leagueNames[String(x.id)]=x.name;});
-          clubRows.forEach(function(x){clubLogos[x.club_name]=x.logo_url || clubLogoFallback(x.club_name);});
-          applySeason();
+      // Load labels and crests once; routine score refreshes no longer repeat these queries.
+      return Promise.all([
+        db.from('leagues').select('id,name,logo_url,competition_type,gender_category,description,sort_order,season_id,start_date,end_date,venue,format_details').eq('is_active', true).order('sort_order'),
+        db.from('league_clubs').select('id,league_id,club_name,logo_url,stadium,city,founded_year,about').eq('is_active', true),
+        db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date', { ascending: false })
+      ]).then(function (meta) {
+        leagueRows = meta[0].error ? [] : (meta[0].data || []);
+        clubRows = meta[1].error ? [] : (meta[1].data || []);
+        seasons = meta[2].error ? [] : (meta[2].data || []);
+        leagueRows.forEach(function (x) { leagueNames[String(x.id)] = x.name; });
+        clubRows.forEach(function (x) { clubLogos[x.club_name] = x.logo_url || clubLogoFallback(x.club_name); });
+        applySeason();
+        publishPublicData();
+        render();
+
+        return fetchLiveEvents().then(function () {
+          commissionerConfirmed = {};
+          commissionerStatusRequested = Object.create(null);
+          commissionerStatusGeneration += 1;
+          updated = new Date();
           publishPublicData();
           render();
-
-          var live = matches.filter(function(m){return group(m)==='live';});
-          var eventQuery = live.length
-            ? db.from('match_events').select('match_id,event_type,team_name,player_name,minute,half,published_at')
-                .in('match_id',live.map(function(m){return String(m.id);})).not('published_at','is',null).order('minute',{ascending:true})
-            : Promise.resolve({data:[]});
-          return eventQuery.then(function(g) {
-            liveEvents = g && !g.error ? (g.data || []) : [];
-            if (liveEvents.length && live.length) {
-              live.forEach(function(m) {
-                var id=String(m.id), goals=liveEvents.filter(function(x){return String(x.match_id)===id&&x.event_type==='GOAL';});
-                if(m.home_score==null)m.home_score=goals.filter(function(x){return x.team_name===m.home_team;}).length;
-                if(m.away_score==null)m.away_score=goals.filter(function(x){return x.team_name===m.away_team;}).length;
-              });
-            }
-            commissionerConfirmed = {};
-            commissionerStatusRequested = Object.create(null);
-            commissionerStatusGeneration += 1;
-            updated = new Date();
-            publishPublicData();
-            render();
-            return true;
-          });
+          ensureSelectedSeasonMatches();
+          return true;
         });
       });
-
-    return Promise.race([request, new Promise(function (_, reject) {
-      fetchTimer = setTimeout(function () { reject(new Error('The database did not respond within 12 seconds.')); }, 12000);
+    });
+    var timeout;
+    fullFetchPromise = Promise.race([request, new Promise(function (_, reject) {
+      timeout = setTimeout(function () { reject(new Error('The database did not respond within 12 seconds.')); }, 12000);
     })]).catch(function (err) {
       // Keep any already-rendered fixture list if secondary metadata fails.
       if (!matchesLoaded) {
@@ -441,17 +572,23 @@
         if (retry) retry.addEventListener('click', function () { retry.disabled = true; retry.textContent = 'Retrying…'; fetchData(); });
       }
       return false;
-    }).then(function (result) { clearTimeout(fetchTimer); return result; });
+    }).then(function (result) {
+      clearTimeout(timeout);
+      fullFetchPromise = null;
+      return result;
+    });
+    return fullFetchPromise;
   }
-  window.slfaRefreshMatchCentre = fetchData;
-  document.addEventListener('slfa:manual-refresh', fetchData);
-  function schedule(){clearTimeout(timer);timer=setTimeout(fetchData,500);}
+  window.slfaRefreshMatchCentre = refreshLatestData;
+  document.addEventListener('slfa:manual-refresh', refreshLatestData);
+  function schedule(){clearTimeout(timer);timer=setTimeout(refreshLatestData,500);}
+  function scheduleMetadata(){clearTimeout(timer);timer=setTimeout(fetchData,500);}
   if(window.MutationObserver){new MutationObserver(function(){if(!host.querySelector('.slfa-match-centre-v2')&&matches.length)render();}).observe(host,{childList:true,subtree:true});}
   var switcher=document.getElementById('leagueSwitch');
   if(switcher)switcher.addEventListener('click',function(){visibleCount=24;window.setTimeout(render,50);});
-  if(db.channel)db.channel('public-match-centre').on('postgres_changes',{event:'*',schema:'public',table:'matches'},schedule).on('postgres_changes',{event:'INSERT',schema:'public',table:'match_events'},function(payload){var e=payload&&payload.new;if(e&&e.published_at)goalCelebration(e);schedule();}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'match_events'},schedule).on('postgres_changes',{event:'*',schema:'public',table:'league_clubs'},schedule).on('postgres_changes',{event:'*',schema:'public',table:'match_lineups'},schedule).subscribe();
-  window.addEventListener('online',schedule);
-  window.setInterval(function(){if(document.visibilityState !== 'hidden')fetchData();},180000);
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState === 'visible' && (!updated || Date.now()-updated.getTime()>90000))fetchData();});
+  if(db.channel)db.channel('public-match-centre').on('postgres_changes',{event:'*',schema:'public',table:'matches'},schedule).on('postgres_changes',{event:'INSERT',schema:'public',table:'match_events'},function(payload){var e=payload&&payload.new;if(e&&e.published_at)goalCelebration(e);schedule();}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'match_events'},schedule).on('postgres_changes',{event:'*',schema:'public',table:'league_clubs'},scheduleMetadata).subscribe();
+  window.addEventListener('online',function(){if(matchesLoaded)schedule();else fetchData();});
+  window.setInterval(function(){if(document.visibilityState !== 'hidden')refreshLatestData();},180000);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState === 'visible' && (!updated || Date.now()-updated.getTime()>90000))refreshLatestData();});
   fetchData();
 })();
