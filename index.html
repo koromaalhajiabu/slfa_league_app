@@ -22,6 +22,7 @@
     }).observe({type:'longtask', buffered:true});
   } catch(e) {}
   function report(){
+    try { var candidates=performance.getEntriesByType('largest-contentful-paint'); if(!data.lcp && candidates.length) data.lcp=Math.round(candidates[candidates.length-1].startTime); } catch(e) {}
     var nav=performance.getEntriesByType('navigation')[0];
     var paints=performance.getEntriesByType('paint');
     var fcp=paints.find(function(x){return x.name==='first-contentful-paint';});
@@ -86,14 +87,10 @@
 <link rel="stylesheet" href="styles.css?v=9">
 <link rel="stylesheet" href="match-centre.css?v=9">
 <link rel="preload" as="style" href="my-club.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="my-club.css?v=1"></noscript>
-<link rel="stylesheet" href="buttons-compact.css?v=10">
-<link rel="preload" as="style" href="player-stats.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="player-stats.css"></noscript>
-<link rel="preload" as="style" href="matchday-premium.css?v=3" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="matchday-premium.css?v=3"></noscript>
-<link rel="preload" as="style" href="news-centre.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="news-centre.css"></noscript>
+<link rel="stylesheet" href="buttons-compact.css?v=11">
 <link rel="stylesheet" href="premium-theme.css?v=64">
-<link rel="stylesheet" href="flag-mobile.css?v=17">
-<link rel="preload" as="style" href="home-dashboard.css?v=4" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="home-dashboard.css?v=4"></noscript>
-<link rel="preload" as="style" href="public-contrast.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="public-contrast.css?v=1"></noscript>
+<link rel="stylesheet" href="flag-mobile.css?v=18">
+<link rel="preload" as="style" href="public-contrast.css?v=2" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="public-contrast.css?v=2"></noscript>
 <link rel="preload" as="style" href="light-theme.css?v=12" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="light-theme.css?v=12"></noscript>
 <link rel="preload" as="style" href="contrast-accessibility.css?v=2" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="contrast-accessibility.css?v=2"></noscript>
 <link rel="preload" as="style" href="button-motion.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="button-motion.css?v=1"></noscript>
@@ -181,6 +178,59 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 <style id="slfa-public-hide-developer-theme">/* Developer theme controls must never appear in the public viewer, including when an older cached script attempts to inject them. */#slfaThemeControls,#slfaThemeStatus,#slfaThemeSelect,#slfaAccentColor,#slfaThemePublish{display:none!important;visibility:hidden!important;pointer-events:none!important}</style>
   <link rel="preload" as="style" href="workspace-shell.css?v=2" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="workspace-shell.css?v=2"></noscript>
 <link rel="stylesheet" href="performance.css?v=3">
+<script id="slfa-deferred-section-styles">
+(function () {
+  'use strict';
+  var files = {
+    players: ['player-stats.css?v=2', 'public-sections-contrast.css?v=1'],
+    news: ['news-centre.css?v=1', 'public-sections-contrast.css?v=1']
+  };
+  var loaded = Object.create(null);
+  var pending = Object.create(null);
+  var stylePromises = Object.create(null);
+
+  function loadStyle(href) {
+    if (stylePromises[href]) return stylePromises[href];
+    var fullUrl = new URL(href, document.baseURI).href;
+    var existing = Array.prototype.some.call(document.querySelectorAll('link[rel="stylesheet"]'), function (link) {
+      return link.href === fullUrl;
+    });
+    if (existing) return Promise.resolve();
+    stylePromises[href] = new Promise(function (resolve, reject) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.onload = resolve;
+      link.onerror = function () { link.remove(); reject(new Error('Could not load ' + href)); };
+      document.head.appendChild(link);
+    });
+    return stylePromises[href];
+  }
+
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    var button = target && target.closest ? target.closest('[data-tab]') : null;
+    if (!button) return;
+    var key = button.getAttribute('data-tab');
+    if (!files[key] || loaded[key]) return;
+
+    // Hold first activation until its styles are ready, avoiding an unstyled tab flash.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!pending[key]) {
+      pending[key] = Promise.all(files[key].map(loadStyle)).catch(function (error) {
+        if (window.console && console.warn) console.warn('SLFA section stylesheet:', error);
+      }).then(function () {
+        loaded[key] = true;
+        pending[key] = null;
+      });
+    }
+    pending[key].then(function () {
+      if (button.isConnected) button.click();
+    });
+  }, true);
+})();
+</script>
 </head>
 <body>
 <header class="topbar">
