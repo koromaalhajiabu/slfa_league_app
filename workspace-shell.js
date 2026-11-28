@@ -4,15 +4,6 @@
   var body = document.body;
   if (!body || !body.hasAttribute('data-portal')) return;
 
-  var textLabels = currentLabels();
-  var homeLink = document.createElement('a');
-  homeLink.className = 'slfa-dashboard-return';
-  homeLink.href = 'index.html';
-  homeLink.textContent = '← ' + textLabels.backToDashboard;
-  homeLink.setAttribute('aria-label', textLabels.backToDashboard);
-  homeLink.setAttribute('title', textLabels.backToDashboard);
-  document.body.appendChild(homeLink);
-
   var isLeagueAdmin = body.getAttribute('data-portal') === 'LEAGUE_ADMIN';
   var workspace = document.getElementById(isLeagueAdmin ? 'laApp' : 'portalArea');
   if (!workspace) return;
@@ -31,6 +22,15 @@
     try { lang = localStorage.getItem('slfa_lang') || 'en'; } catch (e) {}
     return labels[lang] || labels.en;
   }
+
+  var textLabels = currentLabels();
+  var homeLink = document.createElement('a');
+  homeLink.className = 'slfa-dashboard-return';
+  homeLink.href = 'index.html';
+  homeLink.textContent = '← ' + textLabels.backToDashboard;
+  homeLink.setAttribute('aria-label', textLabels.backToDashboard);
+  homeLink.setAttribute('title', textLabels.backToDashboard);
+  document.body.appendChild(homeLink);
 
   function categoryFor(title) {
     var value = String(title || '').toLowerCase();
