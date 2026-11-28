@@ -27,7 +27,7 @@
     var list=filtered();$('auditCount').textContent=list.length.toLocaleString();
     $('auditRecords').innerHTML=list.length?list.map(function(x){
       var d=new Date(x.at),when=isNaN(d.getTime())?'Unknown date':d.toLocaleString('en-GB',{timeZone:'Africa/Freetown',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-      return '<article class="audit-item"><div class="audit-item-top"><span class="audit-area">'+esc(x.area)+'</span><time>'+esc(when)+'</time></div><h3>'+esc(x.action)+'</h3><p class="audit-summary-text">'+esc(x.summary||'No additional details')+'</p><div class="audit-actor">Recorded by <strong>'+esc(x.actor||'Unknown')+'</strong></div>'+(x.reason?'<p class="audit-reason"><b>Reason:</b> '+esc(x.reason)+'</p>':'')+'</article>';
+      return '<details class="audit-item"><summary><span class="audit-area">'+esc(x.area)+'</span><strong>'+esc(x.action)+'</strong><time>'+esc(when)+'</time></summary><div class="audit-item-body"><p class="audit-summary-text">'+esc(x.summary||'No additional details')+'</p><div class="audit-actor">Recorded by <strong>'+esc(x.actor||'Unknown')+'</strong></div>'+(x.reason?'<p class="audit-reason"><b>Reason:</b> '+esc(x.reason)+'</p>':'')+'</div></details>';
     }).join(''):'<div class="audit-empty">No audit entries match the selected filters.</div>';
   }
   function csv(){
