@@ -300,7 +300,6 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
       </div>
       <div class="hero-actions"><button class="share-app" id="alertBtn">Get alerts</button><button class="share-app" id="shareApp">Share</button></div>
       <div class="status" id="alertStatus" role="status" aria-live="polite"></div>
-      <div id="alertClubs" class="alert-clubs-box" hidden></div>
     </div>
     <section id="homeDashboard" class="slfa-home-dashboard" aria-label="Football at a glance"><div class="slfa-home-empty">Loading the latest football information…</div></section>
     <div class="leagueSwitch" id="leagueSwitch" aria-label="Choose league"></div>
@@ -374,6 +373,21 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 
     <div hidden><div id="fixtures"></div><div id="results"></div><div id="connStatus"></div></div>
   </section>
+
+  <dialog id="alertDialog" class="alert-dialog" aria-labelledby="alertDialogTitle">
+    <div class="alert-dialog-panel">
+      <div class="alert-dialog-heading">
+        <div>
+          <p class="alert-dialog-kicker">PERSONALISE YOUR UPDATES</p>
+          <h2 id="alertDialogTitle">Manage match alerts</h2>
+          <p>Choose the clubs and league events you want to hear about on this device.</p>
+        </div>
+        <button type="button" id="alertDialogClose" class="alert-dialog-close" aria-label="Close alert preferences">×</button>
+      </div>
+      <div id="alertDialogStatus" class="status" role="status" aria-live="polite"></div>
+      <div id="alertClubs" class="alert-clubs-box" hidden></div>
+    </div>
+  </dialog>
 
 </main>
 <footer class="app-legal" role="contentinfo">
@@ -568,7 +582,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 })();
 </script>
 <script src="match-minute-format.js?v=1"></script>
-<script src="public.js?v=100"></script>
+<script src="public.js?v=101"></script>
 <script src="match-centre.js?v=97"></script>
 <script>
 /* Load secondary public modules only when requested. Core match and public data
