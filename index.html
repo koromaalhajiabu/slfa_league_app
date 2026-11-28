@@ -84,7 +84,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap" rel="stylesheet"></noscript>
 <script>try{if(localStorage.getItem("slfa_theme")==="light"){document.documentElement.setAttribute("data-theme","light");}}catch(e){}</script>
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 <link rel="stylesheet" href="match-centre.css?v=9">
 <link rel="preload" as="style" href="my-club.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="my-club.css?v=1"></noscript>
 <link rel="stylesheet" href="buttons-compact.css?v=11">
@@ -374,7 +374,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     <div hidden><div id="fixtures"></div><div id="results"></div><div id="connStatus"></div></div>
   </section>
 
-  <dialog id="alertDialog" class="alert-dialog" aria-labelledby="alertDialogTitle">
+  <div id="alertDialog" class="alert-dialog" role="dialog" aria-modal="true" aria-labelledby="alertDialogTitle" tabindex="-1">
     <div class="alert-dialog-panel">
       <div class="alert-dialog-heading">
         <div>
@@ -387,7 +387,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
       <div id="alertDialogStatus" class="status" role="status" aria-live="polite"></div>
       <div id="alertClubs" class="alert-clubs-box" hidden></div>
     </div>
-  </dialog>
+  </div>
 
 </main>
 <footer class="app-legal" role="contentinfo">
@@ -582,7 +582,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 })();
 </script>
 <script src="match-minute-format.js?v=1"></script>
-<script src="public.js?v=101"></script>
+<script src="public.js?v=102"></script>
 <script src="match-centre.js?v=97"></script>
 <script>
 /* Load secondary public modules only when requested. Core match and public data
