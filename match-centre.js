@@ -404,7 +404,7 @@
       p_current_limit: 100,
       p_history_limit: HISTORY_PAGE_SIZE,
       p_undated_limit: HISTORY_PAGE_SIZE
-    }).then(function (result) {
+    }, { get: true }).then(function (result) {
       if (!result || result.error) {
         var message = result && result.error && result.error.message;
         throw new Error(message || 'Public match data could not be loaded.');
