@@ -91,6 +91,23 @@
       box.innerHTML='<p class="slfa-supporter-empty">Your supporter preferences are temporarily unavailable.</p>';
     });
   }
+  var supporterLoadDeferred = false;
+  function scheduleSupporterDashboard(force) {
+    if (supporterSnapshot && !force) {
+      loadSupporterDashboard(false);
+      return;
+    }
+    if (supporterLoadDeferred || supporterLoading) return;
+    supporterLoadDeferred = true;
+    var afterWindowLoad = function () {
+      window.setTimeout(function () {
+        supporterLoadDeferred = false;
+        loadSupporterDashboard(!!force);
+      }, 3000);
+    };
+    if (document.readyState === 'complete') afterWindowLoad();
+    else window.addEventListener('load', afterWindowLoad, { once: true });
+  }
   function renderSupporterDashboard(box,followedClubs,followedPlayers,signedIn,localPlayerCount){
     supporterSnapshot={clubs:followedClubs.slice(),players:followedPlayers.slice(),signedIn:signedIn,localPlayerCount:localPlayerCount||0};
     supporterLoading=false;
@@ -140,7 +157,7 @@
     var quickTable=host.querySelector('#slfaQuickStandings');if(quickTable)quickTable.addEventListener('toggle',function(){if(quickTable.open)loadQuickStandings();});
     renderQuickStandings();
     host.querySelectorAll('[data-slfa-remind]').forEach(function(b){b.addEventListener('click',function(){setMatchReminder(b.getAttribute('data-slfa-remind'),b);});});
-    loadSupporterDashboard();
+    scheduleSupporterDashboard(false);
   }
   function consumeSharedData(data){
     if(!data){return;}
@@ -166,7 +183,7 @@
     quickStandingsLoaded=false;quickStandingsLoading=false;
     var quickTable=host.querySelector('#slfaQuickStandings');if(quickTable&&quickTable.open)loadQuickStandings();
   });
-  if(db.auth)db.auth.onAuthStateChange(function(event){if(event!=='SIGNED_IN'&&event!=='SIGNED_OUT')return;supporterSnapshot=null;supporterLoading=false;window.setTimeout(function(){loadSupporterDashboard(true);},0);});
+  if(db.auth)db.auth.onAuthStateChange(function(event){if(event!=='SIGNED_IN'&&event!=='SIGNED_OUT')return;supporterSnapshot=null;supporterLoading=false;scheduleSupporterDashboard(true);});
   document.addEventListener('slfa:favourites-ready',function(event){
     if(!supporterSnapshot)return;
     var box=host.querySelector('#slfaSupporterDashboard');if(!box)return;
