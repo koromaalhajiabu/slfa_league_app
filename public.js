@@ -1300,7 +1300,13 @@
   if ($('seasonPick')) $('seasonPick').addEventListener('change', function () { setSeason(this.value); });
   refreshAll();
   subscribeLive();
-  loadFavs();
+  // Favourite preferences are secondary personalization; defer their first read until the main view has painted.
+  function deferInitialFavouriteLoad() {
+    var afterWindowLoad = function () { window.setTimeout(function () { loadFavs(); }, 3000); };
+    if (document.readyState === 'complete') afterWindowLoad();
+    else window.addEventListener('load', afterWindowLoad, { once: true });
+  }
+  deferInitialFavouriteLoad();
   // Shared media links open the Media Centre on demand rather than downloading its assets on every visit.
   if (location.hash && location.hash.indexOf('#media-') === 0) {
     var mediaTab = document.querySelector('[data-tab="videos"]');
