@@ -13,36 +13,33 @@
   function compactDeveloperWorkspace(root) {
     if (!root || root.dataset.compactReady === '1') return;
     root.dataset.compactReady = '1';
-    while (root.firstElementChild) {
-      var node = root.firstElementChild;
+    var original = Array.prototype.slice.call(root.children);
+    root.innerHTML = '';
+    for (var i = 0; i < original.length; i++) {
+      var node = original[i];
       if (node.tagName === 'SECTION') {
         var heading = node.querySelector(':scope > h2, :scope > .rt');
-        var title = heading ? heading.textContent.trim() : 'Developer tools';
         var details = document.createElement('details');
         details.className = 'dev-accordion';
         var summary = document.createElement('summary');
-        summary.textContent = title;
+        summary.textContent = heading ? heading.textContent.trim() : 'Developer tools';
         details.appendChild(summary);
         if (heading) heading.remove();
-        root.insertBefore(details, node);
         details.appendChild(node);
-        continue;
-      }
-      if (node.tagName === 'H2') {
+        root.appendChild(details);
+      } else if (node.tagName === 'H2') {
         var group = document.createElement('details');
         group.className = 'dev-accordion';
         var sum = document.createElement('summary');
         sum.textContent = node.textContent.trim();
         group.appendChild(sum);
-        root.insertBefore(group, node);
-        node.remove();
-        while (root.firstElementChild && root.firstElementChild !== group &&
-          root.firstElementChild.tagName !== 'H2' && root.firstElementChild.tagName !== 'SECTION') {
-          group.appendChild(root.firstElementChild);
+        while (i + 1 < original.length && original[i + 1].tagName !== 'H2' && original[i + 1].tagName !== 'SECTION') {
+          group.appendChild(original[++i]);
         }
-        continue;
+        root.appendChild(group);
+      } else {
+        root.appendChild(node);
       }
-      node.remove();
     }
   }
   function msg(text) { var m = $('roleMsg'); if (m) m.textContent = text; }
