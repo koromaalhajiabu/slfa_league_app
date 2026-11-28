@@ -2,7 +2,7 @@
 // 1. Keeps the app shell available offline (pages, scripts, styles, images).
 // 2. Shows league alerts sent as push messages.
 // League data always comes from the network, so scores and news are never stale.
-const CACHE = 'slfa-app-v347';
+const CACHE = 'slfa-app-v348';
 // Saved copies of public league data, so fans can still read the last information when offline
 const DATA_CACHE = CACHE + '-data';
 const PUBLIC_TABLES = ['matches', 'league_standings', 'season_standings', 'league_clubs', 'club_squad', 'media_posts', 'leagues', 'match_events', 'match_lineups', 'club_announcements', 'top_scorers', 'top_assists', 'clean_sheets', 'motm_awards', 'competition_rules', 'seasons', 'slfa_publications', 'league_division_settings', 'league_movement_records'];
@@ -51,8 +51,9 @@ function jwtRole(token) {
 function isPublicDataRequest(req) {
   var u = new URL(req.url);
   if (req.method !== 'GET' || u.hostname.slice(-'.supabase.co'.length) !== '.supabase.co' || u.pathname.indexOf('/rest/v1/') !== 0) return false;
-  var endpoint = u.pathname.slice('/rest/v1/'.length).split('/')[0];
-  if (PUBLIC_TABLES.indexOf(endpoint) === -1 && PUBLIC_RPCS.indexOf(endpoint) === -1) return false;
+  var apiPath = u.pathname.slice('/rest/v1/'.length).split('/');
+  var endpoint = apiPath[0] === 'rpc' ? apiPath[1] : apiPath[0];
+  if (!endpoint || (PUBLIC_TABLES.indexOf(endpoint) === -1 && PUBLIC_RPCS.indexOf(endpoint) === -1)) return false;
   var auth = req.headers.get('Authorization') || '';
   if (auth && auth.indexOf('Bearer sb_publishable_') !== 0 && jwtRole(auth.replace(/^Bearer\s+/i, '')) !== 'anon') return false;
   return true;
