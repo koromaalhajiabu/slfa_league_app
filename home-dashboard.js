@@ -68,15 +68,13 @@
     if(supporterLoading)return;
     supporterLoading=true;
     box.innerHTML='<div class="slfa-supporter-loading">Loading your followed clubs and players…</div>';
-    db.auth.getUser().then(function(u){
-      if(u.data&&u.data.user){
-        return Promise.all([
-          db.from('user_favorite_clubs').select('club_id, league_clubs(club_name)').eq('user_id',u.data.user.id),
-          db.from('user_favorite_players').select('player_id, club_squad(player_name)').eq('user_id',u.data.user.id)
-        ]).then(function(all){
-          if(all.some(function(r){return r.error;}))throw new Error('Supporter preferences unavailable');
-          var followedClubs=(all[0].data||[]).map(function(x){return x.league_clubs&&x.league_clubs.club_name;}).filter(Boolean);
-          var followedPlayers=(all[1].data||[]).map(function(x){return x.club_squad&&x.club_squad.player_name;}).filter(Boolean);
+    db.auth.getSession().then(function(u){
+      var user=u.data&&u.data.session&&u.data.session.user;
+      if(user){
+        return db.from('user_favorite_players').select('player_id, club_squad(player_name)').eq('user_id',user.id).then(function(all){
+          if(all.error)throw new Error('Supporter preferences unavailable');
+          var followedClubs=(window.slfaFavouriteClubs||[]).map(function(x){return x.name;}).filter(Boolean);
+          var followedPlayers=(all.data||[]).map(function(x){return x.club_squad&&x.club_squad.player_name;}).filter(Boolean);
           supporterLoading=false;renderSupporterDashboard(box,followedClubs,followedPlayers,true);
         });
       }
@@ -168,6 +166,12 @@
     quickStandingsLoaded=false;quickStandingsLoading=false;
     var quickTable=host.querySelector('#slfaQuickStandings');if(quickTable&&quickTable.open)loadQuickStandings();
   });
-  if(db.auth)db.auth.onAuthStateChange(function(){supporterSnapshot=null;supporterLoading=false;window.setTimeout(function(){loadSupporterDashboard(true);},0);});
+  if(db.auth)db.auth.onAuthStateChange(function(event){if(event!=='SIGNED_IN'&&event!=='SIGNED_OUT')return;supporterSnapshot=null;supporterLoading=false;window.setTimeout(function(){loadSupporterDashboard(true);},0);});
+  document.addEventListener('slfa:favourites-ready',function(event){
+    if(!supporterSnapshot)return;
+    var box=host.querySelector('#slfaSupporterDashboard');if(!box)return;
+    var clubs=(event.detail&&event.detail.clubs||[]).map(function(x){return x.name;}).filter(Boolean);
+    renderSupporterDashboard(box,clubs,supporterSnapshot.players,supporterSnapshot.signedIn,supporterSnapshot.localPlayerCount);
+  });
   if(window.slfaPublicData)consumeSharedData(window.slfaPublicData);
 })();
