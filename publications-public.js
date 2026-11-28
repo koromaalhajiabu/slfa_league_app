@@ -226,5 +226,4 @@
     if (!host.hidden) { loaded = false; load(); }
   });
   window.slfaPublicationsOpen = openTab;
-  if (tab.getAttribute('aria-selected') === 'true') openTab();
 })();
