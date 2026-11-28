@@ -294,6 +294,22 @@
     document.body.insertBefore(layer, document.body.firstChild);
   }
 
+  function syncAmbientMotion() {
+    var paused = !!document.hidden;
+    var root = document.documentElement;
+    if (paused) root.setAttribute('data-slfa-page-hidden', 'true');
+    else root.removeAttribute('data-slfa-page-hidden');
+
+    [document.getElementById('slfa-cosmos'), document.getElementById('slfa-sky-atmosphere')]
+      .forEach(function (layer) {
+        if (!layer) return;
+        layer.style.animationPlayState = paused ? 'paused' : 'running';
+        layer.querySelectorAll('*').forEach(function (child) {
+          child.style.animationPlayState = paused ? 'paused' : 'running';
+        });
+      });
+  }
+
   function init() {
     if (!document.body) return;
     db = getDb();
@@ -305,7 +321,7 @@
     applySkyCycle();
     addStars();
     // The clock only needs minute-level precision; avoid repeated style recalculation.
-    window.setInterval(applySkyCycle, 60000);
+    window.setInterval(function () { if (!document.hidden) applySkyCycle(); }, 60000);
 
     // All viewers receive the same palette from the database. Local storage is only an offline fallback.
     loadGlobalTheme();
@@ -325,9 +341,9 @@
           .subscribe();
       } catch (e) {}
     }
+    syncAmbientMotion();
     document.addEventListener('visibilitychange', function () {
-      var layer = document.getElementById('slfa-cosmos');
-      if (layer) layer.style.animationPlayState = document.hidden ? 'paused' : 'running';
+      syncAmbientMotion();
       if (!document.hidden) { applySkyCycle(); loadGlobalTheme(false); }
     });
   }
