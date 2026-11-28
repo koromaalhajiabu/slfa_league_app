@@ -557,58 +557,65 @@
   }
   function fetchData() {
     if (fullFetchPromise) return fullFetchPromise;
-    var request = fetchMatchRows().then(function () {
+
+    // Start the two independent read-only public requests together. The match
+    // feed can render as soon as it arrives; metadata no longer waits behind it.
+    seasons = []; leagueRows = []; clubRows = [];
+    leagueNames = {}; clubLogos = {};
+
+    function legacyMetadata() {
+      return Promise.all([
+        db.from('leagues').select('id,name,logo_url,competition_type,gender_category,description,sort_order,season_id,start_date,end_date,venue,format_details').eq('is_active', true).order('sort_order'),
+        db.from('league_clubs').select('id,league_id,club_name,logo_url,stadium,city,founded_year,about').eq('is_active', true),
+        db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date', { ascending: false })
+      ]).then(function (rows) {
+        return {
+          leagues: rows[0].error ? [] : (rows[0].data || []),
+          clubs: rows[1].error ? [] : (rows[1].data || []),
+          seasons: rows[2].error ? [] : (rows[2].data || [])
+        };
+      });
+    }
+
+    var metadataPromise = db.rpc('get_public_league_metadata', {}, { get: true }).then(function (result) {
+      var data = result && !result.error ? result.data : null;
+      if (!data || !Array.isArray(data.leagues) || !Array.isArray(data.clubs) || !Array.isArray(data.seasons)) {
+        return legacyMetadata();
+      }
+      return data;
+    }).catch(legacyMetadata);
+
+    var matchPromise = fetchMatchRows().then(function () {
       matchesLoaded = true;
-      seasons = []; leagueRows = []; clubRows = [];
-      leagueNames = {}; clubLogos = {};
       updated = new Date();
       publishPublicData();
       render();
+      return true;
+    });
 
-      // Load labels and crests once; routine score refreshes no longer repeat these queries.
-      // One bounded, read-only RPC returns the shared public metadata snapshot.
-      // Retain a three-query fallback for cached deployments during rollout.
-      function legacyMetadata() {
-        return Promise.all([
-          db.from('leagues').select('id,name,logo_url,competition_type,gender_category,description,sort_order,season_id,start_date,end_date,venue,format_details').eq('is_active', true).order('sort_order'),
-          db.from('league_clubs').select('id,league_id,club_name,logo_url,stadium,city,founded_year,about').eq('is_active', true),
-          db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date', { ascending: false })
-        ]).then(function (rows) {
-          return {
-            leagues: rows[0].error ? [] : (rows[0].data || []),
-            clubs: rows[1].error ? [] : (rows[1].data || []),
-            seasons: rows[2].error ? [] : (rows[2].data || [])
-          };
-        });
-      }
-      return db.rpc('get_public_league_metadata', {}, { get: true }).then(function (result) {
-        var data = result && !result.error ? result.data : null;
-        if (!data || !Array.isArray(data.leagues) || !Array.isArray(data.clubs) || !Array.isArray(data.seasons)) {
-          return legacyMetadata();
-        }
-        return data;
-      }).catch(legacyMetadata).then(function (meta) {
-        leagueRows = meta.leagues || [];
-        clubRows = meta.clubs || [];
-        seasons = meta.seasons || [];
-        leagueRows.forEach(function (x) { leagueNames[String(x.id)] = x.name; });
-        clubRows.forEach(function (x) { clubLogos[x.club_name] = x.logo_url || clubLogoFallback(x.club_name); });
-        applySeason();
+    var request = Promise.all([matchPromise, metadataPromise]).then(function (results) {
+      var meta = results[1] || {};
+      leagueRows = meta.leagues || [];
+      clubRows = meta.clubs || [];
+      seasons = meta.seasons || [];
+      leagueRows.forEach(function (x) { leagueNames[String(x.id)] = x.name; });
+      clubRows.forEach(function (x) { clubLogos[x.club_name] = x.logo_url || clubLogoFallback(x.club_name); });
+      applySeason();
+      publishPublicData();
+      render();
+
+      return fetchLiveEvents().then(function () {
+        commissionerConfirmed = {};
+        commissionerStatusRequested = Object.create(null);
+        commissionerStatusGeneration += 1;
+        updated = new Date();
         publishPublicData();
         render();
-
-        return fetchLiveEvents().then(function () {
-          commissionerConfirmed = {};
-          commissionerStatusRequested = Object.create(null);
-          commissionerStatusGeneration += 1;
-          updated = new Date();
-          publishPublicData();
-          render();
-          ensureSelectedSeasonMatches();
-          return true;
-        });
+        ensureSelectedSeasonMatches();
+        return true;
       });
     });
+
     var timeout;
     fullFetchPromise = Promise.race([request, new Promise(function (_, reject) {
       timeout = setTimeout(function () { reject(new Error('The database did not respond within 12 seconds.')); }, 12000);
