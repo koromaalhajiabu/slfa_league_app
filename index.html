@@ -234,9 +234,9 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 
 <style id="slfa-alert-back-navigation">
 .alert-dialog-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.alert-dialog-back{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 13px;border:1px solid rgba(255,255,255,.25);border-radius:11px;background:rgba(8,112,72,.24);color:inherit;font:650 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
-.alert-dialog-back:hover,.alert-dialog-back:focus-visible{background:rgba(22,163,74,.28);outline:2px solid rgba(90,190,150,.55);outline-offset:2px}
-@media(max-width:520px){.alert-dialog-heading{align-items:flex-start}.alert-dialog-actions{flex-wrap:wrap;justify-content:flex-end}.alert-dialog-back{min-height:44px;padding:9px 11px}}
+#alertDialogBack.alert-dialog-back{display:flex!important;position:sticky;top:0;z-index:5;box-sizing:border-box;width:100%;min-height:48px;margin:0 0 14px;padding:12px 16px;align-items:center;justify-content:center;border:2px solid #087747;border-radius:12px;background:#e8f6ee;color:#075b36;font:750 15px/1.2 Inter,system-ui,sans-serif;text-align:center;cursor:pointer;visibility:visible!important;opacity:1!important}
+#alertDialogBack.alert-dialog-back:hover,#alertDialogBack.alert-dialog-back:focus-visible{background:#d2efdd;outline:3px solid rgba(8,119,71,.3);outline-offset:2px}
+@media(max-width:520px){.alert-dialog-heading{align-items:flex-start}#alertDialogBack.alert-dialog-back{min-height:50px;font-size:15px;padding:13px 12px}}
 </style>
 </head>
 <body>
@@ -383,6 +383,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 
   <div id="alertDialog" class="alert-dialog" role="dialog" aria-modal="true" aria-labelledby="alertDialogTitle" aria-hidden="true" tabindex="-1" hidden>
     <div class="alert-dialog-panel">
+      <button type="button" id="alertDialogBack" class="alert-dialog-back" aria-label="Back to League Centre">← Back to League Centre</button>
       <div class="alert-dialog-heading">
         <div>
           <p class="alert-dialog-kicker">PERSONALISE YOUR UPDATES</p>
@@ -390,7 +391,6 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
           <p>Choose the clubs and league events you want to hear about on this device.</p>
         </div>
         <div class="alert-dialog-actions">
-          <button type="button" id="alertDialogBack" class="alert-dialog-back">← Back to League Centre</button>
           <button type="button" id="alertDialogClose" class="alert-dialog-close" aria-label="Close alert preferences">×</button>
         </div>
       </div>
