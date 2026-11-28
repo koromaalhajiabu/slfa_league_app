@@ -1635,7 +1635,7 @@
       var jobs=$('devOpsJobSummary');
       if(jobs)jobs.textContent=number(d.successful_jobs_24h)+' successful runs and '+number(d.failed_jobs_24h)+' failed runs in the last 24 hours.';
       var failures=$('devOpsRecentFailures'),rows=Array.isArray(d.recent_failed_jobs)?d.recent_failed_jobs:[];
-      if(failures)failures.innerHTML=rows.length?'<p><strong>Recent failures</strong></p>'+rows.map(function(x){return '<div class="post"><strong>Job '+esc(x.job_id)+' · '+esc(x.job_name||'Unnamed job')+'</strong><div class="muted">'+esc(x.started_at||'')+' · '+esc(x.message||'No error message returned')+'</div></div>';}).join(''):'No failed scheduled-job runs were recorded in the last 24 hours.';
+      if(failures)failures.innerHTML=rows.length?'<p><strong>Recent failures</strong></p>'+rows.map(function(x){return '<div class="post"><strong>Job '+esc(x.job_id)+' · '+esc(x.job_name||'Inactive / unscheduled legacy job')+'</strong><div class="muted">'+esc(x.started_at||'')+' · '+esc(x.message||'No error message returned')+'</div></div>';}).join(''):'No failed scheduled-job runs were recorded in the last 24 hours.';
       if(status)status.textContent='Snapshot refreshed '+(d.checked_at?new Date(d.checked_at).toLocaleString():'now')+'. '+(Number(d.anon_executable_security_definer_functions)>0?'Publicly executable privileged functions remain under review. ':'')+(Number(d.public_tables_without_rls)>0?'Public tables without RLS need individual exposure review.':'');
     }).catch(function(error){if(status)status.textContent='Operational diagnostics failed: '+(error.message||'Unknown error');});
   }
