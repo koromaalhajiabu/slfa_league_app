@@ -231,6 +231,13 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
   }, true);
 })();
 </script>
+
+<style id="slfa-alert-back-navigation">
+.alert-dialog-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.alert-dialog-back{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 13px;border:1px solid rgba(255,255,255,.25);border-radius:11px;background:rgba(8,112,72,.24);color:inherit;font:650 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.alert-dialog-back:hover,.alert-dialog-back:focus-visible{background:rgba(22,163,74,.28);outline:2px solid rgba(90,190,150,.55);outline-offset:2px}
+@media(max-width:520px){.alert-dialog-heading{align-items:flex-start}.alert-dialog-actions{flex-wrap:wrap;justify-content:flex-end}.alert-dialog-back{min-height:44px;padding:9px 11px}}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -382,7 +389,10 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
           <h2 id="alertDialogTitle">Manage match alerts</h2>
           <p>Choose the clubs and league events you want to hear about on this device.</p>
         </div>
-        <button type="button" id="alertDialogClose" class="alert-dialog-close" aria-label="Close alert preferences">×</button>
+        <div class="alert-dialog-actions">
+          <button type="button" id="alertDialogBack" class="alert-dialog-back">← Back to League Centre</button>
+          <button type="button" id="alertDialogClose" class="alert-dialog-close" aria-label="Close alert preferences">×</button>
+        </div>
       </div>
       <div id="alertDialogStatus" class="status" role="status" aria-live="polite"></div>
       <div id="alertClubs" class="alert-clubs-box" hidden></div>
@@ -582,7 +592,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 })();
 </script>
 <script src="match-minute-format.js?v=1"></script>
-<script src="public.js?v=103"></script>
+<script src="public.js?v=104"></script>
 <script src="match-centre.js?v=97"></script>
 <script>
 /* Load secondary public modules only when requested. Core match and public data
