@@ -10,6 +10,48 @@
     if (!b) { b = document.createElement('div'); b.id = 'roleTools'; $('signedIn').insertBefore(b, $('signedIn').querySelector('.btns')); }
     return b;
   }
+  function compactDeveloperWorkspace(root) {
+    if (!root || root.dataset.compactReady === '1') return;
+    root.dataset.compactReady = '1';
+    var nodes = Array.prototype.slice.call(root.children);
+    var i = 0;
+    while (i < nodes.length) {
+      var node = nodes[i];
+      if (node.tagName === 'SECTION') {
+        var heading = node.querySelector(':scope > h2, :scope > .rt');
+        var title = heading ? heading.textContent.trim() : 'Developer tools';
+        var details = document.createElement('details');
+        details.className = 'dev-accordion';
+        var summary = document.createElement('summary');
+        summary.textContent = title;
+        details.appendChild(summary);
+        if (heading) heading.remove();
+        node.parentNode.insertBefore(details, node);
+        details.appendChild(node);
+        i++;
+        continue;
+      }
+      if (node.tagName === 'H2') {
+        var titleText = node.textContent.trim();
+        var detailsGroup = document.createElement('details');
+        detailsGroup.className = 'dev-accordion';
+        var sum = document.createElement('summary');
+        sum.textContent = titleText;
+        detailsGroup.appendChild(sum);
+        var parent = node.parentNode;
+        parent.insertBefore(detailsGroup, node);
+        while (node && node.tagName !== 'H2' && node.tagName !== 'SECTION') {
+          var next = node.nextElementSibling;
+          detailsGroup.appendChild(node);
+          node = next;
+        }
+        i = nodes.indexOf(node);
+        if (i < 0) break;
+        continue;
+      }
+      i++;
+    }
+  }
   function msg(text) { var m = $('roleMsg'); if (m) m.textContent = text; }
   // A reason is required for every result change or reversal; it is stored in the result log
   function askReason(question) {
@@ -1556,6 +1598,7 @@
       '<h2 class="rt">Pending Super Admin invitation</h2><div id="ivList" class="muted">Loading…</div>'+
       '<h2 class="rt">Super Admin appointment</h2><div id="roleList" class="muted">The Super Admin / League Administrator is the single league authority. Only this appointment is managed here.</div>'+
       '<section id="developerRoleAuditHidden" hidden><h2 class="rt">Recent role changes</h2><div id="roleLog" class="muted">Loading…</div></section><div class="status" id="roleMsg"></div>';
+    compactDeveloperWorkspace(box());
     loadDeveloperOverview();
     loadDeveloperOpsSnapshot();
     $('devRefreshOverview').onclick=loadDeveloperOverview;
