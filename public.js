@@ -194,7 +194,7 @@
     if (!force && publicTabLoaded[name]) return;
     publicTabLoaded[name] = true;
     if (name === 'table') loadTable();
-    else if (name === 'teams') loadTeams();
+    else if (name === 'teams') loadFavs().then(loadTeams);
     else if (name === 'players') loadPlayers();
     else if (name === 'news') loadNews();
     else if (name === 'videos') loadVideos();
@@ -426,14 +426,26 @@
     return '<div class="ev"><span class="min">' + esc(e.minute) + "'</span><span class=\"ico\">" + (ICON[t] || '•') + '</span><span class="etxt">' + esc(text) + '<small>' + esc(e.team_name || '') + '</small></span></div>';
   }
 
+  // League and club labels are already part of the Match Centre metadata snapshot.
+  function publicLeagueSummary() {
+    var shared = window.slfaPublicData && window.slfaPublicData.leagues;
+    if (Array.isArray(shared)) return Promise.resolve({ data: shared.map(function (l) { return { id: l.id, name: l.name }; }), error: null });
+    return db.from('leagues').select('id, name').eq('is_active', true).order('sort_order');
+  }
+  function publicClubSummary() {
+    var shared = window.slfaPublicData && window.slfaPublicData.clubs;
+    if (Array.isArray(shared)) return Promise.resolve({ data: shared.map(function (c) { return { club_name: c.club_name, logo_url: c.logo_url }; }), error: null });
+    return db.from('league_clubs').select('club_name, logo_url').eq('is_active', true);
+  }
+
   // League table: one standings table per league
   function loadTable() {
     var sel = selectedSeason();
     if (sel && !sel.is_current) return loadPastTable(sel);
     Promise.all([
-      db.from('leagues').select('id, name').eq('is_active', true).order('sort_order'),
+      publicLeagueSummary(),
       db.from('league_standings').select('league_id, pos, club, mp, w, d, l, gf, ga, pts').order('pos', { ascending: true }),
-      db.from('league_clubs').select('club_name, logo_url').eq('is_active', true)
+      publicClubSummary()
     ]).then(function (all) {
       if (all[1].error) { $('tableBody').innerHTML = '<tr><td colspan="9">The table is not available right now.</td></tr>'; return; }
       var emptyText = 'The table will appear after the first results.';
@@ -442,20 +454,21 @@
   }
   // A finished season's table, worked out from its matches on the server. Read-only.
   function loadPastTable(sel) {
-    db.from('leagues').select('id, name').eq('is_active', true).order('sort_order').then(function (lg) {
+    publicLeagueSummary().then(function (lg) {
       var leagues = lg.data || [];
       return Promise.all(leagues.map(function (l) {
         return db.rpc('season_table', { p_season_id: Number(sel.id), p_league_id: Number(l.id) });
       })).then(function (results) {
         var rows = [], failed = results.some(function (r) { return r.error; });
         results.forEach(function (r) { (r.data || []).forEach(function (x) { rows.push(x); }); });
-        if (failed) { $('tableBody').innerHTML = '<tr><td colspan="9">This season\'s table is not available right now.</td></tr>'; return; }
-        return db.from('league_clubs').select('club_name, logo_url').eq('is_active', true).then(function (c) {
-          renderTable(leagues, rows, c.data || [], 'No results were recorded for ' + esc(sel.name) + '.');
+        if (failed) { $('tableBody').innerHTML = "<tr><td colspan=\"9\">This season's table is not available right now.</td></tr>"; return; }
+        return publicClubSummary().then(function (clubs) {
+          renderTable(leagues, rows, clubs.data || [], 'No results were recorded for ' + esc(sel.name) + '.');
         });
       });
     });
   }
+
   function renderTable(leagues, rows, clubs, emptyText) {
     var logos = {};
     clubs.forEach(function (c) { logos[c.club_name] = c.logo_url || clubLogoFallback(c.club_name); });
@@ -486,8 +499,14 @@
 
   // Teams
   function loadTeams() {
-    db.from('league_clubs').select('id, club_name, logo_url').eq('is_active', true).order('club_name')
-      .then(function (res) {
+    var sharedClubs = window.slfaPublicData && Array.isArray(window.slfaPublicData.clubs)
+      ? window.slfaPublicData.clubs : null;
+    var clubRequest = sharedClubs
+      ? Promise.resolve({ data: sharedClubs.map(function (c) {
+          return { id: c.id, club_name: c.club_name, logo_url: c.logo_url };
+        }).sort(function (a, b) { return String(a.club_name || '').localeCompare(String(b.club_name || '')); }), error: null })
+      : db.from('league_clubs').select('id, club_name, logo_url').eq('is_active', true).order('club_name');
+    clubRequest.then(function (res) {
         if (res.error || !(res.data || []).length) { $('teamGrid').innerHTML = empty('Teams will appear here once they are added.'); return; }
         var clubs = (res.data || []).filter(function (c) { return !currentLeague || clubLeague[c.club_name] === currentLeague; });
         var mine = clubs.filter(function (c) { return myFavIds[c.id]; });
@@ -552,9 +571,15 @@
         favsInFlight = null; favsInFlightUser = null;
       });
       return favsInFlight;
-    }).then(function () { if (isPublicTabActive('teams')) { publicTabLoaded.teams = true; loadTeams(); } renderMyClub(); });
+    }).then(function () { renderMyClub(); });
   }
-  function refreshFavs() { loadFavs(true).then(function () { loadMatches(); }); }
+  document.addEventListener('slfa:request-favourites', function () { loadFavs(); });
+  function refreshFavs() {
+    loadFavs(true).then(function () {
+      if (isPublicTabActive('teams')) { publicTabLoaded.teams = true; loadTeams(); }
+      loadMatches();
+    });
+  }
   function toggleFav(clubId, clubs) {
     var status = function (t) { var el = document.getElementById('favStatus'); if (el) el.textContent = t; };
     db.auth.getSession().then(function (u) {
@@ -1300,13 +1325,8 @@
   if ($('seasonPick')) $('seasonPick').addEventListener('change', function () { setSeason(this.value); });
   refreshAll();
   subscribeLive();
-  // Favourite preferences are secondary personalization; defer their first read until the main view has painted.
-  function deferInitialFavouriteLoad() {
-    var afterWindowLoad = function () { window.setTimeout(function () { loadFavs(); }, 3000); };
-    if (document.readyState === 'complete') afterWindowLoad();
-    else window.addEventListener('load', afterWindowLoad, { once: true });
-  }
-  deferInitialFavouriteLoad();
+  // Favourite preferences are fetched on the Teams tab or supporter-dashboard request,
+  // not during first paint. This keeps personal data out of the public startup path.
   // Shared media links open the Media Centre on demand rather than downloading its assets on every visit.
   if (location.hash && location.hash.indexOf('#media-') === 0) {
     var mediaTab = document.querySelector('[data-tab="videos"]');
