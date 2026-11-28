@@ -1544,6 +1544,7 @@
     devUser=p;
     box().innerHTML =
       '<section class="dev-overview" id="developerOverview"><h2 class="rt">Platform overview</h2><p class="muted">Live database totals and public app activity. Counts are loaded from the connected database.</p><div class="dev-metric-grid">'+[['devMetricAccounts','Accounts'],['devMetricMatches','Fixtures'],['devMetricClubs','Clubs'],['devMetricResults','Confirmed results']].map(function(x){return '<article class="dev-metric"><span>'+x[1]+'</span><strong id="'+x[0]+'">—</strong></article>';}).join('')+'</div><div class="dev-activity"><strong>Last 30 days · public app activity</strong><div id="devMetricActivity" class="muted">Loading activity…</div></div><button class="secondary" type="button" id="devRefreshOverview">Refresh overview</button><div class="status" id="devOverviewStatus" role="status"></div></section>'+
+      '<section class="dev-overview" id="developerOpsPanel"><h2 class="rt">Production reliability &amp; security</h2><p class="muted">Live database, scheduled-job and database-security diagnostics. Backup and restore states remain unverified until a real backup and isolated restore test are recorded.</p><div class="dev-metric-grid">'+[['devOpsDbSize','Database size'],['devOpsSessions','DB sessions'],['devOpsActive','Active sessions'],['devOpsCron','Active scheduled jobs'],['devOpsFailures','Failed jobs · 24h'],['devOpsRls','Public tables without RLS'],['devOpsAnonDefiner','Anon-executable privileged functions'],['devOpsAuthDefiner','Authenticated privileged functions']].map(function(x){return '<article class="dev-metric"><span>'+x[1]+'</span><strong id="'+x[0]+'">—</strong></article>';}).join('')+'</div><div class="dev-activity"><strong>Backup &amp; recovery status</strong><div id="devOpsBackupState" class="muted">Checking…</div><div id="devOpsStorageState" class="muted"></div><div id="devOpsRestoreState" class="muted"></div><p><a href="https://supabase.com/dashboard/project/ticcaervmjdzbprdpxxv/advisors/security" target="_blank" rel="noopener">Open Supabase Security Advisor</a> · <a href="https://supabase.com/dashboard/project/ticcaervmjdzbprdpxxv/database/backups" target="_blank" rel="noopener">Open Database Backups</a></p></div><div class="dev-activity"><strong>Scheduled job reliability · last 24 hours</strong><div id="devOpsJobSummary" class="muted">Loading…</div><div id="devOpsRecentFailures" class="muted"></div></div><div class="status" id="devOpsStatus" role="status" aria-live="polite"></div><button class="secondary" type="button" id="devOpsRefresh">Refresh reliability checks</button></section>'+
       '<h2 class="rt">Whole application</h2><div id="appState" class="muted">Checking…</div><div class="btns"><button class="secondary" id="freezeAppBtn">Freeze entire app</button><button class="primary" id="unfreezeAppBtn">Unfreeze entire app</button></div>'+
       '<h2 class="rt">Appoint the Super Admin</h2><p class="muted">The Developer can appoint only one Super Admin. The Super Admin is also the League Administrator and controls all operational staff roles. Operational roles cannot be assigned from this Developer panel.</p>'+
       '<label for="ivName">Full name</label><input id="ivName" type="text" autocomplete="name">'+input('ivEmail','Email address','email')+
@@ -1555,7 +1556,9 @@
       '<h2 class="rt">Super Admin appointment</h2><div id="roleList" class="muted">The Super Admin / League Administrator is the single league authority. Only this appointment is managed here.</div>'+
       '<section id="developerRoleAuditHidden" hidden><h2 class="rt">Recent role changes</h2><div id="roleLog" class="muted">Loading…</div></section><div class="status" id="roleMsg"></div>';
     loadDeveloperOverview();
+    loadDeveloperOpsSnapshot();
     $('devRefreshOverview').onclick=loadDeveloperOverview;
+    $('devOpsRefresh').onclick=loadDeveloperOpsSnapshot;
     loadAppState();loadInviteForm();
     $('freezeAppBtn').onclick=function(){setAppFreeze(true);};$('unfreezeAppBtn').onclick=function(){setAppFreeze(false);};
     $('ivPhoto').onchange=function(){var f=this.files&&this.files[0];if(!f){$('ivPhotoPreview').textContent='No photo selected.';return;}if(['image/jpeg','image/png','image/webp'].indexOf(f.type)===-1||f.size>4*1024*1024){this.value='';msg('Choose a JPG, PNG or WebP photo no larger than 4 MB.');return;}var u=URL.createObjectURL(f);$('ivPhotoPreview').innerHTML='<img src="'+u+'" alt="Profile preview" style="width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid #16834a">';};
@@ -1609,6 +1612,34 @@
       el.textContent=total.toLocaleString()+' recorded app events across '+rows.length+' event types.';
     }).catch(function(){var el=$('devMetricActivity');if(el)el.textContent='Activity summary is currently unavailable.';});
   }
+  function loadDeveloperOpsSnapshot(){
+    var status=$('devOpsStatus');
+    if(status)status.textContent='Running live operational checks…';
+    db.rpc('developer_ops_snapshot').then(function(r){
+      if(r.error){if(status)status.textContent='Operational diagnostics could not be loaded: '+r.error.message;return;}
+      var d=r.data||{};
+      function set(id,value){var el=$(id);if(el)el.textContent=value;}
+      function number(v){return Number(v||0).toLocaleString();}
+      function bytes(v){var n=Number(v||0),units=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<units.length-1){n/=1024;i++;}return (i===0?Math.round(n):n.toFixed(1))+' '+units[i];}
+      set('devOpsDbSize',bytes(d.database_size_bytes));
+      set('devOpsSessions',number(d.total_sessions));
+      set('devOpsActive',number(d.active_sessions));
+      set('devOpsCron',number(d.scheduled_jobs));
+      set('devOpsFailures',number(d.failed_jobs_24h));
+      set('devOpsRls',number(d.public_tables_without_rls));
+      set('devOpsAnonDefiner',number(d.anon_executable_security_definer_functions));
+      set('devOpsAuthDefiner',number(d.authenticated_security_definer_functions));
+      set('devOpsBackupState','Database backup: manual/off-site backup required on the current Supabase plan. Automatic daily backup is not included.');
+      set('devOpsStorageState','Storage objects: separate backup not verified.');
+      set('devOpsRestoreState','Restore drill: not completed. Disaster recovery is not yet restore-tested.');
+      var jobs=$('devOpsJobSummary');
+      if(jobs)jobs.textContent=number(d.successful_jobs_24h)+' successful runs and '+number(d.failed_jobs_24h)+' failed runs in the last 24 hours.';
+      var failures=$('devOpsRecentFailures'),rows=Array.isArray(d.recent_failed_jobs)?d.recent_failed_jobs:[];
+      if(failures)failures.innerHTML=rows.length?'<p><strong>Recent failures</strong></p>'+rows.map(function(x){return '<div class="post"><strong>Job '+esc(x.job_id)+' · '+esc(x.job_name||'Unnamed job')+'</strong><div class="muted">'+esc(x.started_at||'')+' · '+esc(x.message||'No error message returned')+'</div></div>';}).join(''):'No failed scheduled-job runs were recorded in the last 24 hours.';
+      if(status)status.textContent='Snapshot refreshed '+(d.checked_at?new Date(d.checked_at).toLocaleString():'now')+'. '+(Number(d.anon_executable_security_definer_functions)>0?'Publicly executable privileged functions remain under review. ':'')+(Number(d.public_tables_without_rls)>0?'Public tables without RLS need individual exposure review.':'');
+    }).catch(function(error){if(status)status.textContent='Operational diagnostics failed: '+(error.message||'Unknown error');});
+  }
+
   function uploadDevPhoto(email,file){
     if(!file)return Promise.resolve(null);
     if(['image/jpeg','image/png','image/webp'].indexOf(file.type)===-1||file.size>4*1024*1024)return Promise.reject(new Error('Choose a JPG, PNG or WebP photo no larger than 4 MB.'));
