@@ -1,0 +1,67 @@
+/* Deferred contrast refinements for the Players and News tabs. Loaded on first tab activation. */
+#playerDirectory .pd-tools,
+#playerDirectory .pd-empty,
+#playerDirectory .pd-loading,
+#playerDirectory .pd-card,
+#playerDirectory .pd-tools input,
+#playerDirectory .pd-tools select {
+  color:#e9fff1 !important;
+  background:#0b2d20 !important;
+  border-color:rgba(116,224,158,.22) !important;
+}
+#playerDirectory .pd-tools { box-shadow:0 10px 24px rgba(0,0,0,.16); }
+#playerDirectory .pd-tools label>span,
+#playerDirectory .pd-result-bar,
+#playerDirectory .pd-card-info small,
+#playerDirectory .pd-empty p { color:#b8d4c2 !important; }
+#playerDirectory .pd-tools input,
+#playerDirectory .pd-tools select { color:#f1fff5 !important; background:#123b2a !important; }
+#playerDirectory .pd-tools input::placeholder { color:#a7c4b2 !important; opacity:1; }
+#playerDirectory .pd-tools option { color:#f1fff5; background:#123b2a; }
+#playerDirectory .pd-card { background:linear-gradient(145deg,#123b2a,#0b261c) !important; }
+#playerDirectory .pd-card-info strong { color:#f2fff6 !important; }
+#playerDirectory .pd-card-info span { color:#a8e9bd !important; }
+#playerDirectory .pd-shirt,
+#playerDirectory .pd-result-bar strong { color:#8ff0b1 !important; }
+#playerDirectory .pd-photo { background:#174b32 !important; border-color:#397b53 !important; }
+#playerDirectory .pd-initial { color:#b9f5ce !important; }
+#playerDirectory .pd-reset,
+#playerDirectory .pd-empty button { color:#eafff1 !important; background:#17623e !important; border-color:#4a9d6a !important; }
+#playerDirectory .pd-card:hover,
+#playerDirectory .pd-card:focus-visible { border-color:#83e7a8 !important; }
+#playerDirectory .pd-open { color:#a9d8b9 !important; }
+
+/* Player statistics and news card surfaces. */
+#public .ps-panel,
+#public .ps-summary-card,
+#public .news-controls,
+#public .news-card {
+  color:#e9fff1 !important;
+  background:linear-gradient(145deg,#102f22,#0b261b) !important;
+  border-color:rgba(115,218,153,.2) !important;
+}
+#public .ps-panel-head h3,
+#public .ps-player strong,
+#public .ps-summary-card strong,
+#public .news-card h3 { color:#effff4 !important; }
+#public .ps-panel-head p,
+#public .ps-player small,
+#public .ps-summary-card small,
+#public .ps-disclaimer,
+#public .news-card p { color:#b6d0bf !important; }
+#public .ps-row { border-color:rgba(133,213,159,.16) !important; }
+#public .ps-rank { color:#dff9e8 !important; background:#234b34 !important; }
+#public .ps-count { color:#dff9e8 !important; background:#1a5637 !important; }
+#public .news-controls input,
+#public .news-controls select {
+  color:#f1fff5 !important;
+  background:#123b2a !important;
+  border-color:rgba(125,224,160,.3) !important;
+}
+#public .news-controls input::placeholder { color:#a7c4b2 !important; opacity:1; }
+#public .news-controls option { color:#f1fff5; background:#123b2a; }
+
+@media(max-width:520px) {
+  #playerDirectory .pd-tools { padding:11px !important; }
+  #playerDirectory .pd-card { min-height:80px; }
+}
