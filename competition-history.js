@@ -15,13 +15,16 @@
   host.hidden = true;
   pub.appendChild(host);
 
-  var tab = document.createElement('button');
-  tab.type = 'button';
-  tab.setAttribute('role', 'tab');
-  tab.setAttribute('data-tab', 'records-rules');
-  tab.setAttribute('aria-selected', 'false');
-  tab.textContent = 'Records & Rules';
-  nav.appendChild(tab);
+  var tab = nav.querySelector('[data-tab="records-rules"]');
+  if (!tab) {
+    tab = document.createElement('button');
+    tab.type = 'button';
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('data-tab', 'records-rules');
+    tab.setAttribute('aria-selected', 'false');
+    tab.textContent = 'Records & Rules';
+    nav.appendChild(tab);
+  }
 
   var seasons = [], leagues = [], clubs = [], rules = [];
   var currentStandings = [], historicalStandings = [], matches = [], goalEvents = [];
