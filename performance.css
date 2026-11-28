@@ -40,3 +40,153 @@ body { background-attachment:scroll !important; }
     scroll-behavior:auto !important;
   }
 }
+
+/* SLFA mobile/touch performance guard — static identity, no continuous repaint work.
+   The flag stylesheet defines several successive motion generations; this final
+   layer wins on phones and touch-first devices without changing the palette. */
+@media (max-width: 900px), (hover: none), (pointer: coarse) {
+  html { scroll-behavior:auto !important; }
+
+  html body,
+  html:not([data-theme="light"]) body,
+  html[data-sky-phase] body,
+  html[data-theme="light"][data-sky-phase] body {
+    background-attachment:scroll !important;
+    animation:none !important;
+    transition:none !important;
+  }
+
+  html body::before,
+  html body::after {
+    animation:none !important;
+    transition:none !important;
+  }
+
+  /* Stop flag-text shimmer/glow, heading sweeps and 3D text motion during scroll. */
+  html body *,
+  html body *::before,
+  html body *::after {
+    animation:none !important;
+    will-change:auto !important;
+  }
+
+  html body .brand h1,
+  html body .portal-head h1,
+  html body .hero .title,
+  html body .ps-hero h2,
+  html body .news-centre-hero h2,
+  html body h1.display,
+  html body .section-title,
+  html body .brand p,
+  html body .kicker,
+  html body .portal-head .eyebrow,
+  html body .news-eyebrow,
+  html body .ps-eyebrow,
+  html body h1,
+  html body h2,
+  html body h3,
+  html body h4,
+  html body .score,
+  html body .score-big,
+  html body .pval,
+  html body .table .pts,
+  html body .live,
+  html body .live-badge,
+  html body [data-status="live"] {
+    animation:none !important;
+    will-change:auto !important;
+  }
+
+  /* Keep the cosmic background, but make its stars and sky layers static. */
+  #slfa-cosmos .slfa-star {
+    animation:none !important;
+    box-shadow:none !important;
+    opacity:.48 !important;
+  }
+  #slfa-cosmos .slfa-comet { display:none !important; animation:none !important; }
+
+  #slfa-sky-atmosphere,
+  #slfa-sky-atmosphere::before,
+  #slfa-sky-atmosphere::after,
+  #slfa-sky-atmosphere *,
+  #slfa-sky-atmosphere *::before,
+  #slfa-sky-atmosphere *::after {
+    animation:none !important;
+    transition:none !important;
+    will-change:auto !important;
+  }
+  #slfa-sky-atmosphere { transform:none !important; }
+  #slfa-sky-atmosphere::after,
+  #slfa-sky-atmosphere .slfa-sky-glow,
+  #slfa-sky-atmosphere .slfa-sky-sun,
+  #slfa-sky-atmosphere .slfa-sky-horizon,
+  #slfa-sky-atmosphere .slfa-sky-cloud {
+    filter:none !important;
+  }
+  #slfa-sky-atmosphere .slfa-sky-light-beam { display:none !important; }
+
+  /* Remove glass blur on touch hardware; retain the green/white/blue surfaces. */
+  html:not([data-theme="light"]) body .topbar,
+  html:not([data-theme="light"]) body .portal-head,
+  html:not([data-theme="light"]) body .card,
+  html:not([data-theme="light"]) body .view.card,
+  html:not([data-theme="light"]) body .portal .card,
+  html:not([data-theme="light"]) body .news-card,
+  html:not([data-theme="light"]) body .news-controls,
+  html:not([data-theme="light"]) body .admin-body,
+  html:not([data-theme="light"]) body .detail,
+  html:not([data-theme="light"]) body .news,
+  html:not([data-theme="light"]) body .ps-panel,
+  html:not([data-theme="light"]) body .ps-summary-card,
+  html:not([data-theme="light"]) body .ps-hero,
+  html:not([data-theme="light"]) body .news-centre-hero,
+  html:not([data-theme="light"]) body .team,
+  html:not([data-theme="light"]) body .match,
+  html[data-theme="light"][data-sky-phase] body .topbar,
+  html[data-theme="light"][data-sky-phase] body .portal-head,
+  html[data-theme="light"][data-sky-phase] body .card,
+  html[data-theme="light"][data-sky-phase] body .view.card,
+  html[data-theme="light"][data-sky-phase] body .portal .card,
+  html[data-theme="light"][data-sky-phase] body .news-card,
+  html[data-theme="light"][data-sky-phase] body .news-controls,
+  html[data-theme="light"][data-sky-phase] body .admin-body,
+  html[data-theme="light"][data-sky-phase] body .detail,
+  html[data-theme="light"][data-sky-phase] body .news,
+  html[data-theme="light"][data-sky-phase] body .ps-panel,
+  html[data-theme="light"][data-sky-phase] body .ps-summary-card,
+  html[data-theme="light"][data-sky-phase] body .ps-hero,
+  html[data-theme="light"][data-sky-phase] body .news-centre-hero,
+  html[data-theme="light"][data-sky-phase] body .team,
+  html[data-theme="light"][data-sky-phase] body .match {
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+
+  html:not([data-theme="light"]) body .topbar,
+  html:not([data-theme="light"]) body .portal-head,
+  html[data-theme="light"][data-sky-phase] body .topbar,
+  html[data-theme="light"][data-sky-phase] body .portal-head {
+    box-shadow:0 3px 10px rgba(0,0,0,.16) !important;
+  }
+
+  html:not([data-theme="light"]) body .card,
+  html:not([data-theme="light"]) body .view.card,
+  html:not([data-theme="light"]) body .portal .card,
+  html:not([data-theme="light"]) body .news-card,
+  html:not([data-theme="light"]) body .ps-panel,
+  html:not([data-theme="light"]) body .team,
+  html:not([data-theme="light"]) body .match,
+  html[data-theme="light"][data-sky-phase] body .card,
+  html[data-theme="light"][data-sky-phase] body .view.card,
+  html[data-theme="light"][data-sky-phase] body .portal .card,
+  html[data-theme="light"][data-sky-phase] body .news-card,
+  html[data-theme="light"][data-sky-phase] body .ps-panel,
+  html[data-theme="light"][data-sky-phase] body .team,
+  html[data-theme="light"][data-sky-phase] body .match {
+    box-shadow:0 5px 16px rgba(0,0,0,.16) !important;
+  }
+
+  html[data-slfa-page-hidden="true"] #slfa-sky-atmosphere::before {
+    animation-play-state:paused !important;
+  }
+}
