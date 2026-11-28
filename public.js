@@ -1015,14 +1015,23 @@
   }
   $('shareApp').addEventListener('click', function () { shareText('Follow the league on The SLFA League App'); });
 
-  // ALERTS: anyone can subscribe on their phone or computer
+  // ALERTS: subscription setup and preference management are separate actions.
   function urlBase64ToUint8Array(b64) {
     var pad = '='.repeat((4 - b64.length % 4) % 4);
     var raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from(raw, function (c) { return c.charCodeAt(0); });
   }
-  function setAlertStatus(msg) { var el = $('alertStatus'); if (el) el.textContent = msg; }
+  function setAlertStatus(msg) {
+    ['alertStatus', 'alertDialogStatus'].forEach(function (id) {
+      var el = $(id); if (el) el.textContent = msg;
+    });
+  }
   var alertBtn = $('alertBtn');
+  var alertDialog = $('alertDialog');
+  var alertBox = $('alertClubs');
+  var alertClose = $('alertDialogClose');
+  var alertBusy = false;
+  var alertLoadSequence = 0;
   var ALERT_CATEGORIES = [
     { value: 'FIXTURES', label: 'New fixtures' },
     { value: 'KICKOFF', label: 'Kick-off alerts' },
@@ -1035,66 +1044,53 @@
   ];
   var DEFAULT_ALERT_TYPES = ALERT_CATEGORIES.map(function (x) { return x.value; });
 
-  if (alertBtn) {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-      alertBtn.disabled = true;
-      setAlertStatus('Alerts are not supported on this browser. On iPhone, add the app to your Home Screen first.');
+  function openAlertDialog() {
+    if (alertDialog && !alertDialog.open) {
+      if (typeof alertDialog.showModal === 'function') alertDialog.showModal();
+      else alertDialog.setAttribute('open', '');
     }
-    alertBtn.addEventListener('click', function () {
-      setAlertStatus('Checking this device…');
-      Notification.requestPermission().then(function (perm) {
-        if (perm !== 'granted') { setAlertStatus('Alerts are off. You can allow them in your browser settings.'); return; }
-        return navigator.serviceWorker.register('sw.js').then(function (reg) {
-          return navigator.serviceWorker.ready.then(function () {
-            return reg.pushManager.getSubscription().then(function (sub) {
-              return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(cfg.vapidPublicKey) });
-            });
-          });
-        }).then(function (sub) {
-          var j = sub.toJSON();
-          return db.from('push_subscriptions').insert([{ user_id: null, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }]).then(function (res) {
-            if (res.error && res.error.code !== '23505') throw res.error;
-            alertBtn.textContent = 'Manage alerts';
-            setAlertStatus('Alerts are on for this device. Choose the clubs and alert types you want.');
-            showAlertPreferences(j.endpoint);
-          });
-        }).catch(function () { setAlertStatus('Could not turn on alerts. Please try again.'); });
-      });
+  }
+  if (alertClose && alertDialog) {
+    alertClose.addEventListener('click', function () {
+      if (typeof alertDialog.close === 'function') alertDialog.close();
+      else alertDialog.removeAttribute('open');
     });
   }
 
-  // Each device can choose both the clubs and the types of league alerts it receives.
   function showAlertPreferences(endpoint) {
-    var box = $('alertClubs');
-    if (!box) return;
-    box.hidden = false;
-    box.innerHTML = '<p class="muted">Loading alert preferences…</p>';
+    if (!alertBox || !endpoint) return;
+    var requestId = ++alertLoadSequence;
+    alertBox.hidden = false;
+    alertBox.innerHTML = '<p class="muted">Loading your alert preferences…</p>';
+    openAlertDialog();
 
     Promise.all([
       db.from('league_clubs').select('club_name').eq('is_active', true).order('club_name'),
       db.rpc('get_push_preferences', { p_endpoint: endpoint })
     ]).then(function (results) {
+      if (requestId !== alertLoadSequence || !alertDialog || !alertDialog.open) return;
       var clubsResult = results[0], prefResult = results[1];
       if (clubsResult.error) {
-        box.innerHTML = '<p class="muted">The club list could not be loaded. Please try again.</p>';
+        alertBox.innerHTML = '<p class="muted">The club list could not be loaded. Your alert manager will remain open. Check your connection and try again.</p><button type="button" class="primary" id="acRetry">Retry loading clubs</button>';
+        alertBox.querySelector('#acRetry').addEventListener('click', function () { showAlertPreferences(endpoint); });
         return;
       }
 
-      var names = (clubsResult.data || []).map(function (c) { return c.club_name; });
+      var names = (clubsResult.data || []).map(function (c) { return c.club_name; }).filter(Boolean);
       var pref = !prefResult.error && prefResult.data && prefResult.data[0] ? prefResult.data[0] : null;
       var savedClubs = pref ? pref.club_names : null;
       var savedTypes = pref && Array.isArray(pref.alert_types) ? pref.alert_types : DEFAULT_ALERT_TYPES.slice();
       var allClubs = !savedClubs;
 
-      box.innerHTML =
+      alertBox.innerHTML =
         '<div class="alert-preferences">' +
           '<fieldset class="alert-clubs">' +
             '<legend>Clubs you follow</legend>' +
             '<label class="alert-clubs-all"><input type="checkbox" id="acAll"' + (allClubs ? ' checked' : '') + '> All clubs</label>' +
-            '<div class="alert-clubs-list">' + names.map(function (n) {
+            '<div class="alert-clubs-list">' + (names.length ? names.map(function (n) {
               var checked = savedClubs && savedClubs.indexOf(n) !== -1;
               return '<label><input type="checkbox" class="acClub" value="' + esc(n) + '"' + (checked ? ' checked' : '') + (allClubs ? ' disabled' : '') + '> ' + esc(n) + '</label>';
-            }).join('') + '</div>' +
+            }).join('') : '<p class="muted">No active clubs are currently available.</p>') + '</div>' +
           '</fieldset>' +
           '<fieldset class="alert-settings">' +
             '<legend>Notification types</legend>' +
@@ -1105,21 +1101,21 @@
           '<button type="button" class="primary" id="acSave">Save alert preferences</button>' +
         '</div>';
 
-      var all = box.querySelector('#acAll');
+      var all = alertBox.querySelector('#acAll');
       all.addEventListener('change', function () {
-        box.querySelectorAll('.acClub').forEach(function (c) {
+        alertBox.querySelectorAll('.acClub').forEach(function (c) {
           c.disabled = all.checked;
           if (all.checked) c.checked = false;
         });
       });
 
-      box.querySelector('#acSave').addEventListener('click', function () {
-        var pickedClubs = Array.prototype.slice.call(box.querySelectorAll('.acClub:checked')).map(function (c) { return c.value; });
-        var pickedTypes = Array.prototype.slice.call(box.querySelectorAll('.acType:checked')).map(function (c) { return c.value; });
+      alertBox.querySelector('#acSave').addEventListener('click', function () {
+        var pickedClubs = Array.prototype.slice.call(alertBox.querySelectorAll('.acClub:checked')).map(function (c) { return c.value; });
+        var pickedTypes = Array.prototype.slice.call(alertBox.querySelectorAll('.acType:checked')).map(function (c) { return c.value; });
         if (!all.checked && !pickedClubs.length) { setAlertStatus('Choose at least one club, or select All clubs.'); return; }
         if (!pickedTypes.length) { setAlertStatus('Choose at least one notification type.'); return; }
 
-        var save = box.querySelector('#acSave');
+        var save = alertBox.querySelector('#acSave');
         save.disabled = true;
         setAlertStatus('Saving alert preferences…');
         db.rpc('set_push_preferences', {
@@ -1129,20 +1125,90 @@
         }).then(function (res) {
           save.disabled = false;
           setAlertStatus(res.error ? 'Could not save preferences. Please try again.' : 'Your alert preferences have been saved on this device.');
+        }).catch(function () {
+          save.disabled = false;
+          setAlertStatus('Could not save preferences. Check your connection and try again.');
         });
       });
     }).catch(function () {
-      box.innerHTML = '<p class="muted">Alert preferences could not be loaded. Please try again.</p>';
+      if (requestId !== alertLoadSequence) return;
+      alertBox.innerHTML = '<p class="muted">Alert preferences could not be loaded. Your alert manager will remain open.</p><button type="button" class="primary" id="acRetry">Retry loading preferences</button>';
+      var retry = alertBox.querySelector('#acRetry');
+      if (retry) retry.addEventListener('click', function () { showAlertPreferences(endpoint); });
     });
   }
 
-  // Show the preference manager immediately for a device that has already subscribed.
+  function getAlertRegistration() {
+    return navigator.serviceWorker.register('sw.js').then(function () {
+      return navigator.serviceWorker.ready;
+    });
+  }
+
+  if (alertBtn) {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      alertBtn.disabled = true;
+      setAlertStatus('Alerts are not supported on this browser. On iPhone, add the app to your Home Screen first.');
+    } else {
+      alertBtn.addEventListener('click', function () {
+        if (alertBusy) return;
+        alertBusy = true;
+        alertBtn.disabled = true;
+        setAlertStatus('Checking this device…');
+
+        getAlertRegistration().then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (existing) {
+            if (existing) {
+              alertBtn.textContent = 'Manage alerts';
+              setAlertStatus('Alerts are active. Update your club and notification preferences below.');
+              showAlertPreferences(existing.endpoint);
+              return true;
+            }
+
+            if (Notification.permission !== 'granted') {
+              return Notification.requestPermission().then(function (permission) {
+                if (permission !== 'granted') {
+                  setAlertStatus('Alerts are off. Allow notifications in your browser settings, then try again.');
+                  return false;
+                }
+                return reg.pushManager.subscribe({
+                  userVisibleOnly: true,
+                  applicationServerKey: urlBase64ToUint8Array(cfg.vapidPublicKey)
+                }).then(function (sub) { return sub; });
+              });
+            }
+            return reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(cfg.vapidPublicKey)
+            }).then(function (sub) { return sub; });
+          });
+        }).then(function (result) {
+          if (!result || result === true) return;
+          var sub = result;
+          var j = sub.toJSON();
+          return db.from('push_subscriptions').insert([{
+            user_id: null, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth
+          }]).then(function (res) {
+            if (res.error && res.error.code !== '23505') throw res.error;
+            alertBtn.textContent = 'Manage alerts';
+            setAlertStatus('Alerts are active. Choose the clubs and notification types you want.');
+            showAlertPreferences(j.endpoint);
+          });
+        }).catch(function (error) {
+          setAlertStatus(error && error.message ? 'Could not enable alerts: ' + error.message : 'Could not enable alerts. Please try again.');
+        }).then(function () {
+          alertBusy = false;
+          alertBtn.disabled = false;
+        });
+      });
+    }
+  }
+
+  // Restore the correct button state without opening the preference manager automatically.
   if (alertBtn && 'serviceWorker' in navigator && 'PushManager' in window) {
     navigator.serviceWorker.ready.then(function (reg) {
       return reg.pushManager.getSubscription();
     }).then(function (sub) {
-      if (!sub) return;
-      alertBtn.textContent = 'Manage alerts';
+      if (sub && alertBtn) alertBtn.textContent = 'Manage alerts';
     }).catch(function () {});
   }
 
