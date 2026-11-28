@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0072c6">
+<title>Audit Trail · The SLFA League App</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="premium-theme.css">
+<link rel="stylesheet" href="developer-panel.css">
+<link rel="stylesheet" href="workspace-shell.css?v=4">
+<link rel="stylesheet" href="audit-trail.css?v=1">
+</head>
+<body data-portal="DEVELOPER">
+<header class="portal-head"><a class="back" href="developer.html">← Developer Panel</a><h1>Audit Trail</h1></header>
+<main class="portal">
+<section class="card audit-shell">
+<div class="audit-intro"><span class="audit-kicker">GOVERNANCE · READ ONLY</span><h2>System activity register</h2><p>Review administrative actions and operational changes recorded by the SLFA League App.</p></div>
+<div id="auditAccess" class="status" role="status">Verifying access…</div>
+<div id="auditWorkspace" hidden>
+<div class="audit-toolbar">
+<label for="auditDays">Period<select id="auditDays"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last year</option></select></label>
+<label for="auditArea">Category<select id="auditArea"><option value="">All categories</option></select></label>
+<label for="auditSearch">Search<input id="auditSearch" type="search" placeholder="Search actor, action or details"></label>
+</div>
+<div class="audit-summary"><strong id="auditCount">—</strong><span>matching records</span><button class="secondary" id="auditRefresh" type="button">Refresh records</button><button class="secondary" id="auditExport" type="button">Export CSV</button></div>
+<div id="auditStatus" class="muted" role="status" aria-live="polite">Loading audit records…</div>
+<div id="auditRecords" class="audit-records" aria-live="polite"></div>
+</div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="audit-trail.js?v=1"></script>
+</body></html>
