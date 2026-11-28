@@ -1045,15 +1045,18 @@
   var DEFAULT_ALERT_TYPES = ALERT_CATEGORIES.map(function (x) { return x.value; });
 
   function openAlertDialog() {
-    if (alertDialog && !alertDialog.open) {
-      if (typeof alertDialog.showModal === 'function') alertDialog.showModal();
-      else alertDialog.setAttribute('open', '');
+    if (alertDialog) {
+      alertDialog.hidden = false;
+      alertDialog.setAttribute('aria-hidden', 'false');
+      var closeButton = $('alertDialogClose');
+      if (closeButton) closeButton.focus();
     }
   }
   if (alertClose && alertDialog) {
     alertClose.addEventListener('click', function () {
-      if (typeof alertDialog.close === 'function') alertDialog.close();
-      else alertDialog.removeAttribute('open');
+      alertDialog.hidden = true;
+      alertDialog.setAttribute('aria-hidden', 'true');
+      alertLoadSequence++;
     });
   }
 
@@ -1068,7 +1071,7 @@
       db.from('league_clubs').select('club_name').eq('is_active', true).order('club_name'),
       db.rpc('get_push_preferences', { p_endpoint: endpoint })
     ]).then(function (results) {
-      if (requestId !== alertLoadSequence || !alertDialog || !alertDialog.open) return;
+      if (requestId !== alertLoadSequence || !alertDialog || alertDialog.hidden) return;
       var clubsResult = results[0], prefResult = results[1];
       if (clubsResult.error) {
         alertBox.innerHTML = '<p class="muted">The club list could not be loaded. Your alert manager will remain open. Check your connection and try again.</p><button type="button" class="primary" id="acRetry">Retry loading clubs</button>';
