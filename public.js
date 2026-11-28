@@ -1052,11 +1052,23 @@
       if (closeButton) closeButton.focus();
     }
   }
-  if (alertClose && alertDialog) {
-    alertClose.addEventListener('click', function () {
-      alertDialog.hidden = true;
-      alertDialog.setAttribute('aria-hidden', 'true');
-      alertLoadSequence++;
+  function closeAlertPreferences() {
+    if (!alertDialog) return;
+    alertDialog.hidden = true;
+    alertDialog.setAttribute('aria-hidden', 'true');
+    alertLoadSequence++;
+    var manageButton = $('manageAlertsBtn') || $('alertBtn');
+    if (manageButton) manageButton.focus();
+  }
+  if (alertClose && alertDialog) alertClose.addEventListener('click', closeAlertPreferences);
+  var alertBack = $('alertDialogBack');
+  if (alertBack && alertDialog) alertBack.addEventListener('click', closeAlertPreferences);
+  if (alertDialog) {
+    alertDialog.addEventListener('click', function (event) {
+      if (event.target === alertDialog) closeAlertPreferences();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !alertDialog.hidden) closeAlertPreferences();
     });
   }
 
