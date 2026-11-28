@@ -175,7 +175,7 @@
     directoryLoading = true;
     root.innerHTML = '<div class="pd-loading">Loading registered players…</div>';
     var shared = window.slfaPublicData;
-    var sharedClubs = shared && Array.isArray(shared.clubs) ? shared.clubs : null;
+    var sharedClubs = shared && Array.isArray(shared.clubs) && shared.clubs.length ? shared.clubs : null;
     var clubRequest = sharedClubs
       ? Promise.resolve({ data: sharedClubs, error: null })
       : db.from('league_clubs').select('id, league_id, club_name, logo_url').eq('is_active', true).order('club_name');
@@ -184,7 +184,7 @@
         var allClubs = res.data || [];
         clubs = currentLeague ? allClubs.filter(function(c){return String(c.league_id || '') === currentLeague;}) : allClubs;
         if (!clubs.length) { players=[]; return loadPlayerFavourites().then(render).then(function(){return null;}); }
-        var sharedCurrent = shared && Array.isArray(shared.seasons)
+        var sharedCurrent = shared && Array.isArray(shared.seasons) && shared.seasons.length
           ? shared.seasons.filter(function(s){return s.is_current;})[0] || null : undefined;
         var seasonRequest = sharedCurrent !== undefined
           ? Promise.resolve({ data: sharedCurrent ? { id: sharedCurrent.id } : null, error: null })
