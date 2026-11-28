@@ -13,10 +13,8 @@
   function compactDeveloperWorkspace(root) {
     if (!root || root.dataset.compactReady === '1') return;
     root.dataset.compactReady = '1';
-    var nodes = Array.prototype.slice.call(root.children);
-    var i = 0;
-    while (i < nodes.length) {
-      var node = nodes[i];
+    while (root.firstElementChild) {
+      var node = root.firstElementChild;
       if (node.tagName === 'SECTION') {
         var heading = node.querySelector(':scope > h2, :scope > .rt');
         var title = heading ? heading.textContent.trim() : 'Developer tools';
@@ -26,30 +24,34 @@
         summary.textContent = title;
         details.appendChild(summary);
         if (heading) heading.remove();
-        node.parentNode.insertBefore(details, node);
+        root.insertBefore(details, node);
         details.appendChild(node);
-        i++;
         continue;
       }
       if (node.tagName === 'H2') {
         var titleText = node.textContent.trim();
-        var detailsGroup = document.createElement('details');
-        detailsGroup.className = 'dev-accordion';
+        var group = document.createElement('details');
+        group.className = 'dev-accordion';
         var sum = document.createElement('summary');
         sum.textContent = titleText;
-        detailsGroup.appendChild(sum);
-        var parent = node.parentNode;
-        parent.insertBefore(detailsGroup, node);
-        while (node && node.tagName !== 'H2' && node.tagName !== 'SECTION') {
-          var next = node.nextElementSibling;
-          detailsGroup.appendChild(node);
-          node = next;
+        group.appendChild(sum);
+        root.insertBefore(group, node);
+        node.remove();
+        while (root.firstElementChild && root.firstElementChild !== group.nextElementSibling &&
+          root.firstElementChild.tagName !== 'H2' && root.firstElementChild.tagName !== 'SECTION') {
+          group.appendChild(group.nextElementSibling);
         }
-        i = nodes.indexOf(node);
-        if (i < 0) break;
         continue;
       }
-      i++;
+      var following = node.nextElementSibling;
+      if (following && following.tagName === 'H2') {
+        root.insertBefore(following, node);
+      } else {
+        var orphan = node;
+        var nextNode = orphan.nextElementSibling;
+        if (!nextNode) { orphan.remove(); continue; }
+        root.insertBefore(nextNode, orphan);
+      }
     }
   }
   function msg(text) { var m = $('roleMsg'); if (m) m.textContent = text; }
