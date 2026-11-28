@@ -8,13 +8,16 @@
   var publicRoot = document.getElementById('public');
   if (!db || !nav || !publicRoot) return;
 
-  var tab = document.createElement('button');
-  tab.type = 'button';
-  tab.setAttribute('role', 'tab');
-  tab.setAttribute('data-tab', 'publications');
-  tab.setAttribute('aria-selected', 'false');
-  tab.textContent = 'Digital Publications';
-  nav.appendChild(tab);
+  var tab = nav.querySelector('[data-tab="publications"]');
+  if (!tab) {
+    tab = document.createElement('button');
+    tab.type = 'button';
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('data-tab', 'publications');
+    tab.setAttribute('aria-selected', 'false');
+    tab.textContent = 'Digital Publications';
+    nav.appendChild(tab);
+  }
 
   var host = document.createElement('section');
   host.id = 'slfaDigitalPublications';
@@ -222,4 +225,6 @@
   window.addEventListener('online', function () {
     if (!host.hidden) { loaded = false; load(); }
   });
+  window.slfaPublicationsOpen = openTab;
+  if (tab.getAttribute('aria-selected') === 'true') openTab();
 })();
