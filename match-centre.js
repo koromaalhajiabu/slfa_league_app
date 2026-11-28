@@ -398,29 +398,21 @@
     applySeason();
   }
   function fetchMatchRows() {
-    var todayStart = matchDayStart();
-    return Promise.all([
-      db.from('matches').select(MATCH_COLUMNS)
-        .gte('match_date', todayStart)
-        .order('match_date', { ascending: true })
-        .order('id', { ascending: true })
-        .limit(100),
-      db.from('matches').select(MATCH_COLUMNS)
-        .lt('match_date', todayStart)
-        .order('match_date', { ascending: false })
-        .order('id', { ascending: false })
-        .limit(HISTORY_PAGE_SIZE),
-      db.from('matches').select(MATCH_COLUMNS)
-        .is('match_date', null)
-        .order('id', { ascending: false })
-        .limit(HISTORY_PAGE_SIZE)
-    ]).then(function (results) {
-      if (results[0].error) throw new Error(results[0].error.message || 'Current fixtures could not be loaded.');
-      if (results[1].error) throw new Error(results[1].error.message || 'Recent results could not be loaded.');
-      if (results[2].error) throw new Error(results[2].error.message || 'Undated fixtures could not be loaded.');
-      currentRows = results[0].data || [];
-      recentRows = results[1].data || [];
-      undatedRows = results[2].data || [];
+    // One invoker-rights RPC replaces three separate /matches requests.
+    // The database function applies the existing public matches RLS policy.
+    return db.rpc('get_public_match_centre_matches', {
+      p_current_limit: 100,
+      p_history_limit: HISTORY_PAGE_SIZE,
+      p_undated_limit: HISTORY_PAGE_SIZE
+    }).then(function (result) {
+      if (!result || result.error) {
+        var message = result && result.error && result.error.message;
+        throw new Error(message || 'Public match data could not be loaded.');
+      }
+      var rows = result.data || [];
+      currentRows = rows.filter(function (m) { return m.feed_group === 'current'; });
+      recentRows = rows.filter(function (m) { return m.feed_group === 'recent'; });
+      undatedRows = rows.filter(function (m) { return m.feed_group === 'undated'; });
       var last = recentRows.length ? recentRows[recentRows.length - 1] : null;
       var lastUndated = undatedRows.length ? undatedRows[undatedRows.length - 1] : null;
       historyCursor = last ? { date: last.match_date, id: last.id } : null;
