@@ -10,7 +10,10 @@
   var data = window.__slfaPerf = { started: performance.now(), lcp: 0, longTasks: [], resources: [] };
   try {
     new PerformanceObserver(function(list){
-      list.getEntries().forEach(function(e){ data.lcp = Math.round(e.startTime); });
+      var changed = false;
+      list.getEntries().forEach(function(e){ data.lcp = Math.round(e.startTime); changed = true; });
+      // Refresh the visible diagnostics as soon as Chromium reports an LCP candidate.
+      if (changed && enabled && document.readyState === 'complete') report();
     }).observe({type:'largest-contentful-paint', buffered:true});
   } catch(e) {}
   try {
@@ -51,7 +54,7 @@
     b.onclick=function(){var out=JSON.stringify(data,null,2);if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out).then(function(){b.textContent='Copied';},function(){b.textContent='Select and copy unavailable';});}else{b.textContent='Clipboard unavailable';}};
     panel.appendChild(b);
   }
-  window.addEventListener('load',function(){report();setTimeout(report,2500);});
+  window.addEventListener('load',function(){report();setTimeout(report,2500);setTimeout(report,5000);});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&enabled)report();});
 })();
 </script>
