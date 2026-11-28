@@ -173,7 +173,7 @@
       script.async = true;
       script.setAttribute('data-slfa-optional-script', src);
       script.onload = resolve;
-      script.onerror = function () { delete optionalAssetPromises[key]; reject(new Error('Optional section failed to load: ' + src)); };
+      script.onerror = function () { delete optionalAssetPromises[key]; script.remove(); reject(new Error('Optional section failed to load: ' + src)); };
       document.body.appendChild(script);
     });
     return optionalAssetPromises[key];
@@ -1301,4 +1301,9 @@
   refreshAll();
   subscribeLive();
   loadFavs();
+  // Shared media links open the Media Centre on demand rather than downloading its assets on every visit.
+  if (location.hash && location.hash.indexOf('#media-') === 0) {
+    var mediaTab = document.querySelector('[data-tab="videos"]');
+    if (mediaTab) mediaTab.click();
+  }
 })();
