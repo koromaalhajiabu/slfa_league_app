@@ -14,3 +14,12 @@ body[data-portal="DEVELOPER"] .audit-shell{border-top:5px solid #16834a;backgrou
 .audit-summary-text{margin:0;line-height:1.45}.audit-actor,.audit-reason{font-size:13px;color:#52677f;margin:9px 0 0}
 .audit-empty{padding:28px;text-align:center;border:1px dashed #b9cbd9;border-radius:12px;color:#52677f}
 @media(max-width:600px){.audit-toolbar{grid-template-columns:1fr}.audit-item-top{align-items:flex-start;flex-direction:column}.audit-summary{align-items:flex-start}.audit-summary span{flex-basis:100%}}
+
+.audit-item{padding:0;overflow:hidden}
+.audit-item>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px;cursor:pointer;list-style:none}
+.audit-item>summary::-webkit-details-marker{display:none}
+.audit-item>summary:after{content:"＋";margin-left:auto;color:#0756a5;font-size:18px}
+.audit-item[open]>summary:after{content:"−"}
+.audit-item>summary strong{color:#0756a5}
+.audit-item-body{padding:0 14px 14px;border-top:1px solid #e1eaf1}
+@media(max-width:600px){.audit-item>summary{align-items:flex-start;flex-direction:column;gap:6px}.audit-item>summary:after{position:absolute;right:28px}.audit-item>summary{position:relative;padding-right:42px}}
