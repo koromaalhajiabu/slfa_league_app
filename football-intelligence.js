@@ -8,9 +8,12 @@
   host.id='slfaInsights';host.className='view card slfa-insights';host.setAttribute('data-view','insights');host.hidden=true;
   host.setAttribute('aria-label','Elite football intelligence dashboard');
   pub.appendChild(host);
-  var tab=document.createElement('button');tab.type='button';tab.setAttribute('role','tab');tab.setAttribute('data-tab','insights');tab.setAttribute('aria-selected','false');tab.textContent='Insights';
-  var leagueTab=nav.querySelector('[data-tab="leagues"]'),matchesTab=nav.querySelector('[data-tab="matches"]');
-  nav.insertBefore(tab,leagueTab?leagueTab.nextSibling:(matchesTab?matchesTab.nextSibling:null));
+  var tab=nav.querySelector('[data-tab="insights"]');
+  if(!tab){
+    tab=document.createElement('button');tab.type='button';tab.setAttribute('role','tab');tab.setAttribute('data-tab','insights');tab.setAttribute('aria-selected','false');tab.textContent='Insights';
+    var leagueTab=nav.querySelector('[data-tab="leagues"]'),matchesTab=nav.querySelector('[data-tab="matches"]');
+    nav.insertBefore(tab,leagueTab?leagueTab.nextSibling:(matchesTab?matchesTab.nextSibling:null));
+  }
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function clubKey(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
   function completed(m){var s=String(m.match_status||'').toUpperCase();return m.home_score!=null&&m.away_score!=null&&!['SCHEDULED','RESCHEDULED','POSTPONED','CANCELLED','ABANDONED'].includes(s);}
@@ -54,16 +57,19 @@
   }
   function load(){
     host.innerHTML='<div class="si-loading">Loading verified league statistics…</div>';
+    var shared=window.slfaPublicData;
+    var hasSharedCore=shared&&Array.isArray(shared.clubs)&&Array.isArray(shared.leagues)&&Array.isArray(shared.seasons);
+    function sharedResult(rows){return Promise.resolve({data:rows||[],error:null});}
     Promise.all([
       db.from('matches').select('id,league_id,season_id,match_date,match_status,home_team,away_team,home_score,away_score').order('match_date',{ascending:false}).limit(1000),
-      db.from('league_clubs').select('club_name,league_id,logo_url,is_active').eq('is_active',true),
-      db.from('leagues').select('id,name,is_active').eq('is_active',true),
+      hasSharedCore?sharedResult(shared.clubs):db.from('league_clubs').select('club_name,league_id,logo_url,is_active').eq('is_active',true),
+      hasSharedCore?sharedResult(shared.leagues):db.from('leagues').select('id,name,is_active').eq('is_active',true),
       db.from('league_standings').select('league_id,pos,club,mp,w,d,l,gf,ga,pts').order('pos',{ascending:true}),
       db.from('top_scorers').select('player,club,goals').order('goals',{ascending:false}).limit(100),
       db.from('top_assists').select('player,club,assists').order('assists',{ascending:false}).limit(100),
       db.from('clean_sheets').select('goalkeeper,club,clean_sheets').order('clean_sheets',{ascending:false}).limit(100),
       db.from('motm_awards').select('player,club,awards').order('awards',{ascending:false}).limit(100),
-      db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date',{ascending:true})
+      hasSharedCore?sharedResult(shared.seasons):db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date',{ascending:true})
     ]).then(function(r){
       matches=r[0].error?[]:(r[0].data||[]);clubs=r[1].error?[]:(r[1].data||[]);leagues=r[2].error?[]:(r[2].data||[]);standings=r[3].error?[]:(r[3].data||[]);
       scorers=r[4].error?[]:(r[4].data||[]);assists=r[5].error?[]:(r[5].data||[]);keepers=r[6].error?[]:(r[6].data||[]);awards=r[7].error?[]:(r[7].data||[]);seasons=r[8].error?[]:(r[8].data||[]);
