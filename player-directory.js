@@ -174,13 +174,22 @@
     if (directoryLoading || (directoryLoaded && !force)) return;
     directoryLoading = true;
     root.innerHTML = '<div class="pd-loading">Loading registered players…</div>';
-    db.from('league_clubs').select('id, league_id, club_name, logo_url').eq('is_active', true).order('club_name')
-      .then(function (res) {
+    var shared = window.slfaPublicData;
+    var sharedClubs = shared && Array.isArray(shared.clubs) ? shared.clubs : null;
+    var clubRequest = sharedClubs
+      ? Promise.resolve({ data: sharedClubs, error: null })
+      : db.from('league_clubs').select('id, league_id, club_name, logo_url').eq('is_active', true).order('club_name');
+    clubRequest.then(function (res) {
         if (res.error) throw res.error;
         var allClubs = res.data || [];
         clubs = currentLeague ? allClubs.filter(function(c){return String(c.league_id || '') === currentLeague;}) : allClubs;
         if (!clubs.length) { players=[]; return loadPlayerFavourites().then(render).then(function(){return null;}); }
-        return db.from('seasons').select('id').eq('is_current', true).maybeSingle().then(function(seasonRes) {
+        var sharedCurrent = shared && Array.isArray(shared.seasons)
+          ? shared.seasons.filter(function(s){return s.is_current;})[0] || null : undefined;
+        var seasonRequest = sharedCurrent !== undefined
+          ? Promise.resolve({ data: sharedCurrent ? { id: sharedCurrent.id } : null, error: null })
+          : db.from('seasons').select('id').eq('is_current', true).maybeSingle();
+        return seasonRequest.then(function(seasonRes) {
           var squadQuery = db.from('club_squad').select('id, player_name, position, photo_url, jersey_number, club_id, season_id')
             .in('club_id', clubs.map(function(c){return c.id;}))
             .eq('registration_status', 'Approved').eq('status', 'Active');
