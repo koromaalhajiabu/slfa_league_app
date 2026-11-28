@@ -99,7 +99,7 @@ Security Advisor still needs a manual semantic review of the findings. Do not re
 
 ## Deployment and verification notes
 
-- The database migration is stored at `supabase/migrations/20261128000100_developer_operational_monitoring_snapshot.sql`.
+- The database migration is stored at `supabase/migrations/20261128232310_developer_operational_monitoring_snapshot.sql`.
 - The RPC was created in the live database. A direct SQL-editor call without a signed-in Developer identity is expected to be rejected; verify the dashboard by signing into the Developer portal and using **Refresh reliability checks**.
 - The operational panel shows historical failed runs even when their cron job has since been unscheduled. The failure detail includes the job ID and last error so historical noise can be distinguished from active failures.
 - The database function does not create or upload backups. It reports the verified state honestly; an off-site database export, Storage-object backup, and isolated restore drill remain outstanding.
