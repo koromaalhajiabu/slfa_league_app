@@ -5,7 +5,7 @@
   if (!db || !host) return;
   var matchesLoaded = false, allMatches = [], matches = [], seasons = [], leagueNames = {}, clubLogos = {}, leagueRows = [], clubRows = [], liveEvents = [], filter = 'all', chosenDate = '', chosenClub = '', updated = null, timer, fetchTimer, celebratedGoals = {}, commissionerConfirmed = {}, commissionerStatusRequested = Object.create(null), commissionerStatusGeneration = 0, visibleCount = 24;
   var currentRows = [], recentRows = [], undatedRows = [], loadedHistory = [], historyCursor = null, undatedCursorId = null, hasMoreHistory = false, hasMoreDateHistory = false, hasMoreUndated = false, historyLoading = false, historyError = '', latestRefreshPromise = null, fullFetchPromise = null;
-  var HISTORY_PAGE_SIZE = 48;
+  var HISTORY_PAGE_SIZE = 24;
   var MATCH_COLUMNS = 'id,match_date,venue,match_status,match_minute,status_set_at,current_half,league_id,season_id,home_team,away_team,home_score,away_score,motm_name,motm_jersey_number';
   // Season: the picker stores the chosen season; the default is the current season.
   function selectedSeason() { var stored = ''; try { stored = localStorage.getItem('slfa_season') || ''; } catch (e) {} var cur = seasons.filter(function (x) { return x.is_current; })[0] || null; return seasons.filter(function (x) { return String(x.id) === stored; })[0] || cur; }
@@ -566,14 +566,31 @@
       render();
 
       // Load labels and crests once; routine score refreshes no longer repeat these queries.
-      return Promise.all([
-        db.from('leagues').select('id,name,logo_url,competition_type,gender_category,description,sort_order,season_id,start_date,end_date,venue,format_details').eq('is_active', true).order('sort_order'),
-        db.from('league_clubs').select('id,league_id,club_name,logo_url,stadium,city,founded_year,about').eq('is_active', true),
-        db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date', { ascending: false })
-      ]).then(function (meta) {
-        leagueRows = meta[0].error ? [] : (meta[0].data || []);
-        clubRows = meta[1].error ? [] : (meta[1].data || []);
-        seasons = meta[2].error ? [] : (meta[2].data || []);
+      // One bounded, read-only RPC returns the shared public metadata snapshot.
+      // Retain a three-query fallback for cached deployments during rollout.
+      function legacyMetadata() {
+        return Promise.all([
+          db.from('leagues').select('id,name,logo_url,competition_type,gender_category,description,sort_order,season_id,start_date,end_date,venue,format_details').eq('is_active', true).order('sort_order'),
+          db.from('league_clubs').select('id,league_id,club_name,logo_url,stadium,city,founded_year,about').eq('is_active', true),
+          db.from('seasons').select('id,name,start_date,end_date,is_current').order('start_date', { ascending: false })
+        ]).then(function (rows) {
+          return {
+            leagues: rows[0].error ? [] : (rows[0].data || []),
+            clubs: rows[1].error ? [] : (rows[1].data || []),
+            seasons: rows[2].error ? [] : (rows[2].data || [])
+          };
+        });
+      }
+      return db.rpc('get_public_league_metadata', {}, { get: true }).then(function (result) {
+        var data = result && !result.error ? result.data : null;
+        if (!data || !Array.isArray(data.leagues) || !Array.isArray(data.clubs) || !Array.isArray(data.seasons)) {
+          return legacyMetadata();
+        }
+        return data;
+      }).catch(legacyMetadata).then(function (meta) {
+        leagueRows = meta.leagues || [];
+        clubRows = meta.clubs || [];
+        seasons = meta.seasons || [];
         leagueRows.forEach(function (x) { leagueNames[String(x.id)] = x.name; });
         clubRows.forEach(function (x) { clubLogos[x.club_name] = x.logo_url || clubLogoFallback(x.club_name); });
         applySeason();
