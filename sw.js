@@ -2,11 +2,11 @@
 // 1. Keeps the app shell available offline (pages, scripts, styles, images).
 // 2. Shows league alerts sent as push messages.
 // League data always comes from the network, so scores and news are never stale.
-const CACHE = 'slfa-app-v350';
+const CACHE = 'slfa-app-v351';
 // Saved copies of public league data, so fans can still read the last information when offline
 const DATA_CACHE = CACHE + '-data';
 const PUBLIC_TABLES = ['matches', 'league_standings', 'season_standings', 'league_clubs', 'club_squad', 'media_posts', 'leagues', 'match_events', 'match_lineups', 'club_announcements', 'top_scorers', 'top_assists', 'clean_sheets', 'motm_awards', 'competition_rules', 'seasons', 'slfa_publications', 'league_division_settings', 'league_movement_records'];
-const PUBLIC_RPCS = ['get_public_match_centre_matches'];
+const PUBLIC_RPCS = ['get_public_match_centre_matches', 'get_public_league_metadata'];
 const SHELL = [
   "./",
   "./index.html",
@@ -14,8 +14,8 @@ const SHELL = [
   "./i18n.js?v=33",
   "./sw-update.js?v=5",
   "./match-minute-format.js?v=1",
-  "./public.js?v=99",
-  "./match-centre.js?v=96",
+  "./public.js?v=100",
+  "./match-centre.js?v=97",
   "./match-centre.css?v=9",
   "./styles.css?v=9",
   "./performance.css?v=3",
