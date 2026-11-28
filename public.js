@@ -1142,8 +1142,12 @@
   }
 
   function getAlertRegistration() {
-    return navigator.serviceWorker.register('sw.js').then(function () {
-      return navigator.serviceWorker.ready;
+    // sw-update.js owns registration. Re-registering sw.js here without its
+    // versioned URL changes the registration script URL and can reload the page
+    // while the alert preferences overlay is opening.
+    return navigator.serviceWorker.ready.then(function (reg) {
+      if (!reg || !reg.pushManager) throw new Error('The app notification service is not ready. Close and reopen the app, then try again.');
+      return reg;
     });
   }
 
