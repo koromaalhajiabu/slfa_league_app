@@ -135,6 +135,13 @@ Deno.serve(async (req: Request) => {
         existing_account: true,
       }, 409);
     }
+    if (prior?.email_delivery_status === "SENT") {
+      return reply({
+        ok: true,
+        already_sent: true,
+        message: "The invitation email has already been sent. If the link expires, the invitee should use Forgot password on the SLFA sign-in page.",
+      });
+    }
     if (prior?.invitation_status === "CANCELLED") {
       return reply({ error: "This invitation was cancelled. Ask the Developer to review the account before re-inviting it." }, 409);
     }
