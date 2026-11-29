@@ -1836,3 +1836,128 @@ end;
 $function$;
 
 revoke all on function private.validate_finance_project_manager() from public, anon, authenticated;
+
+
+-- Further restrict medical clearance mutations: assessments are not hard-deletable
+-- through the application API, because clinical notes are linked by ON DELETE CASCADE.
+drop policy if exists nt_medical_manage on public.nt_medical_clearances;
+create policy nt_medical_insert on public.nt_medical_clearances for insert to authenticated
+with check (public.is_slfa_medical_officer() and reviewed_by=(select auth.uid()));
+create policy nt_medical_update on public.nt_medical_clearances for update to authenticated
+using (public.is_slfa_medical_officer())
+with check (public.is_slfa_medical_officer() and reviewed_by=(select auth.uid()));
+revoke delete on public.nt_medical_clearances from public, anon, authenticated;
+
+-- Protect the actual supporting-document references during approval/posting as well
+-- as the financial values and identifiers.
+create or replace function private.enforce_finance_record_integrity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_finance_admin boolean := public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN']);
+  v_accountant boolean := public.has_slfa_module_access('FINANCE',array['ACCOUNTANT']);
+  v_procurement boolean := public.has_slfa_module_access('FINANCE',array['PROCUREMENT_OFFICER']);
+  v_approver boolean := public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER']);
+  v_debits numeric(16,2);
+  v_credits numeric(16,2);
+  v_lines integer;
+begin
+  if tg_table_name='finance_budgets' then
+    if old.budget_status='SUBMITTED' and new.budget_status in ('APPROVED','REJECTED') then
+      if old.created_by is not distinct from v_user or not v_approver then
+        raise exception 'A budget must be decided by an authorised person other than its preparer.';
+      end if;
+      if new.approved_by is distinct from v_user or new.approved_at is null then
+        raise exception 'The budget decision must record the current approver and decision time.';
+      end if;
+      if row(new.fiscal_year,new.department,new.funding_source,new.currency,new.total_amount,new.notes,new.supporting_document_path,new.created_by,new.created_at)
+         is distinct from
+         row(old.fiscal_year,old.department,old.funding_source,old.currency,old.total_amount,old.notes,old.supporting_document_path,old.created_by,old.created_at) then
+        raise exception 'Budget details and supporting documents cannot be changed during approval. Return or reject it for correction.';
+      end if;
+    elsif old.budget_status in ('DRAFT','REJECTED')
+      and old.created_by=v_user and (v_finance_admin or v_accountant) then
+      if new.budget_status not in ('DRAFT','SUBMITTED','REJECTED') then
+        raise exception 'A preparer can only edit, submit or resubmit a draft budget.';
+      end if;
+      new.approved_by := null;
+      new.approved_at := null;
+    else
+      raise exception 'This budget state cannot be changed by this account.';
+    end if;
+
+  elsif tg_table_name='finance_procurement_requests' then
+    if old.request_status='SUBMITTED' and new.request_status in ('APPROVED','REJECTED') then
+      if old.requested_by is not distinct from v_user or not v_approver then
+        raise exception 'A procurement request must be decided by an authorised person other than its requester.';
+      end if;
+      if new.approved_by is distinct from v_user or new.approved_at is null then
+        raise exception 'The procurement decision must record the current approver and decision time.';
+      end if;
+      if row(new.request_reference,new.department,new.request_title,new.justification,new.estimated_amount,new.currency,new.priority,new.supporting_document_path,new.requested_by,new.supplier_id,new.created_at)
+         is distinct from
+         row(old.request_reference,old.department,old.request_title,old.justification,old.estimated_amount,old.currency,old.priority,old.supporting_document_path,old.requested_by,old.supplier_id,old.created_at) then
+        raise exception 'Procurement details and supporting documents cannot be changed during approval. Return the request for correction.';
+      end if;
+    elsif old.request_status in ('DRAFT','REJECTED')
+      and old.requested_by=v_user and (v_finance_admin or v_procurement) then
+      if new.request_status not in ('DRAFT','SUBMITTED','REJECTED') then
+        raise exception 'A requester can only edit, submit or resubmit a draft procurement request.';
+      end if;
+      new.approved_by := null;
+      new.approved_at := null;
+    else
+      raise exception 'This procurement request state cannot be changed by this account.';
+    end if;
+
+  elsif tg_table_name='finance_journal_entries' then
+    if old.entry_status='SUBMITTED' and new.entry_status='POSTED' then
+      if old.created_by is not distinct from v_user or not v_approver then
+        raise exception 'A journal must be posted by an authorised person other than its preparer.';
+      end if;
+      if new.approved_by is distinct from v_user or new.approved_at is null or new.posted_at is null then
+        raise exception 'Journal posting must record the current approver and posting timestamps.';
+      end if;
+      if row(new.entry_reference,new.entry_date,new.description,new.currency,new.attachment_path,new.created_by,new.created_at)
+         is distinct from
+         row(old.entry_reference,old.entry_date,old.description,old.currency,old.attachment_path,old.created_by,old.created_at) then
+        raise exception 'Journal details and supporting documents cannot be changed during posting.';
+      end if;
+      select coalesce(sum(l.debit_amount),0),coalesce(sum(l.credit_amount),0),count(*)
+        into v_debits,v_credits,v_lines
+      from public.finance_journal_lines l
+      where l.entry_id=old.id;
+      if v_lines<2 or v_debits<=0 or v_credits<=0 or v_debits<>v_credits then
+        raise exception 'Journal is not balanced. At least two lines and equal non-zero debit and credit totals are required.';
+      end if;
+    elsif old.entry_status in ('DRAFT','REJECTED')
+      and old.created_by=v_user and (v_finance_admin or v_accountant) then
+      if new.entry_status not in ('DRAFT','SUBMITTED','REJECTED') then
+        raise exception 'A preparer can only edit or submit a draft journal.';
+      end if;
+      new.approved_by := null;
+      new.approved_at := null;
+      new.posted_at := null;
+    else
+      raise exception 'This journal state cannot be changed by this account.';
+    end if;
+
+  elsif tg_table_name='finance_projects' then
+    if new.created_by is distinct from old.created_by or new.created_at is distinct from old.created_at then
+      raise exception 'Project creator and creation time are immutable.';
+    end if;
+    if not v_finance_admin then
+      raise exception 'Only the Finance Administrator can change the project register.';
+    end if;
+  end if;
+
+  new.updated_at := now();
+  return new;
+end;
+$function$;
+
+revoke all on function private.enforce_finance_record_integrity() from public, anon, authenticated;
