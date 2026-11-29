@@ -67,8 +67,10 @@ Static repository checks do not replace authenticated browser tests, security re
 Koroma Leone Tech packages the work as three separately procurable products. The SLFA may evaluate, purchase, deploy and support any one without purchasing the others.
 
 - [SLFA League Management & Engagement](sales/league-management.html) — existing League App capabilities and match-operation workflows; target-environment readiness must be verified.
-- [National Teams Operations Management](sales/national-teams.html) — development preview for call-ups, camps, travel, staff, restricted clearance and equipment; not production approved.
-- [Finance & Development Project Management](sales/finance-development.html) — development preview for budgets, procurement, projects and financial controls; not production approved.
+- [National Teams Operations Management](sales/national-teams.html) — deployed login portal for call-ups, camps, travel, staff, restricted clearance and equipment; awaiting first SLFA Super Admin onboarding and operational sign-off.
+- [Finance & Development Project Management](sales/finance-development.html) — deployed login portal for budgets, procurement, projects and financial controls; awaiting first SLFA Super Admin onboarding and operational sign-off.
+- [Open National Teams portal](https://koromaalhajiabu.github.io/slfa_league_app/national-teams.html).
+- [Open Finance portal](https://koromaalhajiabu.github.io/slfa_league_app/finance-management.html).
 - [Product portfolio landing page](sales/index.html).
 - Commercial scope and procurement guidance: [independent product portfolio](docs/commercial-product-portfolio.md).
 - Product-specific briefs: [League](docs/commercial-league-management.md), [National Teams](docs/commercial-national-teams.md), and [Finance & Development](docs/commercial-finance-development.md).
@@ -77,5 +79,5 @@ Koroma Leone Tech packages the work as three separately procurable products. The
 Each product requires a separate statement of work, price quotation, licence/support terms, data ownership and export terms, deployment plan and acceptance sign-off. A shared development backend is not physical database isolation. The preferred production arrangement is a separate database/project and storage/security configuration for each independently procured product, subject to the agreed SLFA ownership and hosting model.
 ## Institutional applications security review
 
-- Development-branch security review and production blockers: [docs/security-review-2026-11-29.md](docs/security-review-2026-11-29.md).
-- Institutional applications remain in development preview. The migration is not applied to Supabase production; role-based RLS/Storage testing and a recovery drill remain release gates.
+- [Current institutional deployment and security review](docs/security-review-2026-11-29.md).
+- National Teams and Finance portals are published and their additive migrations are installed. All 22 new tables have RLS; both new document buckets are private. Rollback-only role tests passed, but actual SLFA browser onboarding, file-transfer tests, backup/restore, password-security requirements and written institutional acceptance remain open.
