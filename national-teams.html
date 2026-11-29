@@ -145,9 +145,9 @@ async function addAccessPanel(){
 async function loadAccessList(){
  var r=await db.from('slfa_module_access').select('user_id,role_key,access_status,created_at').eq('application_key','NATIONAL_TEAMS').order('created_at',{ascending:false});
  if(r.error){$('accessList').textContent=r.error.message;return;}
- var us=await db.from('user_profiles').select('id,full_name,email').in('id',(r.data||[]).map(function(x){return x.user_id;}));
+ var ids=(r.data||[]).map(function(x){return x.user_id;}),us=ids.length?await db.from('user_profiles').select('id,full_name,email').in('id',ids):{data:[],error:null};
  var map={};(us.data||[]).forEach(function(u){map[u.id]=u;});
- $('accessList').innerHTML='<div class="tablewrap"><table><thead><tr><th>User</th><th>Role</th><th>Status</th></tr></thead><tbody>'+(r.data||[]).map(function(x){var u=map[x.user_id]||{};return '<tr><td>'+esc(u.full_name||u.email||x.user_id)+'</td><td>'+esc(x.role_key)+'</td><td>'+esc(x.access_status)+'</td></tr>';}).join('')+'</tbody></table></div>';
+ $('accessList').innerHTML=ids.length?'<div class="tablewrap"><table><thead><tr><th>User</th><th>Role</th><th>Status</th></tr></thead><tbody>'+(r.data||[]).map(function(x){var u=map[x.user_id]||{};return '<tr><td>'+esc(u.full_name||u.email||x.user_id)+'</td><td>'+esc(x.role_key)+'</td><td>'+esc(x.access_status)+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No National Teams access has been assigned yet.</div>';
 }
 async function renderModule(key){
  var p=pages[key];if(!p){$('pageContent').innerHTML='<div class="lock">Module not found.</div>';return;}
