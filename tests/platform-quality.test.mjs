@@ -707,3 +707,91 @@ test('French translation covers privacy, help, account data and all staff operat
   assert.ok(sw.includes('i18n.js?v=33'));
   assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
 });
+
+
+test('National Teams clinical notes and documents require a dedicated Medical Officer account', () => {
+  const migration = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261129010500_slfa_national_teams_finance_platforms.sql'),
+    'utf8'
+  );
+  const portal = fs.readFileSync(path.join(ROOT, 'national-teams.html'), 'utf8');
+
+  assert.match(migration, /create table if not exists public\.nt_medical_clinical_notes/);
+  assert.match(migration, /create or replace function public\.is_slfa_medical_officer\(\)[\s\S]*?security invoker[\s\S]*?set search_path = ''/);
+  assert.match(migration, /public\.app_role\(\) not in \('DEVELOPER','SUPER_ADMIN'\)/);
+  assert.match(migration, /a\.role_key='NT_MEDICAL_OFFICER'[\s\S]*?a\.access_status='ACTIVE'/);
+  assert.match(migration, /revoke all on public\.nt_medical_clinical_notes from public, anon, authenticated;[\s\S]*?grant select,insert,update on public\.nt_medical_clinical_notes to authenticated/);
+  assert.match(migration, /revoke delete on public\.nt_medical_clearances from public, anon, authenticated/);
+  assert.match(migration, /create policy nt_medical_clinical_notes_read[\s\S]*?public\.is_slfa_medical_officer\(\)/);
+  assert.match(migration, /create policy nt_confidential_files_read[\s\S]*?\[\d+\]='medical' and public\.is_slfa_medical_officer\(\)/);
+  assert.match(migration, /create trigger audit_nt_medical_clinical_notes[\s\S]*?private\.slfa_module_audit_trigger\('NATIONAL_TEAMS'\)/);
+
+  const medicalPage = portal.match(/medical:\{title:[\s\S]*?\},\n equipment:/);
+  assert.ok(medicalPage, 'Medical module definition must remain identifiable');
+  assert.doesNotMatch(medicalPage[0], /clinician_notes|restriction_summary|document_path/,
+    'The general clearance table must not include clinical note or document fields.');
+  assert.match(portal, /async function renderMedicalOfficerWorkspace\(\)/);
+  assert.match(portal, /if\(key==='medical'&&appRole==='NT_MEDICAL_OFFICER'\)/);
+  assert.match(portal, /db\.from\('nt_medical_clinical_notes'\)/);
+  assert.match(portal, /createSignedUrl\(note\.document_path,60\)/);
+  assert.match(portal, /key==='medical'\?appRole==='NT_MEDICAL_OFFICER'/);
+});
+
+test('Finance Project Managers are scoped to assigned project work and private project files', () => {
+  const migration = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261129010500_slfa_national_teams_finance_platforms.sql'),
+    'utf8'
+  );
+  const finance = fs.readFileSync(path.join(ROOT, 'finance-management.html'), 'utf8');
+
+  const lastPolicy = (name) => {
+    const needle = 'create policy ' + name;
+    const at = migration.lastIndexOf(needle);
+    assert.ok(at >= 0, 'Missing final RLS policy: ' + name);
+    return migration.slice(at, migration.indexOf(';', at) + 1);
+  };
+  assert.doesNotMatch(lastPolicy('finance_budgets_read'), /PROJECT_MANAGER/);
+  assert.doesNotMatch(lastPolicy('finance_budget_lines_read'), /PROJECT_MANAGER/);
+  assert.match(lastPolicy('finance_projects_read'), /project_manager=\(select auth\.uid\(\)\)/);
+  assert.match(lastPolicy('finance_projects_insert'), /FINANCE_ADMIN/);
+  assert.doesNotMatch(lastPolicy('finance_projects_insert'), /PROJECT_MANAGER/);
+  assert.match(lastPolicy('finance_projects_update'), /FINANCE_ADMIN/);
+  assert.doesNotMatch(lastPolicy('finance_projects_update'), /PROJECT_MANAGER/);
+  assert.match(migration, /where p\.id::text=\(storage\.foldername\(name\)\)\[2\][\s\S]*?p\.project_manager=\(select auth\.uid\(\)\)/);
+  assert.match(finance, /roles:\['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'\],writeRoles:\['FINANCE_ADMIN','ACCOUNTANT'\],columns:\['fiscal_year'/);
+  assert.match(finance, /roles:\['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'\],writeRoles:\['FINANCE_ADMIN','ACCOUNTANT'\],columns:\['budget_id'/);
+  assert.match(finance, /writeRoles:\['FINANCE_ADMIN'\],columns:\['project_code'/);
+  assert.match(finance, /'projects\/\+projectId\+\/'/);
+});
+
+test('Finance approval and posting triggers preserve submitted values and enforce journal balance', () => {
+  const migration = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261129010500_slfa_national_teams_finance_platforms.sql'),
+    'utf8'
+  );
+  assert.match(migration, /create or replace function private\.enforce_finance_record_integrity\(\)[\s\S]*?security definer[\s\S]*?set search_path = ''/);
+  assert.match(migration, /old\.budget_status='SUBMITTED'[\s\S]*?new\.supporting_document_path[\s\S]*?raise exception 'Budget details and supporting documents cannot be changed during approval/);
+  assert.match(migration, /old\.request_status='SUBMITTED'[\s\S]*?new\.supporting_document_path[\s\S]*?raise exception 'Procurement details and supporting documents cannot be changed during approval/);
+  assert.match(migration, /old\.entry_status='SUBMITTED' and new\.entry_status='POSTED'[\s\S]*?new\.attachment_path[\s\S]*?v_lines<2 or v_debits<=0 or v_credits<=0 or v_debits<>v_credits/);
+  assert.match(migration, /create trigger finance_budget_record_integrity/);
+  assert.match(migration, /create trigger finance_procurement_record_integrity/);
+  assert.match(migration, /create trigger finance_journal_record_integrity/);
+  assert.match(migration, /create policy finance_journals_post_submitted[\s\S]*?approved_by=\(select auth\.uid\(\)\)[\s\S]*?posted_at is not null/);
+});
+
+test('New institutional SECURITY DEFINER functions pin an empty search path', () => {
+  const migration = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261129010500_slfa_national_teams_finance_platforms.sql'),
+    'utf8'
+  );
+  const definitions = [...migration.matchAll(/create or replace function\s+([a-zA-Z0-9_.]+)\s*\([^)]*\)([\s\S]*?)as \$function\$/gi)];
+  assert.ok(definitions.length >= 8, 'Expected the migration security functions to be defined');
+  for (const definition of definitions) {
+    if (/security definer/i.test(definition[2])) {
+      assert.match(definition[2], /set search_path = ''/i,
+        definition[1] + ' must pin an empty search_path when using SECURITY DEFINER');
+    }
+  }
+  assert.match(migration, /revoke all on function public\.finance_post_journal_entry\(uuid\) from public, anon/);
+  assert.match(migration, /grant execute on function public\.finance_post_journal_entry\(uuid\) to authenticated/);
+});
