@@ -1125,3 +1125,116 @@ grant execute on function public.has_slfa_module_access(text,text[]) to authenti
 alter table public.finance_journal_entries
   add column if not exists currency text not null default 'SLE'
   check (currency in ('SLE','USD','EUR','GBP'));
+
+
+-- Restrict project managers to projects specifically assigned to their account.
+drop policy if exists finance_projects_read on public.finance_projects;
+create policy finance_projects_read on public.finance_projects for select to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'])
+  or (
+    public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+    and project_manager=(select auth.uid())
+  )
+);
+
+drop policy if exists finance_projects_insert on public.finance_projects;
+create policy finance_projects_insert on public.finance_projects for insert to authenticated
+with check (
+  created_by=(select auth.uid())
+  and (
+    public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+    or (
+      public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+      and project_manager=(select auth.uid())
+    )
+  )
+);
+
+drop policy if exists finance_projects_update on public.finance_projects;
+create policy finance_projects_update on public.finance_projects for update to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+  or (
+    public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+    and project_manager=(select auth.uid())
+  )
+)
+with check (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+  or (
+    public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+    and project_manager=(select auth.uid())
+  )
+);
+
+-- Milestone visibility and editing follow the project assignment.
+drop policy if exists finance_milestones_read on public.finance_project_milestones;
+create policy finance_milestones_read on public.finance_project_milestones for select to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'])
+  or (
+    public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+    and exists (
+      select 1 from public.finance_projects p
+      where p.id=project_id and p.project_manager=(select auth.uid())
+    )
+  )
+);
+
+drop policy if exists finance_milestones_manage on public.finance_project_milestones;
+drop policy if exists finance_milestones_insert on public.finance_project_milestones;
+drop policy if exists finance_milestones_update on public.finance_project_milestones;
+drop policy if exists finance_milestones_delete on public.finance_project_milestones;
+
+create policy finance_milestones_insert on public.finance_project_milestones for insert to authenticated
+with check (
+  updated_by=(select auth.uid())
+  and (
+    public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+    or (
+      public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+      and exists (
+        select 1 from public.finance_projects p
+        where p.id=project_id and p.project_manager=(select auth.uid())
+      )
+    )
+  )
+);
+
+create policy finance_milestones_update on public.finance_project_milestones for update to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+  or (
+    public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+    and exists (
+      select 1 from public.finance_projects p
+      where p.id=project_id and p.project_manager=(select auth.uid())
+    )
+  )
+)
+with check (
+  updated_by=(select auth.uid())
+  and (
+    public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+    or (
+      public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+      and exists (
+        select 1 from public.finance_projects p
+        where p.id=project_id and p.project_manager=(select auth.uid())
+      )
+    )
+  )
+);
+
+create policy finance_milestones_delete on public.finance_project_milestones for delete to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+  or (
+    public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+    and exists (
+      select 1 from public.finance_projects p
+      where p.id=project_id and p.project_manager=(select auth.uid())
+    )
+  )
+);
