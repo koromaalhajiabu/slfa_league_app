@@ -56,3 +56,13 @@ if (!/revoke\s+all\s+on[\s\S]*?from\s+anon/i.test(sql)) throw new Error('Expecte
 console.log('Validated ' + htmlFiles.length + ' application pages and parsed ' + parsedScripts + ' inline JavaScript blocks.');
 console.log('Validated presence of ' + requiredTables.length + ' RLS-protected table definitions and private Storage declarations.');
 console.log('Note: this is a static source check, not a live Supabase migration or RLS integration test.');
+
+const onboardingMigration = fs.readFileSync(
+  'supabase/migrations/20261129020000_allow_pending_user_profiles.sql',
+  'utf8'
+);
+if (!/drop constraint if exists user_profiles_status_check/i.test(onboardingMigration) ||
+    !/check\s*\(status in \('Pending','Active','Suspended'\)\)/i.test(onboardingMigration)) {
+  throw new Error('Pending invited staff profile status repair is missing or incomplete.');
+}
+console.log('Validated the auth onboarding status constraint repair.');
