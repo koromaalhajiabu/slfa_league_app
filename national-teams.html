@@ -80,7 +80,7 @@ var pages={
  events:{title:'Camps and events',subtitle:'Training camps, international fixtures, tournaments and friendly matches.',table:'nt_events',roles:['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER','NT_COACH','NT_MEDICAL_OFFICER','NT_LOGISTICS_OFFICER'],writeRoles:['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER','NT_LOGISTICS_OFFICER'],columns:['event_title','event_type','start_date','end_date','country','venue','status'],fields:[['team_id','National team','lookup','nt_teams|team_name'],['event_type','Event type','select','TRAINING_CAMP|INTERNATIONAL_MATCH|TOURNAMENT|FRIENDLY|TRAVEL|OTHER'],['event_title','Event title','text',true],['start_date','Start date','date',true],['end_date','End date','date',false],['venue','Venue','text',false],['city','City','text',false],['country','Country','text',false],['objectives','Objectives / notes','textarea',false]]},
  callups:{title:'Player call-ups',subtitle:'Issue invitations and record player availability and responses.',table:'nt_callups',roles:['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER','NT_COACH'],writeRoles:['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER','NT_COACH'],columns:['event_id','player_id','selection_status','responded_at','response_note'],fields:[['event_id','Camp or event','lookup','nt_events|event_title'],['player_id','Player','lookup','nt_players|player_name'],['selection_status','Call-up status','select','INVITED|CONFIRMED|DECLINED|WITHDRAWN|REPLACED'],['response_note','Response / selection note','textarea',false]]},
  travel:{title:'Travel logistics',subtitle:'Plan journeys, bookings, visa status and itinerary records.',table:'nt_travel_records',roles:['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER'],writeRoles:['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER'],columns:['event_id','player_id','staff_id','origin','destination','departure_at','arrival_at','visa_status','document_path'],fields:[['event_id','Event','lookup','nt_events|event_title'],['player_id','Player (select one person)','lookup','nt_players|player_name',false],['staff_id','Staff member (or leave blank)','lookup','nt_staff|full_name',false],['origin','Origin','text',false],['destination','Destination','text',false],['departure_at','Departure','datetime-local',false],['arrival_at','Arrival','datetime-local',false],['booking_reference','Booking reference','text',false],['visa_status','Visa status','select','NOT_REQUIRED|PENDING|APPROVED|REJECTED|EXPIRED'],['document_path','Upload private travel / visa document','file',false],['logistics_notes','Logistics notes','textarea',false]]},
- medical:{title:'Medical clearance',subtitle:'Restricted medical workspace. Only authorised medical officers and the national system administrator can access this section.',table:'nt_medical_clearances',roles:['NT_SYSTEM_ADMIN','NT_MEDICAL_OFFICER'],writeRoles:['NT_SYSTEM_ADMIN','NT_MEDICAL_OFFICER'],columns:['event_id','player_id','assessment_date','clearance_status','restriction_summary','document_path','reviewed_at'],fields:[['event_id','Event','lookup','nt_events|event_title'],['player_id','Player','lookup','nt_players|player_name'],['assessment_date','Assessment date','date',true],['clearance_status','Clearance outcome','select','PENDING|CLEARED|CONDITIONALLY_CLEARED|NOT_CLEARED'],['restriction_summary','Restriction summary','textarea',false],['clinician_notes','Confidential clinician notes','textarea',false],['document_path','Upload confidential medical document','file',false]]},
+ medical:{title:'Medical clearance',subtitle:'Operational clearance status is visible to authorised National Teams administrators. Confidential clinical notes and documents are restricted to the explicitly assigned Medical Officer.',table:'nt_medical_clearances',roles:['NT_SYSTEM_ADMIN','NT_MEDICAL_OFFICER'],writeRoles:['NT_MEDICAL_OFFICER'],columns:['event_id','player_id','assessment_date','clearance_status','reviewed_at'],fields:[['event_id','Event','lookup','nt_events|event_title'],['player_id','Player','lookup','nt_players|player_name'],['assessment_date','Assessment date','date',true],['clearance_status','Clearance outcome','select','PENDING|CLEARED|CONDITIONALLY_CLEARED|NOT_CLEARED']]},
  equipment:{title:'Equipment and inventory',subtitle:'Track kits, training equipment, issue status and condition.',table:'nt_equipment_items',roles:['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER'],writeRoles:['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER'],columns:['item_name','item_category','quantity','item_condition','storage_location','inventory_status'],fields:[['team_id','National team','lookup','nt_teams|team_name'],['item_name','Equipment item','text',true],['item_category','Category','text',false],['serial_number','Serial number','text',false],['quantity','Quantity','number',true],['item_condition','Condition','select','NEW|GOOD|FAIR|NEEDS_REPAIR|UNSERVICEABLE'],['storage_location','Storage location','text',false],['assigned_player_id','Assigned player','lookup','nt_players|player_name',false],['inventory_status','Inventory status','select','AVAILABLE|ASSIGNED|IN_REPAIR|RETIRED|MISSING'],['notes','Notes','textarea',false]]}
 };
 var demoRows={
@@ -179,15 +179,139 @@ async function loadAccessList(){
  var map={};(us.data||[]).forEach(function(u){map[u.id]=u;});
  $('accessList').innerHTML=ids.length?'<div class="tablewrap"><table><thead><tr><th>User</th><th>Role</th><th>Status</th></tr></thead><tbody>'+(r.data||[]).map(function(x){var u=map[x.user_id]||{};return '<tr><td>'+esc(u.full_name||u.email||x.user_id)+'</td><td>'+esc(x.role_key)+'</td><td>'+esc(x.access_status)+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No National Teams access has been assigned yet.</div>';
 }
+async function renderMedicalOfficerWorkspace(){
+  $('pageContent').innerHTML='<section class="panel"><h3>Medical clearance and confidential clinical notes</h3><p class="hint">Only the explicitly assigned National Teams Medical Officer can enter or view clinical notes and private medical documents. The National Teams Administrator sees clearance status only.</p><div class="lock">Record only the minimum medical information needed for team operations. This is not a substitute for a clinical electronic medical-record system.</div></section>'
+    +'<section class="panel"><h3 id="medicalFormTitle">New clearance assessment</h3><form id="medicalForm"><input id="medicalClearanceId" type="hidden"><div class="fieldgrid">'
+    +'<div class="field"><label for="medicalEvent">Camp or event</label><select id="medicalEvent" required><option value="">Loading events…</option></select></div>'
+    +'<div class="field"><label for="medicalPlayer">Player</label><select id="medicalPlayer" required><option value="">Loading players…</option></select></div>'
+    +'<div class="field"><label for="medicalAssessmentDate">Assessment date</label><input id="medicalAssessmentDate" type="date" required></div>'
+    +'<div class="field"><label for="medicalOutcome">Operational clearance</label><select id="medicalOutcome"><option>PENDING</option><option>CLEARED</option><option>CONDITIONALLY_CLEARED</option><option>NOT_CLEARED</option></select></div>'
+    +'<div class="field full"><label for="medicalRestriction">Restricted conditions / limitations</label><textarea id="medicalRestriction"></textarea></div>'
+    +'<div class="field full"><label for="medicalNotes">Confidential clinician notes</label><textarea id="medicalNotes"></textarea></div>'
+    +'<div class="field full"><label for="medicalDocument">Private supporting medical document (PDF/JPG/PNG, max 10 MB)</label><input id="medicalDocument" type="file" accept="application/pdf,image/jpeg,image/png"></div>'
+    +'</div><div class="form-actions"><button class="btn primary" type="submit">Save medical assessment</button><button class="btn light" id="medicalClearForm" type="button">Clear form</button></div><div class="status" id="medicalFormStatus"></div></form></section>'
+    +'<section class="panel"><div class="toolbar"><div><h3>Medical clearance register</h3><p class="hint">Clinical details are retrieved from the separately protected medical-notes table.</p></div><button class="btn light" id="medicalRefresh" type="button">Refresh</button></div><div id="medicalRecords" class="empty">Loading restricted records…</div></section>';
+
+  var eventResult=await db.from('nt_events').select('id,event_title,start_date').order('start_date',{ascending:false}).limit(300);
+  var playerResult=await db.from('nt_players').select('id,player_name').order('player_name').limit(500);
+  if(eventResult.error){msg('medicalFormStatus','Events could not be loaded: '+eventResult.error.message,'error');return;}
+  if(playerResult.error){msg('medicalFormStatus','Players could not be loaded: '+playerResult.error.message,'error');return;}
+  $('medicalEvent').innerHTML='<option value="">Select event</option>'+(eventResult.data||[]).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.event_title+' · '+x.start_date)+'</option>';}).join('');
+  $('medicalPlayer').innerHTML='<option value="">Select player</option>'+(playerResult.data||[]).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.player_name)+'</option>';}).join('');
+  var eventNames={},playerNames={};
+  (eventResult.data||[]).forEach(function(x){eventNames[x.id]=x.event_title;});
+  (playerResult.data||[]).forEach(function(x){playerNames[x.id]=x.player_name;});
+
+  async function refreshMedicalRows(){
+    var clearances=await db.from('nt_medical_clearances').select('id,event_id,player_id,assessment_date,clearance_status,reviewed_at').order('assessment_date',{ascending:false}).limit(300);
+    if(clearances.error){$('medicalRecords').innerHTML='<div class="lock">Medical clearances could not be loaded: '+esc(clearances.error.message)+'</div>';return;}
+    var ids=(clearances.data||[]).map(function(x){return x.id;});
+    var notes=ids.length?await db.from('nt_medical_clinical_notes').select('clearance_id,restriction_summary,clinician_notes,document_path').in('clearance_id',ids):{data:[],error:null};
+    if(notes.error){$('medicalRecords').innerHTML='<div class="lock">Clinical notes could not be loaded: '+esc(notes.error.message)+'</div>';return;}
+    var noteByClearance={};
+    (notes.data||[]).forEach(function(x){noteByClearance[x.clearance_id]=x;});
+    if(!clearances.data||!clearances.data.length){$('medicalRecords').innerHTML='<div class="empty">No medical assessments have been recorded.</div>';return;}
+    $('medicalRecords').innerHTML='<div class="tablewrap"><table><thead><tr><th>Event</th><th>Player</th><th>Assessment date</th><th>Clearance</th><th>Clinical summary</th><th>Document</th><th>Actions</th></tr></thead><tbody>'
+      +clearances.data.map(function(row){
+        var note=noteByClearance[row.id]||{};
+        return '<tr><td>'+esc(eventNames[row.event_id]||row.event_id)+'</td><td>'+esc(playerNames[row.player_id]||row.player_id)+'</td><td>'+esc(row.assessment_date)+'</td><td><span class="pill">'+esc(row.clearance_status)+'</span></td><td>'+esc(note.restriction_summary||'—')+'</td><td>'+(note.document_path?'<button class="btn light" data-medical-document="'+esc(row.id)+'" type="button">Open private file</button>':'—')+'</td><td><button class="btn light" data-medical-edit="'+esc(row.id)+'" type="button">Review / edit</button></td></tr>';
+      }).join('')+'</tbody></table></div>';
+    document.querySelectorAll('[data-medical-edit]').forEach(function(btn){
+      btn.onclick=function(){
+        var row=clearances.data.find(function(x){return x.id===btn.dataset.medicalEdit;});
+        if(!row)return;
+        var note=noteByClearance[row.id]||{};
+        $('medicalClearanceId').value=row.id;
+        $('medicalEvent').value=row.event_id;
+        $('medicalPlayer').value=row.player_id;
+        $('medicalAssessmentDate').value=row.assessment_date||'';
+        $('medicalOutcome').value=row.clearance_status||'PENDING';
+        $('medicalRestriction').value=note.restriction_summary||'';
+        $('medicalNotes').value=note.clinician_notes||'';
+        $('medicalDocument').value='';
+        $('medicalFormTitle').textContent='Review existing medical assessment';
+        $('medicalFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
+      };
+    });
+    document.querySelectorAll('[data-medical-document]').forEach(function(btn){
+      btn.onclick=async function(){
+        var note=noteByClearance[btn.dataset.medicalDocument];
+        if(!note||!note.document_path)return;
+        var signed=await db.storage.from('nt-confidential-documents').createSignedUrl(note.document_path,60);
+        if(signed.error){msg('medicalFormStatus','Private document could not be opened: '+signed.error.message,'error');return;}
+        var link=document.createElement('a');link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.click();
+      };
+    });
+  }
+
+  $('medicalClearForm').onclick=function(){
+    $('medicalForm').reset();$('medicalClearanceId').value='';$('medicalFormTitle').textContent='New clearance assessment';
+  };
+  $('medicalRefresh').onclick=refreshMedicalRows;
+  $('medicalForm').onsubmit=async function(ev){
+    ev.preventDefault();
+    var clearanceId=$('medicalClearanceId').value;
+    var now=new Date().toISOString();
+    var clearance={
+      event_id:$('medicalEvent').value,
+      player_id:$('medicalPlayer').value,
+      assessment_date:$('medicalAssessmentDate').value,
+      clearance_status:$('medicalOutcome').value,
+      reviewed_by:currentUser.id,
+      reviewed_at:now
+    };
+    var saved=clearanceId
+      ? await db.from('nt_medical_clearances').update(clearance).eq('id',clearanceId).select('id').single()
+      : await db.from('nt_medical_clearances').insert(clearance).select('id').single();
+    if(saved.error){msg('medicalFormStatus',saved.error.message,'error');return;}
+    var existing=await db.from('nt_medical_clinical_notes').select('id,document_path').eq('clearance_id',saved.data.id).maybeSingle();
+    if(existing.error){msg('medicalFormStatus','Clearance saved, but clinical notes could not be read: '+existing.error.message,'error');await refreshMedicalRows();return;}
+    var noteData={
+      clearance_id:saved.data.id,
+      restriction_summary:$('medicalRestriction').value,
+      clinician_notes:$('medicalNotes').value,
+      updated_by:currentUser.id
+    };
+    if(!existing.data)noteData.created_by=currentUser.id;
+    var selectedFile=$('medicalDocument').files&&$('medicalDocument').files[0];
+    var newObjectPath=null;
+    if(selectedFile){
+      if(selectedFile.size>10*1024*1024){msg('medicalFormStatus','Private medical documents must be 10 MB or smaller.','error');await refreshMedicalRows();return;}
+      var safe=selectedFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+      var bytes=new Uint8Array(16);
+      if(!window.crypto||!window.crypto.getRandomValues){msg('medicalFormStatus','A secure random generator is unavailable. Document upload has been stopped.','error');return;}
+      window.crypto.getRandomValues(bytes);
+      var token=Array.from(bytes).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
+      newObjectPath='medical/'+currentUser.id+'/'+token+'-'+safe;
+      var upload=await db.storage.from('nt-confidential-documents').upload(newObjectPath,selectedFile,{cacheControl:'3600',upsert:false,contentType:selectedFile.type||'application/octet-stream'});
+      if(upload.error){msg('medicalFormStatus','Clearance saved, but document upload failed: '+upload.error.message,'error');await refreshMedicalRows();return;}
+      noteData.document_path=newObjectPath;
+    }
+    var noteSave=existing.data
+      ? await db.from('nt_medical_clinical_notes').update(noteData).eq('clearance_id',saved.data.id)
+      : await db.from('nt_medical_clinical_notes').insert(noteData);
+    if(noteSave.error){
+      if(newObjectPath)await db.storage.from('nt-confidential-documents').remove([newObjectPath]);
+      msg('medicalFormStatus','Clearance saved, but confidential notes were not saved: '+noteSave.error.message,'error');
+      await refreshMedicalRows();return;
+    }
+    msg('medicalFormStatus','Medical assessment and restricted notes saved.','good');
+    $('medicalForm').reset();$('medicalClearanceId').value='';$('medicalFormTitle').textContent='New clearance assessment';
+    await refreshMedicalRows();
+  };
+  await refreshMedicalRows();
+}
+
 async function renderModule(key){
- var p=pages[key];if(!p){$('pageContent').innerHTML='<div class="lock">Module not found.</div>';return;}
+ var p=pages[key];
+ if(key==='medical'&&appRole==='NT_MEDICAL_OFFICER'){await renderMedicalOfficerWorkspace();return;}if(!p){$('pageContent').innerHTML='<div class="lock">Module not found.</div>';return;}
  if(preview){
   var rows=demoRows[key]||[];
   $('pageContent').innerHTML='<section class="panel"><h3>'+esc(p.title)+' · Preview</h3><p class="hint">'+esc(p.subtitle)+'</p><div class="lock">Illustrative sample only. These are fictional demonstration rows, not SLFA records. Live records and actions are disabled in Developer Preview.</div><div class="tablewrap" style="margin-top:13px"><table><thead><tr>'+p.columns.map(function(col){return '<th>'+esc(col.replace(/_/g,' '))+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(row){return '<tr>'+p.columns.map(function(col){return '<td>'+esc(row[col]==null?'—':row[col])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></section>';
   return;
  }
  if(!allow(p.roles)){$('pageContent').innerHTML='<div class="lock">Your account is not authorised to access this module.</div>';return;}
- var canWrite=allow(p.writeRoles||p.roles);
+ var canWrite=key==='medical'?appRole==='NT_MEDICAL_OFFICER':allow(p.writeRoles||p.roles);
  $('pageContent').innerHTML='<section class="panel"><div class="toolbar"><div><h3>'+esc(p.title)+'</h3><p class="hint">'+esc(p.subtitle)+'</p></div><button class="btn light" id="refreshRows">Refresh</button></div><div id="recordTable" class="empty">Loading records…</div></section>';
  if(canWrite){
   var form='<section class="panel"><h3 id="recordFormTitle">New record</h3><p class="hint">Changes are recorded in the institutional audit trail.</p><form id="recordForm"><input id="recordId" type="hidden"><div class="fieldgrid">'+p.fields.map(fieldHtml).join('')+'</div><div class="form-actions"><button class="btn primary" type="submit">Save record</button><button class="btn light" id="clearRecord" type="button">Clear form</button></div><div id="formStatus" class="status"></div></form></section>';
