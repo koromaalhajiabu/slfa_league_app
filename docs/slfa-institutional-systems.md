@@ -2,15 +2,19 @@
 
 ## Current implementation status
 
-Two separate application frontends and one additive database migration have been prepared on the Git branch:
+The two institutional portals are now merged into `main`, published through GitHub Pages, and connected to the live Supabase project.
 
-- Branch: \`feature/slfa-national-teams-finance\`
-- National Teams Operations: \`national-teams.html\`
-- Finance & Project Management: \`finance-management.html\`
-- Database migration: \`supabase/migrations/20261129010500_slfa_national_teams_finance_platforms.sql\`
+- National Teams Operations portal: [open portal](https://koromaalhajiabu.github.io/slfa_league_app/national-teams.html)
+- Finance & Project Management portal: [open portal](https://koromaalhajiabu.github.io/slfa_league_app/finance-management.html)
+- Super Admin workspace: [open workspace](https://koromaalhajiabu.github.io/slfa_league_app/super-admin.html)
+- Portfolio: [view the three independent products](https://koromaalhajiabu.github.io/slfa_league_app/sales/)
+- Source branch: `main`; production merge commit: `4351a5c0a62f42abcf841bba420de1753ca724a9`
+- GitHub Pages deployment: successful, run `46230809917`.
+- Applied Supabase migration versions: `20261129054953` (Pending profile repair) and `20261129054959` (National Teams / Finance schema).
 
-These changes are **not merged into \`main\`, not deployed through GitHub Pages, and the database migration has not been applied to Supabase production**. The existing League App remains unchanged on its main branch.
+Post-deployment inspection confirms 9 National Teams tables, 11 Finance tables and 2 shared module/audit tables. RLS is enabled on all 22 tables. Both new Storage buckets are private. Database role simulations and financial approval checks passed inside transactions that were rolled back.
 
+**Deployment is complete; operational production sign-off is not.** The project has one active Developer account and no appointed SLFA Super Admin or departmental users yet. Actual staff sign-in/browser testing, Storage API file transfers, off-site backup and restore testing, password-security plan requirements and SLFA acceptance remain outstanding. Do not enter real clinical or financial records until these controls are completed.
 ## Architecture
 
 The two applications reuse the existing SLFA Supabase project and its authentication identities, but have separate frontends, application roles, database tables, navigation and access checks.
@@ -134,16 +138,18 @@ Before production deployment:
 
 The Supabase organisation was on the Free plan at the time of the audit. Automatic daily database backups are not provided on that plan, and database backups do not include Storage objects. An isolated restore drill had not been documented. Therefore, real confidential financial, travel or medical records should not be entered into production until backup and recovery controls are established.
 
-## Development and deployment links
+## Published application and source links
 
-- [Development branch](https://github.com/koromaalhajiabu/slfa_league_app/tree/feature/slfa-national-teams-finance)
-- [National Teams application source](https://github.com/koromaalhajiabu/slfa_league_app/blob/feature/slfa-national-teams-finance/national-teams.html)
-- [Finance application source](https://github.com/koromaalhajiabu/slfa_league_app/blob/feature/slfa-national-teams-finance/finance-management.html)
-- [Database migration source](https://github.com/koromaalhajiabu/slfa_league_app/blob/feature/slfa-national-teams-finance/supabase/migrations/20261129010500_slfa_national_teams_finance_platforms.sql)
-- [Super Admin launch-link source](https://github.com/koromaalhajiabu/slfa_league_app/blob/feature/slfa-national-teams-finance/super-admin.html)
+- [National Teams portal](https://koromaalhajiabu.github.io/slfa_league_app/national-teams.html)
+- [Finance portal](https://koromaalhajiabu.github.io/slfa_league_app/finance-management.html)
+- [Super Admin workspace](https://koromaalhajiabu.github.io/slfa_league_app/super-admin.html)
+- [Product portfolio](https://koromaalhajiabu.github.io/slfa_league_app/sales/)
+- [National Teams source on main](https://github.com/koromaalhajiabu/slfa_league_app/blob/main/national-teams.html)
+- [Finance source on main](https://github.com/koromaalhajiabu/slfa_league_app/blob/main/finance-management.html)
+- [Applied module migration source](https://github.com/koromaalhajiabu/slfa_league_app/blob/main/supabase/migrations/20261129010500_slfa_national_teams_finance_platforms.sql)
+- [Pending-profile repair source](https://github.com/koromaalhajiabu/slfa_league_app/blob/main/supabase/migrations/20261129020000_allow_pending_user_profiles.sql)
 
-The application pages are currently development-branch source files only. Their public GitHub Pages URLs should not be treated as production endpoints until the branch is reviewed, merged, the migration is applied and role tests pass.
-
+The two login portals are online, but are awaiting the first SLFA Super Admin invitation and the operational acceptance gates above. They are not approved for real confidential records yet.
 ## Additional validation completed — 29 November 2026
 
 - The complete National Teams / Finance SQL migration completed inside a transaction on the live Supabase project and was rolled back. The test observed all expected RLS-protected tables and private Storage buckets during the transaction and confirmed they were absent after rollback.
