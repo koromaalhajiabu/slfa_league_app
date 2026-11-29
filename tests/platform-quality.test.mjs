@@ -834,6 +834,7 @@ test('Module-only staff invitations are Super Admin controlled and activate afte
   assert.match(invitationFunction, /Only an active SLFA Super Admin can invite module-only staff/);
   assert.match(invitationFunction, /inviteUserByEmail/);
   assert.match(invitationFunction, /auth\.resend\(\s*\{\s*type: "signup"/);
+  assert.match(invitationFunction, /prior\?\.email_delivery_status === "SENT"[\s\S]*?already_sent/);
   assert.doesNotMatch(invitationFunction, /SERVICE_ROLE_KEY[^\n]*console\.(?:log|info)/i);
   assert.match(national, /db\.functions\.invoke\('send-module-staff-invitation'/);
   assert.match(finance, /db\.functions\.invoke\('send-module-staff-invitation'/);
