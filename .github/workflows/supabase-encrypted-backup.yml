@@ -1,0 +1,109 @@
+name: Encrypted Supabase database backup
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: slfa-supabase-encrypted-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export and encrypt database
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+      BACKUP_DIR: /tmp/slfa-supabase-backup-${{ github.run_id }}
+    steps:
+      - name: Check backup secrets without printing them
+        id: credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_DB_URL" || -z "$BACKUP_ENCRYPTION_PASSPHRASE" ]]; then
+            echo "::warning::Backup not run: configure SUPABASE_DB_URL and BACKUP_ENCRYPTION_PASSPHRASE in repository Actions secrets."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if (( ${#BACKUP_ENCRYPTION_PASSPHRASE} < 32 )); then
+            echo "::error::BACKUP_ENCRYPTION_PASSPHRASE must contain at least 32 characters."
+            exit 1
+          fi
+          case "$SUPABASE_DB_URL" in
+            *pooler.supabase.com*) ;;
+            *)
+              echo "::error::Use the Supabase Session Pooler connection string. GitHub-hosted runners may not reach the direct IPv6 database endpoint."
+              exit 1
+              ;;
+          esac
+          mkdir -p "$BACKUP_DIR"
+          chmod 700 "$BACKUP_DIR"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install Supabase CLI
+        if: steps.credentials.outputs.ready == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Export database roles, schema and data
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/roles.sql" --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/schema.sql"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/data.sql" --data-only --use-copy
+          cat > "$BACKUP_DIR/manifest.txt" <<EOF
+          backup_created_utc=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+          repository=$GITHUB_REPOSITORY
+          commit=$GITHUB_SHA
+          workflow_run_id=$GITHUB_RUN_ID
+          contents=database roles, schema and data
+          storage_objects=included=false
+          encryption=GPG symmetric AES-256
+          EOF
+          tar -czf "$BACKUP_DIR/database-backup.tar.gz" -C "$BACKUP_DIR" roles.sql schema.sql data.sql manifest.txt
+
+      - name: Encrypt and verify archive before artifact upload
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" |
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --symmetric --cipher-algo AES256 \
+              --output "$BACKUP_DIR/database-backup.tar.gz.gpg" "$BACKUP_DIR/database-backup.tar.gz"
+
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" |
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --decrypt --output "$BACKUP_DIR/verified-backup.tar.gz" \
+              "$BACKUP_DIR/database-backup.tar.gz.gpg"
+
+          cmp --silent "$BACKUP_DIR/database-backup.tar.gz" "$BACKUP_DIR/verified-backup.tar.gz"
+          tar -tzf "$BACKUP_DIR/verified-backup.tar.gz" >/dev/null
+
+          rm -f "$BACKUP_DIR/roles.sql" "$BACKUP_DIR/schema.sql" "$BACKUP_DIR/data.sql" \
+            "$BACKUP_DIR/database-backup.tar.gz" "$BACKUP_DIR/verified-backup.tar.gz"
+
+      - name: Upload encrypted backup artifact only
+        if: steps.credentials.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: slfa-supabase-encrypted-backup-${{ github.run_id }}
+          path: /tmp/slfa-supabase-backup-${{ github.run_id }}/database-backup.tar.gz.gpg
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Remove temporary backup material
+        if: always()
+        shell: bash
+        run: rm -rf "$BACKUP_DIR"
