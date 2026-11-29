@@ -1092,3 +1092,32 @@ create index if not exists finance_procurement_items_request_idx
   on public.finance_procurement_items(request_id);
 create index if not exists finance_project_milestones_project_idx
   on public.finance_project_milestones(project_id);
+
+
+-- Re-check the master SLFA account status on every access decision.
+-- An active module assignment must not survive account suspension.
+create or replace function public.has_slfa_module_access(p_application_key text, p_roles text[] default null)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $function$
+  select
+    coalesce(public.app_role() = 'SUPER_ADMIN', false)
+    or (
+      public.app_role() is not null
+      and public.app_role() <> 'DEVELOPER'
+      and exists (
+        select 1
+        from public.slfa_module_access a
+        where a.user_id = (select auth.uid())
+          and a.application_key = p_application_key
+          and a.access_status = 'ACTIVE'
+          and (p_roles is null or a.role_key = any(p_roles))
+      )
+    );
+$function$;
+
+revoke all on function public.has_slfa_module_access(text,text[]) from public, anon;
+grant execute on function public.has_slfa_module_access(text,text[]) to authenticated;
