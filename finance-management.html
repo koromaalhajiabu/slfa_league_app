@@ -183,7 +183,7 @@ async function loadRows(p){
  document.querySelectorAll('[data-approve],[data-reject]').forEach(function(btn){btn.onclick=async function(){var approve=btn.hasAttribute('data-approve'),id=btn.getAttribute('data-approve')||btn.getAttribute('data-reject');if(!confirm((approve?'Approve':'Reject')+' this record?'))return;var field=p.table==='finance_budgets'?'budget_status':'request_status';var payload={};payload[field]=approve?'APPROVED':'REJECTED';payload.approved_by=currentUser.id;payload.approved_at=new Date().toISOString();var x=await db.from(p.table).update(payload).eq('id',id).eq(field,'SUBMITTED');if(x.error)alert(x.error.message);else loadRows(p);};});
 }
 async function renderModule(key){
- var p=pages[key];if(!p||!allow(p.roles)){$('pageContent').innerHTML='<div class="lock">Your account is not authorised to access this module.</div>';return;}
+ var p=pages[key];if(!p||(!preview&&!allow(p.roles))){$('pageContent').innerHTML='<div class="lock">Your account is not authorised to access this module.</div>';return;}
  var canWrite=allow(p.writeRoles);
  $('pageContent').innerHTML='<section class="panel"><div class="toolbar"><div><h3>'+esc(p.title)+'</h3><p class="hint">'+esc(p.subtitle)+'</p></div><button class="btn light" id="refreshRows">Refresh</button></div><div id="recordTable" class="empty">Loading records…</div></section>';
  if(preview){
