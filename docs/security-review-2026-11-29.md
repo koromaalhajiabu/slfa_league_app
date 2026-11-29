@@ -123,3 +123,39 @@ The existing auth-user creation trigger creates a Pending profile, but the live 
 ### Evidence boundary
 
 All synthetic users, assignments, sample records and Storage objects used above were inserted inside transactions and rolled back. The live project still has its existing single Developer account; no SLFA operational accounts were created. These database-level role simulations do not replace real Supabase Auth sign-in, browser workflow, actual private-file download, backup/restore or SLFA acceptance tests. The migration remains unapplied until those release controls are arranged.
+
+## Current production deployment update — 29 November 2026
+
+This section supersedes earlier review statements that described the migration and portals as development-only. The release was merged into `main` and GitHub Pages deployment run `46230809917` completed successfully.
+
+The two Supabase migrations are now applied to the live project:
+
+- `20261129054953_allow_pending_user_profiles`
+- `20261129054959_slfa_national_teams_finance_platforms`
+
+Post-deployment catalog checks confirmed 22 new tables (9 National Teams, 11 Finance, 2 shared), RLS enabled on all 22, and two private Storage buckets: `nt-confidential-documents` and `finance-private-documents`. Both new buckets currently contain zero objects. The live Auth user count remains one: the Developer account. No test identities, sample records or test files were left in production.
+
+A rollback-only test was executed after migration installation. Synthetic authenticated users were provisioned and impersonated within a transaction. Results confirmed:
+- Developer receives no access to the new module records.
+- Super Admin can see operational team and clearance status but not clinical notes or medical-folder files.
+- Team Manager cannot see medical or travel documents.
+- Medical Officer can see clinical notes and medical files, but not travel documents.
+- National Teams System Admin can see operational clearance and travel files, but not clinical notes or medical-folder files.
+- Each Finance Project Manager sees only their own assigned project, milestones and project evidence; neither can read organisation-wide budgets.
+- Finance Admin and Accountant can read the intended budget and budget-line records.
+- All synthetic users and inserted records were rolled back; a subsequent check confirmed zero test accounts remain.
+
+The financial integrity tests were performed against the same migration source in a rollback-only transaction before deployment. They verified separate-preparer approval, rejection of submitted budget amount tampering, successful posting of a balanced journal, and rejection of an unbalanced journal. These tests simulate signed-in roles at the database claim/RLS layer; they are not actual browser sign-in or live file-transfer tests.
+
+### Remaining release gates
+
+1. Appoint the first SLFA Super Admin through the existing Developer invitation flow. The live project currently has no SLFA Super Admin or departmental accounts.
+2. Perform real Auth sign-in and browser workflow tests using the appointed Super Admin and separately invited departmental staff.
+3. Test actual Storage API uploads, downloads, updates and deletes using real accounts; SQL policy simulation is not an end-to-end binary file transfer.
+4. Establish a private off-site database export and separately copy every Storage bucket. Complete a restore drill against an isolated local or recovery environment. The current Supabase Free plan has no automatic daily database backups.
+5. Supabase Security Advisor still reports 11 anonymous-executable and 66 authenticated-executable legacy SECURITY DEFINER functions, plus one leaked-password-protection warning. The function findings are project-wide and require function-by-function review; they were not bulk-revoked because League App workflows depend on existing RPCs.
+6. Leaked-password protection is documented by Supabase as available on Pro and above. The current project is Free. No upgrade or charge has been made; the protection therefore remains unavailable unless the plan changes.
+7. The Medical Officer role is currently organisation-wide across National Teams events. Obtain SLFA medical/privacy approval or implement team/event-scoped medical assignments before clinical material is entered.
+8. Obtain written SLFA privacy, medical, finance, procurement, retention and user-acceptance sign-off. The Finance application is not a certified statutory accounting, tax, payroll or payment-execution system.
+
+The current status is **deployed and database-integrated, but not yet approved for real confidential operations**.
