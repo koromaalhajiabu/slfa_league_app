@@ -830,7 +830,7 @@ test('Module-only staff invitations are Super Admin controlled and activate afte
   assert.match(migration, /create policy slfa_module_invitations_super_admin_read[\s\S]*?public\.app_role\(\) = 'SUPER_ADMIN'/);
   assert.match(migration, /create trigger zz_assign_slfa_module_invitation[\s\S]*?after insert on auth\.users/i);
   assert.match(migration, /create trigger zz_activate_slfa_module_invitation[\s\S]*?after update of email_confirmed_at on auth\.users/i);
-  assert.match(migration, /set status = 'Active'[\s\S]*?set system_role = 'NONE'/i);
+  assert.match(migration, /set status = 'Active',\s*system_role = 'NONE'/i);
   assert.match(invitationFunction, /Only an active SLFA Super Admin can invite module-only staff/);
   assert.match(invitationFunction, /inviteUserByEmail/);
   assert.match(invitationFunction, /auth\.resend\(\s*\{\s*type: "signup"/);
