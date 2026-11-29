@@ -1,6 +1,6 @@
 # SLFA League App — Backup, Recovery and Operations Runbook
 
-Last reviewed: 2026-11-28  
+Last reviewed: 2026-11-29  
 Supabase project: `ticcaervmjdzbprdpxxv`
 
 ## Current verified state
@@ -14,6 +14,17 @@ Supabase project: `ticcaervmjdzbprdpxxv`
 - The obsolete job called `public.close_unassigned_viewers()`, which no longer exists. It was unscheduled after 96 failures in the preceding 24 hours.
 - A saved Supabase notebook named **SLFA Operational Health Check** contains read-only checks for database capacity, scheduled-job failures, migration history, and recent service log activity.
 
+## Institutional application data now in production
+
+The National Teams and Finance migrations were applied to the live project on 29 November 2026. The current institutional schema contains:
+
+- 9 National Teams tables, 11 Finance tables and 2 shared access/audit tables.
+- RLS enabled on all 22 new tables.
+- Private Storage buckets `nt-confidential-documents` and `finance-private-documents`.
+- Both new buckets currently contain zero objects. This does not remove the need to back up the existing League App's other buckets.
+
+The project still has one Auth user (Developer) and no SLFA operational accounts. Rollback-only role tests are not a backup or restore test.
+
 ## Backup status and required action
 
 The project is on Supabase's **Free** plan. Supabase's current documentation states that automatic daily database backups are provided on Pro, Team, and Enterprise plans; Free projects must arrange their own exports and off-site backups.
@@ -26,14 +37,30 @@ Recommended production option:
 3. If the required recovery point is shorter than the daily backup interval, evaluate Point-in-Time Recovery (PITR) and its additional cost.
 4. Keep a separate backup of Storage bucket objects. Database backups do not include the actual files stored through the Storage API.
 
-Free-plan alternative:
-1. Run Supabase CLI database exports on a controlled machine or private CI runner.
-2. Export roles, schema, and data separately using the current CLI backup guide.
-3. Encrypt the exports before sending them to private off-site object storage.
-4. Keep credentials in a secret manager. Never commit database dumps, connection strings, access tokens, or service-role keys to this public repository.
-5. Back up Storage bucket objects separately. The standard `supabase db dump` command excludes Supabase-managed schemas such as `auth` and `storage`; it is not a complete project backup by itself.
-6. Record the backup timestamp, project ref, CLI version, file checksums, and completion status.
+Free-plan alternative — manual export required:
 
+1. Use a controlled computer or private CI runner with the current Supabase CLI, PostgreSQL client tools and a secure off-site destination. Do not put secrets in the public repository or GitHub logs.
+2. Obtain the database connection string from Supabase Dashboard → Connect. Enter it interactively into a protected environment variable; do not paste it into a committed script or support chat.
+3. Export roles, schema and data separately:
+
+   ```bash
+   supabase db dump --remote="$DATABASE_URL" --role-only --file backups/roles.sql
+   supabase db dump --remote="$DATABASE_URL" --file backups/schema.sql
+   supabase db dump --remote="$DATABASE_URL" --data-only --use-copy --file backups/data.sql
+   ```
+
+   The standard CLI dump excludes Supabase-managed schemas such as `auth` and `storage`. The dump therefore does not back up Auth accounts, Storage bucket configuration or Storage file bytes.
+4. Copy Storage objects for every bucket separately. For the two new institutional buckets, the CLI supports recursive remote-to-local copies:
+
+   ```bash
+   supabase storage cp --experimental --recursive --remote="$PROJECT_REF" ss:///nt-confidential-documents backups/storage/nt-confidential-documents
+   supabase storage cp --experimental --recursive --remote="$PROJECT_REF" ss:///finance-private-documents backups/storage/finance-private-documents
+   ```
+
+   Repeat for every existing League App bucket. Record bucket settings and recreate bucket definitions/policies from reviewed migrations during recovery.
+5. Encrypt the database and file exports before copying them to private off-site storage. Use a separate key-management system; never store the encryption key alongside the backup.
+6. Verify file checksums, note the project ref and CLI version, and keep a timestamped backup inventory. Auth users and Auth provider settings must be re-provisioned or separately restored using the documented Supabase process; they are not included in the default CLI database dump.
+7. Restore into an isolated recovery environment and verify schema, migration history, row counts, Auth onboarding, RLS and actual file access before declaring the backup usable.
 Official guides:
 - https://supabase.com/docs/guides/platform/backups
 - https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
@@ -110,3 +137,10 @@ Security Advisor still needs a manual semantic review of the findings. Do not re
 - Establish separate Storage object backups.
 - Complete and document an isolated restore drill.
 - Review the Supabase Security Advisor warnings for exposed `SECURITY DEFINER` functions separately. Do not revoke them indiscriminately; verify each function's intended caller and authorization checks first.
+
+## Current institutional release status — 29 November 2026
+
+The National Teams / Finance database migration is installed, but no backup was performed as part of this release and no restore drill is recorded. The project remains on Supabase Free, so automatic daily database backup coverage is not available. Database exports and Storage object copies must be scheduled and stored off-site before real medical, travel or finance records are entered.
+
+The Security Advisor reports leaked-password protection disabled. Supabase documents this feature as Pro-plan-and-above; no paid plan change was made. The current Security Advisor also reports 11 anonymous-executable and 66 authenticated-executable legacy SECURITY DEFINER functions that require individual review. Do not revoke them wholesale.
+
