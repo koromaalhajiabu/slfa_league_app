@@ -1269,3 +1269,399 @@ drop trigger if exists validate_finance_project_manager on public.finance_projec
 create trigger validate_finance_project_manager
 before insert or update of project_manager on public.finance_projects
 for each row execute function private.validate_finance_project_manager();
+
+
+-- Final security hardening: keep project and financial data scoped to the assigned role.
+-- These statements are part of the still-unapplied development migration.
+
+-- Project Managers work through assigned projects and milestones; they do not receive
+-- organisation-wide budget or budget-line visibility.
+drop policy if exists finance_budgets_read on public.finance_budgets;
+create policy finance_budgets_read on public.finance_budgets for select to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'])
+);
+
+drop policy if exists finance_budget_lines_read on public.finance_budget_lines;
+create policy finance_budget_lines_read on public.finance_budget_lines for select to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'])
+);
+
+-- Only Finance Admin creates and maintains the project register and assigns managers.
+-- Project Managers record delivery progress in their assigned milestone records.
+drop policy if exists finance_projects_insert on public.finance_projects;
+create policy finance_projects_insert on public.finance_projects for insert to authenticated
+with check (
+  created_by=(select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+);
+
+drop policy if exists finance_projects_update on public.finance_projects;
+create policy finance_projects_update on public.finance_projects for update to authenticated
+using (public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN']))
+with check (public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN']));
+
+drop policy if exists finance_milestones_delete on public.finance_project_milestones;
+create policy finance_milestones_delete on public.finance_project_milestones for delete to authenticated
+using (public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN']));
+
+-- Allow a rejected budget / procurement request to be corrected and resubmitted
+-- by its original preparer. Approval metadata is cleared on resubmission below.
+drop policy if exists finance_procurement_update_draft on public.finance_procurement_requests;
+create policy finance_procurement_update_draft on public.finance_procurement_requests for update to authenticated
+using (
+  requested_by=(select auth.uid())
+  and request_status in ('DRAFT','REJECTED')
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+)
+with check (
+  requested_by=(select auth.uid())
+  and request_status in ('DRAFT','SUBMITTED','REJECTED')
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+);
+
+drop policy if exists finance_procurement_items_insert_draft on public.finance_procurement_items;
+create policy finance_procurement_items_insert_draft on public.finance_procurement_items for insert to authenticated
+with check (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+  and exists (
+    select 1 from public.finance_procurement_requests r
+    where r.id=request_id and r.requested_by=(select auth.uid())
+      and r.request_status in ('DRAFT','REJECTED')
+  )
+);
+
+drop policy if exists finance_procurement_items_update_draft on public.finance_procurement_items;
+create policy finance_procurement_items_update_draft on public.finance_procurement_items for update to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+  and exists (
+    select 1 from public.finance_procurement_requests r
+    where r.id=request_id and r.requested_by=(select auth.uid())
+      and r.request_status in ('DRAFT','REJECTED')
+  )
+)
+with check (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+  and exists (
+    select 1 from public.finance_procurement_requests r
+    where r.id=request_id and r.requested_by=(select auth.uid())
+      and r.request_status in ('DRAFT','REJECTED')
+  )
+);
+
+drop policy if exists finance_procurement_items_delete_draft on public.finance_procurement_items;
+create policy finance_procurement_items_delete_draft on public.finance_procurement_items for delete to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+  and exists (
+    select 1 from public.finance_procurement_requests r
+    where r.id=request_id and r.requested_by=(select auth.uid())
+      and r.request_status in ('DRAFT','REJECTED')
+  )
+);
+
+-- Approval policies require a recorded decision timestamp as well as the acting approver.
+drop policy if exists finance_budgets_approve on public.finance_budgets;
+create policy finance_budgets_approve on public.finance_budgets for update to authenticated
+using (
+  budget_status='SUBMITTED'
+  and created_by is distinct from (select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+)
+with check (
+  budget_status in ('APPROVED','REJECTED')
+  and created_by is distinct from (select auth.uid())
+  and approved_by=(select auth.uid())
+  and approved_at is not null
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+);
+
+drop policy if exists finance_procurement_approve on public.finance_procurement_requests;
+create policy finance_procurement_approve on public.finance_procurement_requests for update to authenticated
+using (
+  request_status='SUBMITTED'
+  and requested_by is distinct from (select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+)
+with check (
+  request_status in ('APPROVED','REJECTED')
+  and requested_by is distinct from (select auth.uid())
+  and approved_by=(select auth.uid())
+  and approved_at is not null
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+);
+
+drop policy if exists finance_journals_post_submitted on public.finance_journal_entries;
+create policy finance_journals_post_submitted on public.finance_journal_entries for update to authenticated
+using (
+  entry_status='SUBMITTED'
+  and created_by is distinct from (select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+)
+with check (
+  entry_status='POSTED'
+  and created_by is distinct from (select auth.uid())
+  and approved_by=(select auth.uid())
+  and approved_at is not null
+  and posted_at is not null
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+);
+
+-- RLS controls rows, not individual columns. This trigger prevents approvers from
+-- changing submitted amounts, references or other business fields in the same
+-- request that records an approval. It also protects journal posting from direct
+-- table updates that attempt to bypass the balanced-journal RPC check.
+create or replace function private.enforce_finance_record_integrity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_finance_admin boolean := public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN']);
+  v_accountant boolean := public.has_slfa_module_access('FINANCE',array['ACCOUNTANT']);
+  v_procurement boolean := public.has_slfa_module_access('FINANCE',array['PROCUREMENT_OFFICER']);
+  v_approver boolean := public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER']);
+  v_debits numeric(16,2);
+  v_credits numeric(16,2);
+  v_lines integer;
+begin
+  if tg_table_name='finance_budgets' then
+    if old.budget_status='SUBMITTED' and new.budget_status in ('APPROVED','REJECTED') then
+      if old.created_by is not distinct from v_user or not v_approver then
+        raise exception 'A budget must be decided by an authorised person other than its preparer.';
+      end if;
+      if new.approved_by is distinct from v_user or new.approved_at is null then
+        raise exception 'The budget decision must record the current approver and decision time.';
+      end if;
+      if row(new.fiscal_year,new.department,new.funding_source,new.currency,new.total_amount,new.notes,new.created_by,new.created_at)
+         is distinct from
+         row(old.fiscal_year,old.department,old.funding_source,old.currency,old.total_amount,old.notes,old.created_by,old.created_at) then
+        raise exception 'Budget details cannot be changed during approval. Return or reject it for correction.';
+      end if;
+    elsif old.budget_status in ('DRAFT','REJECTED')
+      and old.created_by=v_user and (v_finance_admin or v_accountant) then
+      if new.budget_status not in ('DRAFT','SUBMITTED','REJECTED') then
+        raise exception 'A preparer can only edit, submit or resubmit a draft budget.';
+      end if;
+      new.approved_by := null;
+      new.approved_at := null;
+    else
+      raise exception 'This budget state cannot be changed by this account.';
+    end if;
+
+  elsif tg_table_name='finance_procurement_requests' then
+    if old.request_status='SUBMITTED' and new.request_status in ('APPROVED','REJECTED') then
+      if old.requested_by is not distinct from v_user or not v_approver then
+        raise exception 'A procurement request must be decided by an authorised person other than its requester.';
+      end if;
+      if new.approved_by is distinct from v_user or new.approved_at is null then
+        raise exception 'The procurement decision must record the current approver and decision time.';
+      end if;
+      if row(new.request_reference,new.department,new.request_title,new.justification,new.estimated_amount,new.currency,new.priority,new.requested_by,new.supplier_id,new.created_at)
+         is distinct from
+         row(old.request_reference,old.department,old.request_title,old.justification,old.estimated_amount,old.currency,old.priority,old.requested_by,old.supplier_id,old.created_at) then
+        raise exception 'Procurement details cannot be changed during approval. Return the request for correction.';
+      end if;
+    elsif old.request_status in ('DRAFT','REJECTED')
+      and old.requested_by=v_user and (v_finance_admin or v_procurement) then
+      if new.request_status not in ('DRAFT','SUBMITTED','REJECTED') then
+        raise exception 'A requester can only edit, submit or resubmit a draft procurement request.';
+      end if;
+      new.approved_by := null;
+      new.approved_at := null;
+    else
+      raise exception 'This procurement request state cannot be changed by this account.';
+    end if;
+
+  elsif tg_table_name='finance_journal_entries' then
+    if old.entry_status='SUBMITTED' and new.entry_status='POSTED' then
+      if old.created_by is not distinct from v_user or not v_approver then
+        raise exception 'A journal must be posted by an authorised person other than its preparer.';
+      end if;
+      if new.approved_by is distinct from v_user or new.approved_at is null or new.posted_at is null then
+        raise exception 'Journal posting must record the current approver and posting timestamps.';
+      end if;
+      if row(new.entry_reference,new.entry_date,new.description,new.currency,new.created_by,new.created_at)
+         is distinct from
+         row(old.entry_reference,old.entry_date,old.description,old.currency,old.created_by,old.created_at) then
+        raise exception 'Journal details cannot be changed during posting.';
+      end if;
+      select coalesce(sum(l.debit_amount),0),coalesce(sum(l.credit_amount),0),count(*)
+        into v_debits,v_credits,v_lines
+      from public.finance_journal_lines l
+      where l.entry_id=old.id;
+      if v_lines<2 or v_debits<=0 or v_credits<=0 or v_debits<>v_credits then
+        raise exception 'Journal is not balanced. At least two lines and equal non-zero debit and credit totals are required.';
+      end if;
+    elsif old.entry_status in ('DRAFT','REJECTED')
+      and old.created_by=v_user and (v_finance_admin or v_accountant) then
+      if new.entry_status not in ('DRAFT','SUBMITTED','REJECTED') then
+        raise exception 'A preparer can only edit or submit a draft journal.';
+      end if;
+      new.approved_by := null;
+      new.approved_at := null;
+      new.posted_at := null;
+    else
+      raise exception 'This journal state cannot be changed by this account.';
+    end if;
+
+  elsif tg_table_name='finance_projects' then
+    if new.created_by is distinct from old.created_by or new.created_at is distinct from old.created_at then
+      raise exception 'Project creator and creation time are immutable.';
+    end if;
+    -- Project Manager accounts do not edit project ownership, approved budgets,
+    -- funding details or project identity. They update milestones instead.
+    if not v_finance_admin then
+      raise exception 'Only the Finance Administrator can change the project register.';
+    end if;
+  end if;
+
+  new.updated_at := now();
+  return new;
+end;
+$function$;
+
+revoke all on function private.enforce_finance_record_integrity() from public, anon, authenticated;
+
+drop trigger if exists finance_budget_record_integrity on public.finance_budgets;
+create trigger finance_budget_record_integrity
+before update on public.finance_budgets
+for each row execute function private.enforce_finance_record_integrity();
+
+drop trigger if exists finance_procurement_record_integrity on public.finance_procurement_requests;
+create trigger finance_procurement_record_integrity
+before update on public.finance_procurement_requests
+for each row execute function private.enforce_finance_record_integrity();
+
+drop trigger if exists finance_journal_record_integrity on public.finance_journal_entries;
+create trigger finance_journal_record_integrity
+before update on public.finance_journal_entries
+for each row execute function private.enforce_finance_record_integrity();
+
+drop trigger if exists finance_project_record_integrity on public.finance_projects;
+create trigger finance_project_record_integrity
+before update on public.finance_projects
+for each row execute function private.enforce_finance_record_integrity();
+
+-- Project document paths use projects/{project_id}/{uploader_id}/{filename}.
+-- Project Managers can only list or retrieve documents for projects assigned to them.
+drop policy if exists finance_private_files_read on storage.objects;
+create policy finance_private_files_read on storage.objects for select to authenticated
+using (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER']))
+    or (
+      (storage.foldername(name))[1]='projects'
+      and (
+        public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'])
+        or (
+          public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+          and exists (
+            select 1 from public.finance_projects p
+            where p.id::text=(storage.foldername(name))[2]
+              and p.project_manager=(select auth.uid())
+          )
+        )
+      )
+    )
+  )
+);
+
+drop policy if exists finance_private_files_insert on storage.objects;
+create policy finance_private_files_insert on storage.objects for insert to authenticated
+with check (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER']))
+    or (
+      (storage.foldername(name))[1]='projects'
+      and (
+        public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+        or (
+          public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+          and exists (
+            select 1 from public.finance_projects p
+            where p.id::text=(storage.foldername(name))[2]
+              and p.project_manager=(select auth.uid())
+          )
+        )
+      )
+    )
+  )
+);
+
+drop policy if exists finance_private_files_update on storage.objects;
+create policy finance_private_files_update on storage.objects for update to authenticated
+using (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER']))
+    or (
+      (storage.foldername(name))[1]='projects'
+      and (
+        public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+        or (
+          public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+          and exists (
+            select 1 from public.finance_projects p
+            where p.id::text=(storage.foldername(name))[2]
+              and p.project_manager=(select auth.uid())
+          )
+        )
+      )
+    )
+  )
+)
+with check (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER']))
+    or (
+      (storage.foldername(name))[1]='projects'
+      and (
+        public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+        or (
+          public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+          and exists (
+            select 1 from public.finance_projects p
+            where p.id::text=(storage.foldername(name))[2]
+              and p.project_manager=(select auth.uid())
+          )
+        )
+      )
+    )
+  )
+);
+
+drop policy if exists finance_private_files_delete on storage.objects;
+create policy finance_private_files_delete on storage.objects for delete to authenticated
+using (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER']))
+    or (
+      (storage.foldername(name))[1]='projects'
+      and (
+        public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN'])
+        or (
+          public.has_slfa_module_access('FINANCE',array['PROJECT_MANAGER'])
+          and exists (
+            select 1 from public.finance_projects p
+            where p.id::text=(storage.foldername(name))[2]
+              and p.project_manager=(select auth.uid())
+          )
+        )
+      )
+    )
+  )
+);
