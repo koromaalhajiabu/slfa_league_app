@@ -174,7 +174,7 @@ test('fan-data access uses a cryptographically random versioned browser token', 
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('voter-key.js?v=1'), 'Service worker must precache the token helper');
-  assert.match(sw, /const CACHE = 'slfa-app-v\\d+'/, 'Service worker cache version must be advanced');
+  assert.match(sw, /const CACHE = 'slfa-app-v\d+'/, 'Service worker cache version must be advanced');
 });
 
 test('public past-season statistics are limited to published events', () => {
@@ -602,7 +602,7 @@ test('Arabic translation covers privacy, public help, account data and staff ope
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('i18n.js?v=33'));
-  assert.match(sw, /const CACHE = 'slfa-app-v\\d+'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
 });
 
 test('Arabic public match centre and dynamic operations wording is available in the shared dictionary', () => {
@@ -684,7 +684,7 @@ test('French translation covers privacy, help, account data and all staff operat
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('i18n.js?v=33'));
-  assert.match(sw, /const CACHE = 'slfa-app-v\\d+'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
 });
 
 test('National Teams clinical notes and documents require a dedicated Medical Officer account', () => {
