@@ -149,7 +149,12 @@ async function fillFinanceLookups(){
 async function uploadFinanceFile(file,folder,projectId){
  if(file.size>15*1024*1024)throw new Error('Finance documents must be 15 MB or smaller.');
  var safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
- var uid=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2);
+ var uid;
+ if(window.crypto&&typeof window.crypto.randomUUID==='function')uid=window.crypto.randomUUID();
+ else if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
+  var randomBytes=new Uint8Array(16);window.crypto.getRandomValues(randomBytes);
+  uid=Array.from(randomBytes).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
+ }else throw new Error('Secure random file naming is unavailable. Document upload has been stopped.');
  if(folder==='projects'&&!projectId)throw new Error('Select or save a project before uploading project evidence.');
  var objectPath=folder==='projects'
   ? 'projects/'+projectId+'/'+currentUser.id+'/'+uid+'-'+safe
