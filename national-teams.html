@@ -334,9 +334,13 @@ async function renderModule(key){
    if(key==='players'&&recordId)data.updated_by=currentUser.id;
    if(key==='medical'){data.reviewed_by=currentUser.id;data.reviewed_at=new Date().toISOString();}
    if(key==='travel'&&Boolean(data.player_id)===Boolean(data.staff_id)){msg('formStatus','Select exactly one traveller: a player OR a staff member.','error');return;}
-   var save=recordId?await db.from(p.table).update(data).eq('id',recordId):await db.from(p.table).insert(data);
-   msg('formStatus',save.error?save.error.message:(recordId?'Record updated successfully.':'Record saved successfully.'),save.error?'error':'good');
-   if(!save.error){$('recordForm').reset();$('recordId').value='';$('recordFormTitle').textContent='New record';await loadRows(p);}
+   var save=recordId
+    ?await db.from(p.table).update(data).eq('id',recordId).select('id').maybeSingle()
+    :await db.from(p.table).insert(data).select('id').maybeSingle();
+   if(save.error){msg('formStatus',save.error.message,'error');return;}
+   if(recordId&&!save.data){msg('formStatus','No record was changed. Check that the record still exists and your assigned role permits this update.','error');return;}
+   msg('formStatus',recordId?'Record updated successfully.':'Record saved successfully.','good');
+   $('recordForm').reset();$('recordId').value='';$('recordFormTitle').textContent='New record';await loadRows(p);
   };
  }
  $('refreshRows').onclick=function(){loadRows(p);};
