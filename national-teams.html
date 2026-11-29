@@ -138,7 +138,12 @@ async function uploadPrivateFiles(data,key,fields){
   var f=pending[i],file=$('f_'+f[0]).files[0];
   if(file.size>10*1024*1024)throw new Error('Private documents must be 10 MB or smaller.');
   var safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-  var uid=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2);
+  var uid;
+  if(window.crypto&&typeof window.crypto.randomUUID==='function')uid=window.crypto.randomUUID();
+  else if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
+   var randomBytes=new Uint8Array(16);window.crypto.getRandomValues(randomBytes);
+   uid=Array.from(randomBytes).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
+  }else throw new Error('Secure random file naming is unavailable. Document upload has been stopped.');
   var objectPath=folder+'/'+currentUser.id+'/'+uid+'-'+safe;
   var upload=await db.storage.from('nt-confidential-documents').upload(objectPath,file,{cacheControl:'3600',upsert:false,contentType:file.type||'application/octet-stream'});
   if(upload.error)throw new Error('Document upload failed: '+upload.error.message);
