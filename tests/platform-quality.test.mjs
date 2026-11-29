@@ -127,9 +127,14 @@ test('public shell installation does not block on staff-only modules', () => {
   const shell = sw.match(/const\s+SHELL\s*=\s*\[([\s\S]*?)\];/);
   assert.ok(shell, 'Could not locate the service-worker SHELL asset list');
   const cached = new Set([...shell[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1].split(/[?#]/, 1)[0].replace(/^\.\//, '')));
-  for (const file of ['index.html', 'public.js', 'match-centre.js', 'home-dashboard.js', 'i18n.js']) {
+  for (const file of ['index.html', 'public.js', 'match-centre.js', 'i18n.js']) {
     assert.ok(cached.has(file), `Public app shell must precache ${file}`);
   }
+  assert.ok(!cached.has('home-dashboard.js'),
+    'The supporter dashboard is intentionally deferred so it does not delay initial service-worker installation.');
+  const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(home, /idle\(function \(\) \{ loadScript\('home-dashboard\.js\?v=\d+'\)/,
+    'The deferred supporter dashboard must still be scheduled after initial render.');
   for (const file of ['admin.js', 'competition-operations.js', 'match-ops-notifications.js', 'super-admin-referee-match-records.js', 'super-admin-team-sheets.js', 'national-integrity.js', 'division-management.js', 'official-accreditation.js']) {
     assert.ok(!cached.has(file), `Staff-only module ${file} must not delay public shell installation`);
   }
@@ -173,8 +178,16 @@ test('fan-data access uses a cryptographically random versioned browser token', 
   }
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('voter-key.js?v=1'), 'Service worker must precache the token helper');
-  assert.ok(sw.includes('slfa-app-v322'), 'Service worker cache version must be advanced');
+  const shell = sw.match(/const\s+SHELL\s*=\s*\[([\s\S]*?)\];/);
+  assert.ok(shell, 'The public cache shell must be defined');
+  assert.doesNotMatch(shell[1], /voter-key\.js/,
+    'The fan-data helper is loaded on its two relevant pages and cached on first request, not forced into every installation.');
+  const assetStart = sw.indexOf('// Public app assets are installed into the versioned shell cache.');
+  const pushStart = sw.indexOf("self.addEventListener('push'");
+  assert.ok(assetStart >= 0 && pushStart > assetStart);
+  assert.match(sw.slice(assetStart, pushStart), /cache\.put\(req, copy\)/,
+    'The helper is cached when requested as a same-origin GET asset.');
+  assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
 });
 
 test('public past-season statistics are limited to published events', () => {
@@ -186,9 +199,10 @@ test('public past-season statistics are limited to published events', () => {
   assert.equal(filters.length, 2, 'Both goal and assist aggregations must filter unpublished events');
 });
 
-test('structured navigation assets load across every staff workspace', () => {
+test('versioned shared navigation assets load across every staff workspace', () => {
   const publicPage = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(publicPage.includes('workspace-shell.css?v=2'), 'Public League Centre must load the structured layout stylesheet');
+  const publicCss = publicPage.match(/workspace-shell\.css\?v=\d+/);
+  assert.ok(publicCss, 'Public League Centre must load a versioned structured layout stylesheet');
 
   const staffPages = [
     'developer.html',
@@ -202,14 +216,18 @@ test('structured navigation assets load across every staff workspace', () => {
   ];
   for (const pageName of staffPages) {
     const page = fs.readFileSync(path.join(ROOT, pageName), 'utf8');
-    assert.ok(page.includes('workspace-shell.css?v=2'), pageName + ' must load the shared workspace stylesheet');
-    assert.ok(page.includes('workspace-shell.js?v=2'), pageName + ' must load role-aware section navigation');
+    const cssRef = page.match(/workspace-shell\.css\?v=\d+/);
+    const jsRef = page.match(/workspace-shell\.js\?v=\d+/);
+    assert.ok(cssRef, pageName + ' must load a versioned shared workspace stylesheet');
+    assert.ok(jsRef, pageName + ' must load versioned role-aware section navigation');
+    assert.equal(cssRef[0], publicCss[0], pageName + ' must use the same workspace stylesheet version as the public shell');
+    assert.equal(jsRef[0], 'workspace-shell.js?v=3', pageName + ' must use the current navigation script');
   }
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('workspace-shell.css?v=2'), 'Service worker must cache the workspace stylesheet');
-  assert.ok(sw.includes('workspace-shell.js?v=2'), 'Service worker must cache the workspace navigation script');
-  assert.ok(sw.includes('slfa-app-v322'), 'Service worker cache must be advanced for the interface refresh');
+  assert.ok(sw.includes(publicCss[0]), 'Service worker must cache the current workspace stylesheet version');
+  assert.ok(sw.includes('workspace-shell.js?v=3'), 'Service worker must cache the current navigation script version');
+  assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
 });
 
 
@@ -276,7 +294,7 @@ test('Krio translations load across public and all staff portals', () => {
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('i18n.js?v=33'), 'Service worker must precache the expanded language dictionary');
-  assert.ok(sw.includes('slfa-app-v338'), 'Service worker cache must be advanced for the Krio update');
+  assert.match(sw, /const CACHE = 'slfa-app-v\\d+'/, 'The shell cache key must be versioned.');
 });
 
 
@@ -367,7 +385,7 @@ test('player directory defers squad queries until the Players tab is opened', ()
   assert.doesNotMatch(directory, /try \{ currentLeague = localStorage\.getItem\('slfa_league'\)[\s\S]*?\n\s*load\(\);/);
 });
 
-test('service worker serves versioned app assets cache first while keeping public data network first', () => {
+test('service worker caches app assets cache-first and refreshes anonymous public data stale-while-revalidate', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const dataStart = sw.indexOf('if (isPublicDataRequest(req))');
   const assetStart = sw.indexOf('// Public app assets are installed into the versioned shell cache.');
@@ -375,10 +393,18 @@ test('service worker serves versioned app assets cache first while keeping publi
   assert.ok(dataStart >= 0 && assetStart > dataStart && pushStart > assetStart);
   const dataHandler = sw.slice(dataStart, assetStart);
   const assetHandler = sw.slice(assetStart, pushStart);
-  assert.match(dataHandler, /e\.respondWith\(fetch\(req\)/);
+  assert.match(dataHandler, /caches\.open\(DATA_CACHE\)/);
+  assert.match(dataHandler, /cache\.match\(req\)[\s\S]*?if \(hit\) return hit/);
+  assert.match(dataHandler, /networkPromise = fetch\(req\)/,
+    'Anonymous public data must refresh from the network in the background.');
+  assert.match(dataHandler, /e\.waitUntil\(networkPromise/);
+  assert.match(dataHandler, /return networkPromise\.catch/,
+    'A cache miss must still fall back to the network response.');
+  assert.match(sw, /jwtRole\(auth\.replace[\s\S]*?!== 'anon'/,
+    'Authenticated user data must not qualify for the public-data cache.');
   assert.match(assetHandler, /cache\.match\(req\)[\s\S]*?if \(hit\) return hit[\s\S]*?return fetch\(req\)/);
   assert.match(assetHandler, /pathname\.endsWith\('\/sw\.js'\)/);
-  assert.match(sw, /const CACHE = 'slfa-app-v322'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
 });
 
 
@@ -423,9 +449,13 @@ test('public data changes refresh only the affected panel', () => {
 test('Leagues panel reuses shared league, club and season data', () => {
   const pages = fs.readFileSync(path.join(ROOT, 'league-pages.js'), 'utf8');
   const matchCentre = fs.readFileSync(path.join(ROOT, 'match-centre.js'), 'utf8');
-  assert.match(pages, /var hasSharedCore = shared[\s\S]*?shared\.leagues[\s\S]*?shared\.clubs[\s\S]*?shared\.seasons/);
-  assert.match(pages, /Promise\.resolve\(\{ data: shared\.leagues, error: null \}\)/);
-  assert.match(pages, /Promise\.resolve\(\{ data: shared\.seasons, error: null \}\)/);
+  assert.match(pages, /var shared = window\.slfaPublicData/);
+  assert.match(pages, /var sharedLeagues = shared && Array\.isArray\(shared\.leagues\)/);
+  assert.match(pages, /var sharedClubs = shared && Array\.isArray\(shared\.clubs\)/);
+  assert.match(pages, /var sharedSeasons = shared && Array\.isArray\(shared\.seasons\)/);
+  assert.match(pages, /sharedLeagues \? sharedResult\(sharedLeagues\) :/);
+  assert.match(pages, /sharedClubs \? sharedResult\(sharedClubs\) :/);
+  assert.match(pages, /sharedSeasons \? sharedResult\(sharedSeasons\) :/);
   assert.match(matchCentre, /description,sort_order,season_id,start_date,end_date,venue,format_details/);
   assert.match(matchCentre, /stadium,city,founded_year,about/);
 });
@@ -510,7 +540,7 @@ test('Help, feedback, privacy and terms are fully covered by Krio translations',
   assert.ok(help.includes('i18n.js?v=33'));
   assert.ok(privacy.includes('i18n.js?v=33'));
   assert.ok(sw.includes('i18n.js?v=33'));
-  assert.match(sw, /slfa-app-v338/);
+  assert.match(sw, /const CACHE = 'slfa-app-v\\d+'/);
 });
 
 
@@ -593,7 +623,7 @@ test('Arabic translation covers privacy, public help, account data and staff ope
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('i18n.js?v=33'));
-  assert.match(sw, /slfa-app-v338/);
+  assert.match(sw, /const CACHE = 'slfa-app-v\\d+'/);
 });
 
 test('Arabic public match centre and dynamic operations wording is available in the shared dictionary', () => {
@@ -675,5 +705,5 @@ test('French translation covers privacy, help, account data and all staff operat
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('i18n.js?v=33'));
-  assert.match(sw, /slfa-app-v338/);
+  assert.match(sw, /const CACHE = 'slfa-app-v\\d+'/);
 });
