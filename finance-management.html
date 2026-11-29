@@ -115,9 +115,19 @@ function fieldHtml(f){
  var n=f[0],label=f[1],type=f[2],arg=f[3],required=(typeof f[4]==='boolean'?f[4]:(type==='select'||!!arg)),id='f_'+n;
  if(type==='select')return '<div class="field"><label for="'+id+'">'+esc(label)+'</label><select id="'+id+'" '+(required?'required':'')+'>'+String(arg).split('|').map(function(v){return '<option value="'+esc(v)+'">'+esc(v.replace(/_/g,' '))+'</option>';}).join('')+'</select></div>';
  if(type==='textarea')return '<div class="field full"><label for="'+id+'">'+esc(label)+'</label><textarea id="'+id+'" '+(required?'required':'')+'></textarea></div>';
+ if(type==='lookup')return '<div class="field"><label for="'+id+'">'+esc(label)+'</label><select id="'+id+'" data-finance-lookup="'+esc(arg)+'" '+(required?'required':'')+'><option value="">Loading options…</option></select></div>';
  if(type==='file')return '<div class="field full"><label for="'+id+'">'+esc(label)+'</label><input id="'+id+'" type="file" accept="application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document" /></div>';
  if(type==='checkbox')return '<div class="field"><label><input id="'+id+'" type="checkbox"> '+esc(label)+'</label></div>';
  return '<div class="field"><label for="'+id+'">'+esc(label)+'</label><input id="'+id+'" type="'+esc(type)+'" '+(required?'required':'')+'></div>';
+}
+async function fillFinanceLookups(){
+ var selects=document.querySelectorAll('[data-finance-lookup]');
+ for(var i=0;i<selects.length;i++){
+  var el=selects[i],bits=el.dataset.financeLookup.split('|');
+  var r=await db.from(bits[0]).select('id,'+bits[1]).order(bits[1]).limit(300);
+  if(r.error){el.innerHTML='<option value="">Options unavailable</option>';continue;}
+  el.innerHTML='<option value="">Select…</option>'+(r.data||[]).map(function(row){return '<option value="'+esc(row.id)+'">'+esc(row[bits[1]])+'</option>';}).join('');
+ }
 }
 async function uploadFinanceFile(file,folder){
  if(file.size>15*1024*1024)throw new Error('Finance documents must be 15 MB or smaller.');
@@ -166,6 +176,7 @@ async function renderModule(key){
  }
  if(canWrite){
    $('pageContent').insertAdjacentHTML('afterbegin',genericForm(p,key));
+   await fillFinanceLookups();
    $('clearRecord').onclick=function(){$('recordForm').reset();$('recordId').value='';$('recordFormTitle').textContent='New record';};
    $('recordForm').onsubmit=async function(ev){
      ev.preventDefault();var data={},recordId=$('recordId').value;
