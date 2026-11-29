@@ -107,3 +107,19 @@ The following tests are still outstanding because the current project has no iso
 Prepared by **Koroma Leone Tech**.
 
 **Scope caveat:** The current `NT_MEDICAL_OFFICER` role is application-wide. Every active account with that role can access the clinical notes for all national-team events. If the SLFA requires a medical officer to be limited to particular squads or events, team/event-scoped assignments and corresponding RLS/Storage checks must be added before production deployment.
+
+## Transaction-based validation addendum — 29 November 2026
+
+The proposed institutional migration was executed inside an explicit transaction against the live project and rolled back. During that dry run, PostgreSQL created the expected 9 National Teams tables, 11 Finance tables and 2 shared module/audit tables, all with RLS enabled, plus both private Storage buckets. Post-rollback checks confirmed that the new tables and buckets were absent. This validates SQL execution and dependency compatibility; it does not apply the migration to production.
+
+Synthetic authenticated roles were provisioned only inside a second rolled-back transaction. With role claims set per test session, the checks confirmed: Developer has no new-module access; National Teams Team Manager cannot read clearance/clinical information; Medical Officer can access restricted clinical notes and medical files; National Teams System Admin sees clearance status but not clinical notes or medical files; and a Finance Project Manager sees only their assigned project, milestones and evidence, not budgets or budget lines. Finance Admin and Accountant can read the budget-line records when such records exist.
+
+Approval tests confirmed that a different authorised Finance Admin can approve a submitted budget and post a balanced journal, a submitted budget's values cannot be altered during approval, and an unbalanced journal is rejected and remains unposted. Self-approval/self-posting attempts were denied by RLS and the posting function. The portal feedback was also updated to treat a zero-row RLS update as a denied change rather than a success.
+
+### Additional production defect found
+
+The existing auth-user creation trigger creates a Pending profile, but the live user_profiles_status_check constraint permitted only Active and Suspended. This prevented ordinary new staff account provisioning. An additive migration, supabase/migrations/20261129020000_allow_pending_user_profiles.sql, now allows the intended transitional Pending state. It was tested in the same rollback-only account-provisioning simulation. It has **not yet been applied** to the production database.
+
+### Evidence boundary
+
+All synthetic users, assignments, sample records and Storage objects used above were inserted inside transactions and rolled back. The live project still has its existing single Developer account; no SLFA operational accounts were created. These database-level role simulations do not replace real Supabase Auth sign-in, browser workflow, actual private-file download, backup/restore or SLFA acceptance tests. The migration remains unapplied until those release controls are arranged.
