@@ -761,7 +761,7 @@ test('Finance Project Managers are scoped to assigned project work and private p
   assert.match(finance, /roles:\['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'\],writeRoles:\['FINANCE_ADMIN','ACCOUNTANT'\],columns:\['fiscal_year'/);
   assert.match(finance, /roles:\['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'\],writeRoles:\['FINANCE_ADMIN','ACCOUNTANT'\],columns:\['budget_id'/);
   assert.match(finance, /writeRoles:\['FINANCE_ADMIN'\],columns:\['project_code'/);
-  assert.match(finance, /'projects\/\+projectId\+\/'/);
+  assert.ok(finance.includes("'projects/'+projectId+'/'+currentUser.id+'/"), 'Project evidence path must contain project and uploader identifiers.');
 });
 
 test('Finance approval and posting triggers preserve submitted values and enforce journal balance', () => {
