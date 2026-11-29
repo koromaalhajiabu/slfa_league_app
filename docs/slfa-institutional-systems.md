@@ -47,9 +47,11 @@ Application roles:
 - \`NT_LOGISTICS_OFFICER\`
 - \`NT_EQUIPMENT_OFFICER\`
 
-Medical clearance data is limited to the National Teams Administrator and Medical Officer. Travel details and private travel documents are limited to the National Teams Administrator and Logistics Officer. Existing domestic player identifiers are not copied into public-facing views by this application.
+Operational medical-clearance outcomes are visible to the National Teams Administrator and the Medical Officer. Clinical notes, restrictions and medical documents are held in a separate `nt_medical_clinical_notes` table and the `medical` folder of private Storage. Access to those clinical records and documents requires an explicit, active `NT_MEDICAL_OFFICER` assignment on a non-Developer, non-Super-Admin staff account. A Super Admin can oversee operational clearance status but does not automatically receive clinical-note access. Clearance records cannot be hard-deleted through the application API. Medical-note changes are audited.
 
-This is an operations and clearance register, not a clinical electronic medical record or a substitute for a licensed medical-record system.
+Travel details and private travel documents are limited to the National Teams Administrator and Logistics Officer. The Logistics Officer receives only the travel-related access granted by the current National Teams policies; a future least-privilege review should further evaluate whether any player-directory fields beyond the minimum travel identity are needed. Existing domestic player identifiers are not copied into public-facing views by this application.
+
+This is an operations and clearance register, not a clinical electronic medical record or a substitute for a licensed medical-record system. Do not enter detailed clinical histories beyond the minimum operational notes authorised by SLFA medical policy.
 
 ## Finance & Project Management
 
@@ -73,7 +75,9 @@ Application roles:
 - \`INTERNAL_AUDITOR\`
 - \`EXECUTIVE_APPROVER\`
 
-The database design separates preparer and approver permissions for submitted budgets, procurement requests and accounting journals. A journal must contain at least two lines, have non-zero and equal debit and credit totals, and be posted by an authorised user other than its preparer.
+The database design separates preparer and approver permissions for submitted budgets, procurement requests and accounting journals. Approvers cannot change the business values or supporting-document references as part of an approval decision. A journal must contain at least two lines, have non-zero and equal debit and credit totals, and be posted by an authorised user other than its preparer. Direct journal-post updates are protected by a database trigger that repeats the balance and separation-of-duties checks.
+
+Finance Project Managers can read only projects assigned to their own account and their associated milestone records. They cannot read organisation-wide budgets or budget lines, create or modify the project register, or access general finance/procurement documents. Project evidence uses project-specific storage paths and Storage policies verify the project assignment.
 
 This first implementation is a finance and project-control foundation. It is not yet a complete statutory accounting package: bank reconciliation, tax/VAT reporting, payroll, fixed-asset depreciation, multi-currency revaluation, chart-of-account approval rules, payment gateway/bank integrations, and formal audit export requirements need SLFA finance review before being represented as supported capabilities.
 
@@ -86,8 +90,9 @@ This first implementation is a finance and project-control foundation. It is not
 - The Developer frontend mode displays only labelled fictional preview rows. It must not read or write operational, medical or financial application records.
 - All new application tables use RLS.
 - Application audit events are written to \`slfa_module_audit_log\`; trigger functions are placed in the existing private schema and are not callable as public client RPCs.
-- The two new Storage buckets are private and use folder-based role policies.
-- The finance journal posting function uses invoker rights and relies on table RLS for the separate-approver boundary.
+- The two new Storage buckets are private and use folder-based role policies; project evidence paths include a project UUID and are checked against the assigned Project Manager.
+- The finance journal posting function uses invoker rights and relies on table RLS plus a record-integrity trigger for the separate-approver and balanced-journal boundary.
+- Clinical note storage is separated from operational clearance status and restricted to a dedicated Medical Officer role; application administrators do not receive clinical-note access by default.
 
 RLS and Storage policies are defence in depth. They still require role-by-role tests using separate authenticated test accounts before production use.
 
@@ -105,17 +110,27 @@ The initial read-only database inspection found:
 - The only registered profile at that point was a Developer account. There were no active SLFA Super Admin, finance, or national-team users available for end-to-end role testing.
 - Existing competition tables already cover electronic team sheets, referee submissions, Match Commissioner reports, officials, clubs and domestic players. These systems are not duplicated by the two new applications.
 
+## Security review — 29 November 2026
+
+A read-only review of the live Supabase project confirmed that the National Teams / Finance migration has not been applied: the new application tables, policies and private buckets were absent from the live database when inspected. The changes described here are migration-source controls only and have not been proven by database execution or authenticated role tests.
+
+The live project's current Security Advisor reported 11 anonymous-executable and 66 authenticated-executable `SECURITY DEFINER` function warnings across the existing project. The current database contained 165 `SECURITY DEFINER` functions in the public schema at the time of inspection. These are project-wide legacy findings; they have not been attributed to the new apps and were not bulk-modified because the existing League App depends on many public RPCs. Each function requires its own caller, purpose and authorization review. The Performance Advisor also reported 88 unindexed foreign-key findings, and the Health Advisor returned no findings in that review.
+
+The migration-source hardening adds explicit non-public execution boundaries and pinned empty search paths for its privileged trigger functions. The new clinical-notes design restricts clinical access to an explicitly assigned Medical Officer, including Storage access. Finance approval triggers protect immutable business fields and journal balance checks. These are static code-review findings, not proof of live security.
+
 Before production deployment:
 
 1. Validate the complete migration against an isolated development database. Do not use production as the first migration test.
 2. Run Supabase Security and Performance Advisors after migration and inspect each new policy, trigger and function.
-3. Add separate test users for Super Admin, every National Teams role and every Finance role. Verify allowed and denied reads, inserts, updates, deletes and Storage downloads.
-4. Test that the Developer account sees fictional preview data only and cannot obtain a module role or read real records.
-5. Configure the required backup plan, separately back up Storage objects, and complete a documented isolated restore drill.
-6. Confirm Data API schema exposure and explicit grants for the new tables.
-7. Confirm SLFA approval workflows, financial approval thresholds, currency rules, document retention, privacy notices, medical-data handling, and records ownership.
-8. Obtain SLFA acceptance of the user manuals, training, support and incident-response arrangements.
-9. Merge the reviewed branch to \`main\` and verify GitHub Pages publication only after the database migration and production checks are complete.
+3. Add separate test users for Super Admin, every National Teams role and every Finance role. Verify allowed and denied reads, inserts, updates, deletes and Storage downloads. Confirm a Super Admin and National Teams Administrator can read clearance status but cannot read clinical notes or access medical documents; only a dedicated Medical Officer account can access clinical notes and medical Storage.
+4. Verify that a Finance Project Manager can read only assigned projects/milestones, cannot read budgets or budget lines, cannot change project headers, and cannot open documents for another project.
+5. Test each budget, procurement and journal workflow with a preparer and a different approver. Attempt to alter amounts, references, attachments and journal lines during approval/posting and confirm the database rejects those attempts.
+6. Test that the Developer account sees fictional preview data only and cannot obtain a module role or read real records.
+7. Configure the required backup plan, separately back up Storage objects, and complete a documented isolated restore drill.
+8. Confirm Data API schema exposure and explicit grants for the new tables.
+9. Confirm SLFA approval workflows, financial approval thresholds, currency rules, document retention, privacy notices, medical-data handling, and records ownership.
+10. Obtain SLFA acceptance of the user manuals, training, support and incident-response arrangements.
+11. Merge the reviewed branch to `main` and verify GitHub Pages publication only after the database migration and production checks are complete.
 
 The Supabase organisation was on the Free plan at the time of the audit. Automatic daily database backups are not provided on that plan, and database backups do not include Storage objects. An isolated restore drill had not been documented. Therefore, real confidential financial, travel or medical records should not be entered into production until backup and recovery controls are established.
 
