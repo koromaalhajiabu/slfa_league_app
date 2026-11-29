@@ -161,7 +161,7 @@ async function loadAccessList(){
  var us=await db.from('user_profiles').select('id,full_name,email').in('id',ids);
  if(us.error){$('accessList').textContent=us.error.message;return;}
  var map={};(us.data||[]).forEach(function(u){map[u.id]=u;});
- $('accessList').innerHTML='<div class="tablewrap"><table><thead><tr><th>User</th><th>Role</th><th>Status</th></tr></thead><tbody>'+(r.data||[]).map(function(x){var u=map[x.user_id]||{};return '<tr><td>'+esc(u.full_name||u.email||x.user_id)+'</td><td>'+esc(x.role_key)+'</td><td>'+esc(x.access_status)+'</td></tr>';}).join('')+'</tbody></table></div>';
+ $('accessList').innerHTML='<div class="tablewrap"><table><thead><tr><th>User</th><th>Account UUID</th><th>Role</th><th>Status</th></tr></thead><tbody>'+(r.data||[]).map(function(x){var u=map[x.user_id]||{};return '<tr><td>'+esc(u.full_name||u.email||x.user_id)+'</td><td><code>'+esc(x.user_id)+'</code></td><td>'+esc(x.role_key)+'</td><td>'+esc(x.access_status)+'</td></tr>';}).join('')+'</tbody></table></div><p class="hint">The Finance Admin uses the Account UUID to assign a project manager to a project. Only active accounts with the Finance Project Manager role are accepted by the database.</p>';
 }
 async function loadRows(p){
  var canWrite=allow(p.writeRoles),canApprove=allow(['FINANCE_ADMIN','EXECUTIVE_APPROVER']);
