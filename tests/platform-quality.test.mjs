@@ -821,3 +821,14 @@ test('Pending invited staff profiles are permitted by the live profile status co
   assert.match(migration, /drop constraint if exists user_profiles_status_check/i);
   assert.match(migration, /check \(status in \('Pending','Active','Suspended'\)\)/i);
 });
+
+
+test('Institutional portals report RLS-denied record updates instead of false success', () => {
+  const national = fs.readFileSync(path.join(ROOT, 'national-teams.html'), 'utf8');
+  const finance = fs.readFileSync(path.join(ROOT, 'finance-management.html'), 'utf8');
+  assert.match(national, /update\(data\)\.eq\('id',recordId\)\.select\('id'\)\.maybeSingle\(\)/);
+  assert.match(national, /No record was changed\. Check that the record still exists/);
+  assert.match(finance, /update\(data\)\.eq\('id',recordId\)\.select\('id'\)\.maybeSingle\(\)/);
+  assert.match(finance, /Approval was not applied\. Only a different authorised approver/);
+  assert.match(finance, /The record was not submitted\./);
+});
