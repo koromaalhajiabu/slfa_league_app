@@ -1238,3 +1238,34 @@ using (
     )
   )
 );
+
+
+-- Validate project manager assignments against the active Finance role directory.
+create or replace function private.validate_finance_project_manager()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.project_manager is not null and not exists (
+    select 1
+    from public.user_profiles p
+    join public.slfa_module_access a on a.user_id=p.id
+    where p.id=new.project_manager
+      and p.status='Active'
+      and a.application_key='FINANCE'
+      and a.role_key='PROJECT_MANAGER'
+      and a.access_status='ACTIVE'
+  ) then
+    raise exception 'The assigned project manager must have an active SLFA account and active Finance Project Manager access.';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.validate_finance_project_manager() from public, anon, authenticated;
+drop trigger if exists validate_finance_project_manager on public.finance_projects;
+create trigger validate_finance_project_manager
+before insert or update of project_manager on public.finance_projects
+for each row execute function private.validate_finance_project_manager();
