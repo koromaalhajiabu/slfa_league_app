@@ -10,9 +10,9 @@ The two institutional portals are now merged into `main`, published through GitH
 - Portfolio: [view the three independent products](https://koromaalhajiabu.github.io/slfa_league_app/sales/)
 - Source branch: `main`; production merge commit: `4351a5c0a62f42abcf841bba420de1753ca724a9`
 - GitHub Pages deployment: successful, run `46230809917`.
-- Applied Supabase migration versions: `20261129054953` (Pending profile repair) and `20261129054959` (National Teams / Finance schema).
+- Applied Supabase migration versions: `20261129054953` (Pending profile repair), `20261129054959` (National Teams / Finance schema), and `20261129060102` (module-only staff invitations).
 
-Post-deployment inspection confirms 9 National Teams tables, 11 Finance tables and 2 shared module/audit tables. RLS is enabled on all 22 tables. Both new Storage buckets are private. Database role simulations and financial approval checks passed inside transactions that were rolled back.
+Post-deployment inspection confirms 9 National Teams tables, 11 Finance tables and 2 shared module/audit tables. RLS is enabled on all 22 tables. Both new Storage buckets are private. Database role simulations and financial approval checks passed inside transactions that were rolled back. Super Admin-only module invitations are now supported by a separate Auth Edge Function with JWT verification; the invited profile remains Pending and has `system_role = NONE` until email confirmation.
 
 **Deployment is complete; operational production sign-off is not.** The project has one active Developer account and no appointed SLFA Super Admin or departmental users yet. Actual staff sign-in/browser testing, Storage API file transfers, off-site backup and restore testing, password-security plan requirements and SLFA acceptance remain outstanding. Do not enter real clinical or financial records until these controls are completed.
 ## Architecture
@@ -148,8 +148,10 @@ The Supabase organisation was on the Free plan at the time of the audit. Automat
 - [Finance source on main](https://github.com/koromaalhajiabu/slfa_league_app/blob/main/finance-management.html)
 - [Applied module migration source](https://github.com/koromaalhajiabu/slfa_league_app/blob/main/supabase/migrations/20261129010500_slfa_national_teams_finance_platforms.sql)
 - [Pending-profile repair source](https://github.com/koromaalhajiabu/slfa_league_app/blob/main/supabase/migrations/20261129020000_allow_pending_user_profiles.sql)
+- [Module-only invitation Edge Function source](https://github.com/koromaalhajiabu/slfa_league_app/blob/main/supabase/functions/send-module-staff-invitation/index.ts)
+- [Module-only invitation migration source](https://github.com/koromaalhajiabu/slfa_league_app/blob/main/supabase/migrations/20261129060000_slfa_module_staff_invitations.sql)
 
-The two login portals are online, but are awaiting the first SLFA Super Admin invitation and the operational acceptance gates above. They are not approved for real confidential records yet.
+The two login portals are online. The Developer must first appoint the SLFA Super Admin; that Super Admin can then invite National Teams and Finance staff directly into module-only roles without granting an unrelated League role. Real browser login, file transfer, backup/restore and SLFA acceptance gates remain. Do not enter real confidential records until they pass.
 ## Additional validation completed — 29 November 2026
 
 - The complete National Teams / Finance SQL migration completed inside a transaction on the live Supabase project and was rolled back. The test observed all expected RLS-protected tables and private Storage buckets during the transaction and confirmed they were absent after rollback.
@@ -158,4 +160,4 @@ The two login portals are online, but are awaiting the first SLFA Super Admin in
 - Approval checks confirmed separate-preparer approval, blocked changes to submitted budget values, valid balanced-journal posting and rejection of an unbalanced journal.
 - A separate additive migration fixes a live auth onboarding inconsistency: the signup trigger creates Pending profiles while the existing status constraint rejected Pending. The profile constraint fix was tested in rollback-only account-provisioning simulation.
 
-The database migration and profile-status repair are still **not applied** to the production project at this stage. These checks were run with synthetic user identities and SET LOCAL ROLE/JWT claim simulation; they are not real browser sign-in tests. Actual SLFA Super Admin and departmental accounts, authenticated browser workflows, private Storage downloads, an off-site backup and restore drill, and the required password-security setting remain release gates.
+These earlier SQL checks used synthetic user identities and SET LOCAL ROLE/JWT claim simulation; they are not real browser sign-in tests. Both the institutional schema and the module-only invitation migration have since been applied to production. The post-install role and file-folder checks also passed in rollback-only transactions. Actual SLFA Super Admin and departmental accounts, authenticated browser workflows, private Storage uploads/downloads, an off-site backup and restore drill, and the required password-security setting remain release gates.
