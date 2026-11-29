@@ -103,3 +103,32 @@ A 30–60 day supervised pilot is a reasonable proposed starting period. The SLF
 The repository includes a Node.js built-in test suite and GitHub Actions workflow. It checks required portal files, critical governance modules, local HTML dependencies, service-worker precache coverage and JavaScript syntax. These are static repository checks; they do not replace browser-based role tests, penetration testing, database permission tests or SLFA acceptance.
 
 The read-only SQL review at `supabase/audits/read-only-security-audit.sql` provides repeatable visibility into RLS, direct grants, privileged functions, views, storage bucket visibility and current match-operation record counts.
+
+## Release status update — 29 November 2026
+
+This section supersedes earlier statements in this document about the National Teams and Finance schema not yet being installed.
+
+### Verified deployment and database state
+
+- National Teams and Finance portal front ends are included in the GitHub Pages build from main commit `4351a5c0a62f42abcf841bba420de1753ca724a9`. The latest Pages build/deployment after the encrypted-backup workflow merge completed successfully for main commit `ece67a7eb6b565180e2f6ebddcee271c16695e1a`.
+- The repository Platform Quality Gate passed for both commits. These automated checks parse JavaScript and check required files/assets/cache declarations; they are not a substitute for signed-in browser acceptance tests.
+- Supabase migration history now records the Pending-profile repair and the National Teams/Finance platform migration as applied.
+- Read-only live inspection found 22 institutional tables including `slfa_module_access`; RLS is enabled on all 22. No `anon` table privileges were present on these institutional tables. Authenticated actions are subject to their role/ownership policies.
+- Both document buckets are private: `nt-confidential-documents` and `finance-private-documents`. Storage object policies exist for read, insert, update and delete in each bucket.
+- The live project currently contains one Auth user and one profile: the Developer account. No operational SLFA Super Admin, National Teams or Finance accounts have been provisioned. Actual role-based sign-in, cross-role browser tests and private-file download tests remain outstanding.
+- Supabase Health Advisor returned no findings in the latest review.
+
+### Security and operating limitations
+
+- The latest Security Advisor still reports 11 anonymous-executable and 66 authenticated-executable `SECURITY DEFINER` function warnings in the project. These include legacy League App RPCs and must be reviewed function by function; blanket revocation could break legitimate match, invitation, public-data and administration workflows.
+- Leaked-password protection is disabled. Supabase documents that this control is available on Pro and above, so it cannot be enabled on the current Free plan. Configure the strongest password length/complexity available on the current plan, use confirmed email invitations and keep staff account provisioning restricted; reassess this control if the hosting plan changes.
+- The current Free plan does not provide automatic daily database backups. An encrypted scheduled database-export workflow is now merged at `.github/workflows/supabase-encrypted-backup.yml`. It does not perform a backup until the repository Actions secrets `SUPABASE_DB_URL` (Session Pooler connection string) and `BACKUP_ENCRYPTION_PASSPHRASE` (unique high-entropy 32+ character passphrase) have been set. It uploads only a GPG AES-256 encrypted artifact; the passphrase must be held separately. Artifacts expire after 14 days and must be downloaded to secure off-site storage under an approved retention policy.
+- The database export does not back up Storage API file objects. A separate private object backup, a restore drill into an isolated database, and verification of documents after restoration remain mandatory.
+- The three products currently share the same Supabase project/database. Separate Supabase projects, Storage configuration and deployment ownership are still required when each product is independently procured and funded.
+- Medical clearance and clinical-note scope, team/event boundaries, financial policies, approval limits, records retention, incident response and data ownership require written SLFA approval.
+
+### Release decision
+
+**Status: deployed development applications — not yet approved for live institutional operations.**
+
+Do not enter real clinical, passport/travel, budget, procurement or accounting information until an authorised SLFA Super Admin and required staff accounts exist, role and private-storage browser acceptance tests pass, Auth controls are reviewed, encrypted database and Storage backups are verified off-site, and a restore drill plus SLFA operational sign-off are complete.
