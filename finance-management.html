@@ -207,7 +207,7 @@ async function loadRows(p){
  }).join('')+'</tbody></table></div>';
  document.querySelectorAll('[data-edit]').forEach(function(btn){btn.onclick=function(){var row=rows.find(function(x){return String(x.id)===btn.dataset.edit;});if(!row)return;$('recordId').value=row.id;$('recordFormTitle').textContent='Edit record';p.fields.forEach(function(f){var el=$('f_'+f[0]);if(!el)return;if(f[2]==='checkbox')el.checked=!!row[f[0]];else el.value=row[f[0]]==null?'':row[f[0]];});$('recordFormTitle').scrollIntoView({behavior:'smooth',block:'center'});};});
  document.querySelectorAll('[data-submit]').forEach(function(btn){btn.onclick=async function(){var field=p.table==='finance_budgets'?'budget_status':'request_status';var x=await db.from(p.table).update({[field]:'SUBMITTED'}).eq('id',btn.dataset.submit).eq(field,'DRAFT');if(x.error)alert(x.error.message);else loadRows(p);};});
- document.querySelectorAll('[data-approve],[data-reject]').forEach(function(btn){btn.onclick=async function(){var approve=btn.hasAttribute('data-approve'),id=btn.getAttribute('data-approve')||btn.getAttribute('data-reject');if(!confirm((approve?'Approve':'Reject')+' this record?'))return;var field=p.table==='finance_budgets'?'budget_status':'request_status';var payload={};payload[field]=approve?'APPROVED':'REJECTED';payload.approved_by=currentUser.id;payload.approved_at=new Date().toISOString();var x=await db.from(p.table).update(payload).eq('id',id).eq(field,'SUBMITTED');if(x.error)alert(x.error.message);else loadRows(p);};});
+ document.querySelectorAll('[data-approve],[data-reject]').forEach(function(btn){btn.onclick=async function(){var approve=btn.hasAttribute('data-approve'),id=btn.getAttribute('data-approve')||btn.getAttribute('data-reject');if(!confirm((approve?'Approve':'Reject')+' this record?'))return;var field=p.table==='finance_budgets'?'budget_status':'request_status';var payload={};payload[field]=approve?'APPROVED':'REJECTED';payload.approved_by=currentUser.id;payload.approved_at=new Date().toISOString();var x=await db.from(p.table).update(payload).eq('id',id).eq(field,'SUBMITTED').select('id').maybeSingle();if(x.error)alert(x.error.message);else if(!x.data)alert('Approval was not applied. Only a different authorised approver can decide a submitted record.');else loadRows(p);};});
 }
 async function renderModule(key){
  var p=pages[key];if(!p||(!preview&&!allow(p.roles))){$('pageContent').innerHTML='<div class="lock">Your account is not authorised to access this module.</div>';return;}
@@ -233,9 +233,10 @@ async function renderModule(key){
        if(key==='journals')data.created_by=currentUser.id;
      }
      var save=recordId
-       ? await db.from(p.table).update(data).eq('id',recordId)
+       ? await db.from(p.table).update(data).eq('id',recordId).select('id').maybeSingle()
        : await db.from(p.table).insert(data).select('id').single();
      if(save.error){msg('formStatus',save.error.message,'error');return;}
+     if(recordId&&!save.data){msg('formStatus','No record was changed. Check the record status, project assignment or your assigned finance permissions.','error');return;}
      var savedId=recordId||(save.data&&save.data.id);
      var fileFields=p.fields.filter(function(f){return f[2]==='file'&&$('f_'+f[0])&&$('f_'+f[0]).files&&$('f_'+f[0]).files[0];});
      if(fileFields.length){
@@ -244,11 +245,11 @@ async function renderModule(key){
        catch(uploadError){msg('formStatus','Record saved, but the document could not be uploaded: '+uploadError.message,'error');await loadRows(p);return;}
        if(Object.keys(uploaded).length){
          if(key==='milestones')uploaded.updated_by=currentUser.id;
-         var attach=await db.from(p.table).update(uploaded).eq('id',savedId);
-         if(attach.error){
+         var attach=await db.from(p.table).update(uploaded).eq('id',savedId).select('id').maybeSingle();
+         if(attach.error||!attach.data){
            var objectPaths=Object.keys(uploaded).filter(function(k){return k!=='updated_by';}).map(function(k){return uploaded[k];});
            if(objectPaths.length)await db.storage.from('finance-private-documents').remove(objectPaths);
-           msg('formStatus','Record saved, but its document reference could not be attached: '+attach.error.message,'error');
+           msg('formStatus','Record saved, but its document reference could not be attached: '+(attach.error?attach.error.message:'The record update was blocked by its current role or status.'),'error');
            await loadRows(p);return;
          }
        }
@@ -277,7 +278,7 @@ async function loadRows(p){
    return '<tr>'+p.columns.map(function(col){var v=row[col];if(typeof v==='boolean')v=v?'Yes':'No';if(v&&String(v).length>65)v=String(v).slice(0,62)+'…';return '<td>'+esc(v==null?'—':v)+'</td>';}).join('')+((canWrite||workflow&&canApprove)?'<td>'+action+'</td>':'')+'</tr>';
  }).join('')+'</tbody></table></div>';
  document.querySelectorAll('[data-edit]').forEach(function(btn){btn.onclick=function(){var row=rows.find(function(x){return String(x.id)===btn.dataset.edit;});if(!row)return;$('recordId').value=row.id;$('recordFormTitle').textContent='Edit record';p.fields.forEach(function(f){var el=$('f_'+f[0]);if(!el)return;if(f[2]==='checkbox')el.checked=!!row[f[0]];else el.value=row[f[0]]==null?'':row[f[0]];});$('recordFormTitle').scrollIntoView({behavior:'smooth',block:'center'});};});
- document.querySelectorAll('[data-submit]').forEach(function(btn){btn.onclick=async function(){var field=p.table==='finance_budgets'?'budget_status':'request_status';var x=await db.from(p.table).update({[field]:'SUBMITTED'}).eq('id',btn.dataset.submit);if(x.error)alert(x.error.message);else loadRows(p);};});
+ document.querySelectorAll('[data-submit]').forEach(function(btn){btn.onclick=async function(){var field=p.table==='finance_budgets'?'budget_status':'request_status';var x=await db.from(p.table).update({[field]:'SUBMITTED'}).eq('id',btn.dataset.submit).select('id').maybeSingle();if(x.error)alert(x.error.message);else if(!x.data)alert('The record was not submitted. It may have changed status or your role may not permit submission.');else loadRows(p);};});
  document.querySelectorAll('[data-approve],[data-reject]').forEach(function(btn){btn.onclick=async function(){var approve=btn.hasAttribute('data-approve'),id=btn.getAttribute('data-approve')||btn.getAttribute('data-reject');var field=p.table==='finance_budgets'?'budget_status':'request_status';var payload={};payload[field]=approve?'APPROVED':'REJECTED';payload.approved_by=currentUser.id;payload.approved_at=new Date().toISOString();var x=await db.from(p.table).update(payload).eq('id',id).eq(field,'SUBMITTED');if(x.error)alert(x.error.message);else loadRows(p);};});
 }
 async function journalWorkspace(){
