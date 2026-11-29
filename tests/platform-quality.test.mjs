@@ -795,3 +795,19 @@ test('New institutional SECURITY DEFINER functions pin an empty search path', ()
   assert.match(migration, /revoke all on function public\.finance_post_journal_entry\(uuid\) from public, anon/);
   assert.match(migration, /grant execute on function public\.finance_post_journal_entry\(uuid\) to authenticated/);
 });
+
+
+test('Confidential National Teams and Finance uploads require cryptographically secure file identifiers', () => {
+  const national = fs.readFileSync(path.join(ROOT, 'national-teams.html'), 'utf8');
+  const finance = fs.readFileSync(path.join(ROOT, 'finance-management.html'), 'utf8');
+  const nationalUpload = national.slice(national.indexOf('async function uploadPrivateFiles'), national.indexOf('async function fillLookups'));
+  const financeUpload = finance.slice(finance.indexOf('async function uploadFinanceFile'), finance.indexOf('function genericForm'));
+  assert.match(nationalUpload, /crypto\.randomUUID/);
+  assert.match(nationalUpload, /crypto\.getRandomValues/);
+  assert.doesNotMatch(nationalUpload, /Math\.random/);
+  assert.match(financeUpload, /crypto\.randomUUID/);
+  assert.match(financeUpload, /crypto\.getRandomValues/);
+  assert.doesNotMatch(financeUpload, /Math\.random/);
+  assert.match(nationalUpload, /Secure random file naming is unavailable/);
+  assert.match(financeUpload, /Secure random file naming is unavailable/);
+});
