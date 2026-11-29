@@ -646,3 +646,420 @@ from anon;
 
 -- Keep direct writes to the audit log closed; only its trigger function writes.
 revoke insert,update,delete on public.slfa_module_audit_log from authenticated, anon;
+
+
+-- Hardening pass: private audit triggers, approval separation, and confidential file storage.
+revoke all on function public.has_slfa_module_access(text,text[]) from public, anon;
+
+-- Move privileged audit trigger code out of the exposed public API schema.
+do $drop_audit$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'nt_teams','nt_players','nt_staff','nt_events','nt_callups','nt_travel_records','nt_medical_clearances','nt_equipment_items',
+    'finance_accounts','finance_budgets','finance_budget_lines','finance_suppliers','finance_procurement_requests',
+    'finance_procurement_items','finance_procurement_approvals','finance_projects','finance_project_milestones',
+    'finance_journal_entries','finance_journal_lines','slfa_module_access'
+  ] loop
+    execute format('drop trigger if exists %I on public.%I', 'audit_'||t, t);
+  end loop;
+end;
+$drop_audit$;
+
+drop function if exists public.slfa_module_audit_trigger();
+
+create or replace function private.slfa_module_audit_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_record_id text;
+  v_app text;
+begin
+  if tg_table_name = 'slfa_module_access' then
+    if tg_op='DELETE' then v_app := old.application_key; else v_app := new.application_key; end if;
+  else
+    v_app := tg_argv[0];
+  end if;
+
+  if tg_op = 'DELETE' then
+    v_record_id := old.id::text;
+    insert into public.slfa_module_audit_log(application_key,table_name,record_id,operation,actor_id)
+    values(v_app,tg_table_name,v_record_id,tg_op,auth.uid());
+    return old;
+  else
+    v_record_id := new.id::text;
+    insert into public.slfa_module_audit_log(application_key,table_name,record_id,operation,actor_id)
+    values(v_app,tg_table_name,v_record_id,tg_op,auth.uid());
+    return new;
+  end if;
+end;
+$function$;
+
+revoke all on function private.slfa_module_audit_trigger() from public, anon, authenticated;
+
+do $triggers$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'nt_teams','nt_players','nt_staff','nt_events','nt_callups','nt_travel_records','nt_medical_clearances','nt_equipment_items'
+  ] loop
+    execute format('create trigger %I after insert or update or delete on public.%I for each row execute function private.slfa_module_audit_trigger(%L)', 'audit_'||t, t, 'NATIONAL_TEAMS');
+  end loop;
+  foreach t in array array[
+    'finance_accounts','finance_budgets','finance_budget_lines','finance_suppliers','finance_procurement_requests',
+    'finance_procurement_items','finance_procurement_approvals','finance_projects','finance_project_milestones',
+    'finance_journal_entries','finance_journal_lines'
+  ] loop
+    execute format('create trigger %I after insert or update or delete on public.%I for each row execute function private.slfa_module_audit_trigger(%L)', 'audit_'||t, t, 'FINANCE');
+  end loop;
+end;
+$triggers$;
+
+create trigger audit_slfa_module_access
+after insert or update or delete on public.slfa_module_access
+for each row execute function private.slfa_module_audit_trigger();
+
+-- Draft budget lines can only be edited by the budget preparer while the budget remains in draft/rejected state.
+drop policy if exists finance_budgets_update on public.finance_budgets;
+create policy finance_budgets_update_draft on public.finance_budgets for update to authenticated
+using (
+  created_by=(select auth.uid())
+  and budget_status in ('DRAFT','REJECTED')
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+)
+with check (
+  created_by=(select auth.uid())
+  and budget_status in ('DRAFT','SUBMITTED','REJECTED')
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+);
+
+create policy finance_budgets_approve on public.finance_budgets for update to authenticated
+using (
+  budget_status='SUBMITTED'
+  and created_by is distinct from (select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+)
+with check (
+  budget_status in ('APPROVED','REJECTED')
+  and created_by is distinct from (select auth.uid())
+  and approved_by=(select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+);
+
+drop policy if exists finance_budget_lines_manage on public.finance_budget_lines;
+create policy finance_budget_lines_insert_draft on public.finance_budget_lines for insert to authenticated
+with check (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+  and exists (select 1 from public.finance_budgets b
+    where b.id=budget_id and b.created_by=(select auth.uid()) and b.budget_status in ('DRAFT','REJECTED'))
+);
+create policy finance_budget_lines_update_draft on public.finance_budget_lines for update to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+  and exists (select 1 from public.finance_budgets b
+    where b.id=budget_id and b.created_by=(select auth.uid()) and b.budget_status in ('DRAFT','REJECTED'))
+)
+with check (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+  and exists (select 1 from public.finance_budgets b
+    where b.id=budget_id and b.created_by=(select auth.uid()) and b.budget_status in ('DRAFT','REJECTED'))
+);
+create policy finance_budget_lines_delete_draft on public.finance_budget_lines for delete to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+  and exists (select 1 from public.finance_budgets b
+    where b.id=budget_id and b.created_by=(select auth.uid()) and b.budget_status in ('DRAFT','REJECTED'))
+);
+
+-- Procurement request preparers can submit their own draft; independent approvers decide submitted requests.
+drop policy if exists finance_procurement_update on public.finance_procurement_requests;
+create policy finance_procurement_update_draft on public.finance_procurement_requests for update to authenticated
+using (
+  requested_by=(select auth.uid()) and request_status='DRAFT'
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+)
+with check (
+  requested_by=(select auth.uid()) and request_status in ('DRAFT','SUBMITTED')
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+);
+create policy finance_procurement_approve on public.finance_procurement_requests for update to authenticated
+using (
+  request_status='SUBMITTED'
+  and requested_by is distinct from (select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+)
+with check (
+  request_status in ('APPROVED','REJECTED')
+  and requested_by is distinct from (select auth.uid())
+  and approved_by=(select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+);
+
+drop policy if exists finance_procurement_items_manage on public.finance_procurement_items;
+create policy finance_procurement_items_insert_draft on public.finance_procurement_items for insert to authenticated
+with check (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+  and exists (select 1 from public.finance_procurement_requests r
+    where r.id=request_id and r.requested_by=(select auth.uid()) and r.request_status='DRAFT')
+);
+create policy finance_procurement_items_update_draft on public.finance_procurement_items for update to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+  and exists (select 1 from public.finance_procurement_requests r
+    where r.id=request_id and r.requested_by=(select auth.uid()) and r.request_status='DRAFT')
+)
+with check (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+  and exists (select 1 from public.finance_procurement_requests r
+    where r.id=request_id and r.requested_by=(select auth.uid()) and r.request_status='DRAFT')
+);
+create policy finance_procurement_items_delete_draft on public.finance_procurement_items for delete to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER'])
+  and exists (select 1 from public.finance_procurement_requests r
+    where r.id=request_id and r.requested_by=(select auth.uid()) and r.request_status='DRAFT')
+);
+
+-- Do not let clients manufacture procurement approval-history rows.
+revoke insert,update,delete on public.finance_procurement_approvals from authenticated, anon;
+
+create or replace function private.finance_procurement_approval_audit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.request_status is distinct from old.request_status
+     and new.request_status in ('APPROVED','REJECTED') then
+    insert into public.finance_procurement_approvals(request_id,decision,comments,actor_id)
+    values(new.id,new.request_status,'Decision captured automatically from the approved request status.',auth.uid());
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.finance_procurement_approval_audit() from public, anon, authenticated;
+
+create trigger finance_procurement_approval_audit
+after update of request_status on public.finance_procurement_requests
+for each row execute function private.finance_procurement_approval_audit();
+
+-- Journal lines are editable only while the parent journal is the creator's draft/rejected record.
+drop policy if exists finance_journal_lines_manage on public.finance_journal_lines;
+create policy finance_journal_lines_insert_draft on public.finance_journal_lines for insert to authenticated
+with check (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+  and exists (select 1 from public.finance_journal_entries e
+    where e.id=entry_id and e.created_by=(select auth.uid()) and e.entry_status in ('DRAFT','REJECTED'))
+);
+create policy finance_journal_lines_update_draft on public.finance_journal_lines for update to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+  and exists (select 1 from public.finance_journal_entries e
+    where e.id=entry_id and e.created_by=(select auth.uid()) and e.entry_status in ('DRAFT','REJECTED'))
+)
+with check (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+  and exists (select 1 from public.finance_journal_entries e
+    where e.id=entry_id and e.created_by=(select auth.uid()) and e.entry_status in ('DRAFT','REJECTED'))
+);
+create policy finance_journal_lines_delete_draft on public.finance_journal_lines for delete to authenticated
+using (
+  public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+  and exists (select 1 from public.finance_journal_entries e
+    where e.id=entry_id and e.created_by=(select auth.uid()) and e.entry_status in ('DRAFT','REJECTED'))
+);
+
+drop policy if exists finance_journals_update_draft on public.finance_journal_entries;
+create policy finance_journals_update_draft on public.finance_journal_entries for update to authenticated
+using (
+  created_by=(select auth.uid()) and entry_status in ('DRAFT','REJECTED')
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+)
+with check (
+  created_by=(select auth.uid()) and entry_status in ('DRAFT','SUBMITTED','REJECTED')
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT'])
+);
+create policy finance_journals_post_submitted on public.finance_journal_entries for update to authenticated
+using (
+  entry_status='SUBMITTED' and created_by is distinct from (select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+)
+with check (
+  entry_status='POSTED' and created_by is distinct from (select auth.uid())
+  and approved_by=(select auth.uid())
+  and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER'])
+);
+
+-- Invoker-rights RPC: the RLS approval policy above enforces the separate approver.
+create or replace function public.finance_post_journal_entry(p_entry_id uuid)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_entry public.finance_journal_entries%rowtype;
+  v_debits numeric(16,2);
+  v_credits numeric(16,2);
+  v_lines integer;
+begin
+  if not public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','EXECUTIVE_APPROVER']) then
+    raise exception 'You are not authorised to post financial journals.';
+  end if;
+
+  select * into v_entry
+  from public.finance_journal_entries
+  where id=p_entry_id
+  for update;
+
+  if not found then raise exception 'Journal entry not found.'; end if;
+  if v_entry.entry_status<>'SUBMITTED' then raise exception 'Only submitted journals can be posted.'; end if;
+  if v_entry.created_by=auth.uid() then raise exception 'The journal preparer cannot approve or post their own entry.'; end if;
+
+  select coalesce(sum(debit_amount),0),coalesce(sum(credit_amount),0),count(*)
+    into v_debits,v_credits,v_lines
+  from public.finance_journal_lines
+  where entry_id=p_entry_id;
+
+  if v_lines<2 or v_debits<=0 or v_credits<=0 or v_debits<>v_credits then
+    raise exception 'Journal is not balanced. Debits and credits must be equal and contain at least two lines.';
+  end if;
+
+  update public.finance_journal_entries
+  set entry_status='POSTED',approved_by=auth.uid(),approved_at=now(),posted_at=now(),updated_at=now()
+  where id=p_entry_id;
+end;
+$function$;
+
+revoke all on function public.finance_post_journal_entry(uuid) from public, anon;
+grant execute on function public.finance_post_journal_entry(uuid) to authenticated;
+
+-- Private document buckets. There is no public read policy for either bucket.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values
+ ('nt-confidential-documents','nt-confidential-documents',false,10485760,array['application/pdf','image/jpeg','image/png']),
+ ('finance-private-documents','finance-private-documents',false,15728640,array['application/pdf','image/jpeg','image/png','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
+on conflict (id) do update
+set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+
+drop policy if exists nt_confidential_files_read on storage.objects;
+create policy nt_confidential_files_read on storage.objects for select to authenticated
+using (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_MEDICAL_OFFICER']))
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+);
+drop policy if exists nt_confidential_files_insert on storage.objects;
+create policy nt_confidential_files_insert on storage.objects for insert to authenticated
+with check (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_MEDICAL_OFFICER']))
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+);
+drop policy if exists nt_confidential_files_update on storage.objects;
+create policy nt_confidential_files_update on storage.objects for update to authenticated
+using (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_MEDICAL_OFFICER']))
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+)
+with check (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_MEDICAL_OFFICER']))
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+);
+drop policy if exists nt_confidential_files_delete on storage.objects;
+create policy nt_confidential_files_delete on storage.objects for delete to authenticated
+using (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_MEDICAL_OFFICER']))
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+);
+
+drop policy if exists finance_private_files_read on storage.objects;
+create policy finance_private_files_read on storage.objects for select to authenticated
+using (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER']))
+    or ((storage.foldername(name))[1]='projects' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROJECT_MANAGER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER']))
+  )
+);
+drop policy if exists finance_private_files_insert on storage.objects;
+create policy finance_private_files_insert on storage.objects for insert to authenticated
+with check (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER']))
+    or ((storage.foldername(name))[1]='projects' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROJECT_MANAGER']))
+  )
+);
+drop policy if exists finance_private_files_update on storage.objects;
+create policy finance_private_files_update on storage.objects for update to authenticated
+using (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER']))
+    or ((storage.foldername(name))[1]='projects' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROJECT_MANAGER']))
+  )
+)
+with check (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER']))
+    or ((storage.foldername(name))[1]='projects' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROJECT_MANAGER']))
+  )
+);
+drop policy if exists finance_private_files_delete on storage.objects;
+create policy finance_private_files_delete on storage.objects for delete to authenticated
+using (
+  bucket_id='finance-private-documents'
+  and (
+    ((storage.foldername(name))[1]='finance' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','ACCOUNTANT']))
+    or ((storage.foldername(name))[1]='procurement' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROCUREMENT_OFFICER']))
+    or ((storage.foldername(name))[1]='projects' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','PROJECT_MANAGER']))
+  )
+);
+
+create index if not exists nt_players_name_idx on public.nt_players(player_name);
+create index if not exists nt_events_team_date_idx on public.nt_events(team_id,start_date desc);
+create index if not exists nt_callups_event_status_idx on public.nt_callups(event_id,selection_status);
+create index if not exists nt_travel_event_idx on public.nt_travel_records(event_id);
+create index if not exists nt_medical_event_player_idx on public.nt_medical_clearances(event_id,player_id);
+create index if not exists finance_budgets_status_year_idx on public.finance_budgets(budget_status,fiscal_year);
+create index if not exists finance_procurement_status_created_idx on public.finance_procurement_requests(request_status,created_at desc);
+create index if not exists finance_projects_status_dates_idx on public.finance_projects(project_status,start_date,end_date);
+create index if not exists finance_journal_status_date_idx on public.finance_journal_entries(entry_status,entry_date desc);
+create index if not exists finance_journal_lines_entry_idx on public.finance_journal_lines(entry_id);
+create index if not exists slfa_module_audit_app_time_idx on public.slfa_module_audit_log(application_key,occurred_at desc);
+create index if not exists slfa_module_access_user_app_idx on public.slfa_module_access(user_id,application_key,access_status);
