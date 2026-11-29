@@ -812,3 +812,31 @@ test('Institutional portals report RLS-denied record updates instead of false su
   assert.match(finance, /Approval was not applied\. Only a different authorised approver/);
   assert.match(finance, /The record was not submitted\./);
 });
+
+
+test('Module-only staff invitations are Super Admin controlled and activate after email confirmation', () => {
+  const migration = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261129060000_slfa_module_staff_invitations.sql'),
+    'utf8'
+  );
+  const invitationFunction = fs.readFileSync(
+    path.join(ROOT, 'supabase/functions/send-module-staff-invitation/index.ts'),
+    'utf8'
+  );
+  const national = fs.readFileSync(path.join(ROOT, 'national-teams.html'), 'utf8');
+  const finance = fs.readFileSync(path.join(ROOT, 'finance-management.html'), 'utf8');
+
+  assert.match(migration, /create table if not exists public\.slfa_module_invitations/);
+  assert.match(migration, /create policy slfa_module_invitations_super_admin_read[\s\S]*?public\.app_role\(\) = 'SUPER_ADMIN'/);
+  assert.match(migration, /create trigger zz_assign_slfa_module_invitation[\s\S]*?after insert on auth\.users/i);
+  assert.match(migration, /create trigger zz_activate_slfa_module_invitation[\s\S]*?after update of email_confirmed_at on auth\.users/i);
+  assert.match(migration, /set status = 'Active'[\s\S]*?set system_role = 'NONE'/i);
+  assert.match(invitationFunction, /Only an active SLFA Super Admin can invite module-only staff/);
+  assert.match(invitationFunction, /inviteUserByEmail/);
+  assert.match(invitationFunction, /auth\.resend\(\s*\{\s*type: "signup"/);
+  assert.doesNotMatch(invitationFunction, /SERVICE_ROLE_KEY[^\n]*console\.(?:log|info)/i);
+  assert.match(national, /db\.functions\.invoke\('send-module-staff-invitation'/);
+  assert.match(finance, /db\.functions\.invoke\('send-module-staff-invitation'/);
+  assert.match(national, /applicationKey:'NATIONAL_TEAMS'/);
+  assert.match(finance, /applicationKey:'FINANCE'/);
+});
