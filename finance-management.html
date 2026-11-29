@@ -235,25 +235,87 @@ async function loadRows(p){
  document.querySelectorAll('[data-approve],[data-reject]').forEach(function(btn){btn.onclick=async function(){var approve=btn.hasAttribute('data-approve'),id=btn.getAttribute('data-approve')||btn.getAttribute('data-reject');var field=p.table==='finance_budgets'?'budget_status':'request_status';var payload={};payload[field]=approve?'APPROVED':'REJECTED';payload.approved_by=currentUser.id;payload.approved_at=new Date().toISOString();var x=await db.from(p.table).update(payload).eq('id',id).eq(field,'SUBMITTED');if(x.error)alert(x.error.message);else loadRows(p);};});
 }
 async function journalWorkspace(){
- if(preview){var demo=demoRows.journals||[];$('pageContent').innerHTML='<section class="panel"><h3>Accounting ledger · Preview</h3><div class="lock">Fictional data only. Developer Preview cannot access real financial records or prepare, approve or post journals.</div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Reference</th><th>Date</th><th>Currency</th><th>Description</th><th>Status</th></tr></thead><tbody>'+demo.map(function(e){return '<tr><td>'+esc(e.entry_reference)+'</td><td>'+esc(e.entry_date)+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.entry_status)+'</td></tr>';}).join('')+'</tbody></table></div></section>';return;}
+ if(preview){
+  var demo=demoRows.journals||[];
+  $('pageContent').innerHTML='<section class="panel"><h3>Accounting ledger · Preview</h3><div class="lock">Fictional data only. Developer Preview cannot access real financial records or prepare, approve or post journals.</div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Reference</th><th>Date</th><th>Description</th><th>Status</th></tr></thead><tbody>'+demo.map(function(e){return '<tr><td>'+esc(e.entry_reference)+'</td><td>'+esc(e.entry_date)+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.entry_status)+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+  return;
+ }
  if(!allow(pages.journals.roles)){$('pageContent').innerHTML='<div class="lock">Your account does not have accounting journal access.</div>';return;}
- var canPrepare=allow(pages.journals.writeRoles),canPost=allow(['FINANCE_ADMIN','EXECUTIVE_APPROVER']);
- var a=await db.from('finance_accounts').select('id,account_code,account_name').eq('is_active',true).order('account_code');
- var j=await db.from('finance_journal_entries').select('*').order('created_at',{ascending:false}).limit(100);
- var entries=j.data||[],accounts=a.data||[];
- var prep=canPrepare?'<section class="panel"><h3>Prepare a journal entry</h3><p class="hint">Prepare the journal header, add balanced debit and credit lines, then submit it for separate approval.</p><div class="fieldgrid"><div class="field"><label for="jRef">Journal reference</label><input id="jRef" required placeholder="e.g. JV-2027-001"></div><div class="field"><label for="jDate">Entry date</label><input id="jDate" type="date" required></div><div class="field"><label for="jCurrency">Journal currency</label><select id="jCurrency"><option value="SLE">SLE</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option></select></div><div class="field full"><label for="jDescription">Description</label><textarea id="jDescription" required></textarea></div><div class="field full"><label for="jAttachment">Upload supporting voucher / document</label><input id="jAttachment" type="file" accept="application/pdf,image/jpeg,image/png" /></div></div><div class="form-actions"><button class="btn primary" id="createJournal">Create draft journal</button></div><div class="status" id="journalHeaderStatus"></div></section><section class="panel"><h3>Journal lines</h3><p class="hint">Choose a draft journal. Each line must be either a debit or a credit. The journal must balance before it can be posted.</p><div class="fieldgrid"><div class="field full"><label for="journalPick">Draft journal</label><select id="journalPick"><option value="">Select a journal</option>'+entries.filter(function(e){return (e.entry_status==='DRAFT'||e.entry_status==='REJECTED')&&e.created_by===currentUser.id;}).map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.entry_reference+' · '+e.entry_status)+'</option>';}).join('')+'</select></div><div class="field"><label for="lineAccount">Account</label><select id="lineAccount"><option value="">Select account</option>'+accounts.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.account_code+' · '+x.account_name)+'</option>';}).join('')+'</select></div><div class="field"><label for="lineMemo">Line description</label><input id="lineMemo"></div><div class="field"><label for="lineDebit">Debit amount (journal currency)</label><input id="lineDebit" type="number" min="0" step="0.01" value="0"></div><div class="field"><label for="lineCredit">Credit amount (journal currency)</label><input id="lineCredit" type="number" min="0" step="0.01" value="0"></div></div><div class="form-actions"><button class="btn light" id="addJournalLine">Add journal line</button><button class="btn primary" id="submitJournal">Submit for approval</button><button class="btn light" id="refreshJournals">Refresh totals</button></div><div id="journalLines" class="empty">Choose a journal to inspect its lines.</div><div id="journalLineStatus" class="status"></div></section>':'';
- $('pageContent').innerHTML=prep+'<section class="panel"><h3>Journal register</h3><p class="hint">Read-only access is available to authorised internal auditors and executive approvers. Journal posting requires an authorised, different approver.</p><div class="tablewrap"><table><thead><tr><th>Reference</th><th>Date</th><th>Description</th><th>Status</th><th>Prepared by</th><th>Action</th></tr></thead><tbody>'+(entries.map(function(e){var isOther=e.created_by!==currentUser.id;return '<tr><td>'+esc(e.entry_reference)+'</td><td>'+esc(e.entry_date)+'</td><td>'+esc(e.description)+'</td><td><span class="pill">'+esc(e.entry_status)+'</span></td><td>'+esc(e.created_by||'—')+'</td><td>'+(e.entry_status==='SUBMITTED'&&canPost&&isOther?'<button class="btn primary" data-post="'+esc(e.id)+'">Post journal</button>':'—')+'</td></tr>';}).join('')+'</tbody></table></div><div id="postStatus" class="status"></div></section>';
+ var canPrepare=allow(pages.journals.writeRoles);
+ var canPost=allow(['FINANCE_ADMIN','EXECUTIVE_APPROVER']);
+ var accountsResult=await db.from('finance_accounts').select('id,account_code,account_name').eq('is_active',true).order('account_code');
+ var journalResult=await db.from('finance_journal_entries').select('*').order('created_at',{ascending:false}).limit(100);
+ var entries=journalResult.data||[],accounts=accountsResult.data||[];
+ var draftOptions=entries.filter(function(e){return (e.entry_status==='DRAFT'||e.entry_status==='REJECTED')&&e.created_by===currentUser.id;}).map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.entry_reference+' · '+e.entry_status)+'</option>';}).join('');
+ var prep='';
  if(canPrepare){
-  $('createJournal').onclick=async function(){if(!$('jRef').value.trim()||!$('jDescription').value.trim()||!$('jDate').value||!$('jCurrency').value){msg('journalHeaderStatus','Complete the journal reference, date and description.','error');return;}var row={entry_reference:$('jRef').value.trim(),entry_date:$('jDate').value,description:$('jDescription').value.trim(),currency:$('jCurrency').value,created_by:currentUser.id};try{if($('jAttachment').files&&$('jAttachment').files[0])row.attachment_path=await uploadFinanceFile($('jAttachment').files[0],'finance');}catch(uploadError){msg('journalHeaderStatus',uploadError.message,'error');return;}var r=await db.from('finance_journal_entries').insert(row);msg('journalHeaderStatus',r.error?r.error.message:'Draft journal created.',r.error?'error':'good');if(!r.error)journalWorkspace();};
-  $('addJournalLine').onclick=async function(){var id=$('journalPick').value,acc=$('lineAccount').value,d=Number($('lineDebit').value||0),cr=Number($('lineCredit').value||0);if(!id||!acc||((d>0)===(cr>0))){msg('journalLineStatus','Choose a journal and account, and enter either a debit OR a credit amount.','error');return;}var x=await db.from('finance_journal_lines').insert({entry_id:id,account_id:acc,line_description:$('lineMemo').value,debit_amount:d,credit_amount:cr});msg('journalLineStatus',x.error?x.error.message:'Journal line added.',x.error?'error':'good');await refreshJournalLines();};
-  $('submitJournal').onclick=async function(){var id=$('journalPick').value;if(!id){msg('journalLineStatus','Select a journal first.','error');return;}var x=await db.from('finance_journal_entries').update({entry_status:'SUBMITTED'}).eq('id',id);msg('journalLineStatus',x.error?x.error.message:'Journal submitted for independent approval.',x.error?'error':'good');journalWorkspace();};
+  prep='<section class="panel">'
+   +'<h3>Prepare a journal entry</h3><p class="hint">Prepare the journal header, attach its supporting document, add debit and credit lines, then submit it for independent approval.</p>'
+   +'<div class="fieldgrid"><div class="field"><label for="jRef">Journal reference</label><input id="jRef" required placeholder="e.g. JV-2027-001"></div>'
+   +'<div class="field"><label for="jDate">Entry date</label><input id="jDate" type="date" required></div>'
+   +'<div class="field"><label for="jCurrency">Journal currency</label><select id="jCurrency"><option value="SLE">SLE</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option></select></div>'
+   +'<div class="field full"><label for="jDescription">Description</label><textarea id="jDescription" required></textarea></div>'
+   +'<div class="field full"><label for="jAttachment">Upload supporting voucher / document</label><input id="jAttachment" type="file" accept="application/pdf,image/jpeg,image/png"></div></div>'
+   +'<div class="form-actions"><button class="btn primary" id="createJournal">Create draft journal</button></div><div class="status" id="journalHeaderStatus"></div></section>'
+   +'<section class="panel"><h3>Journal lines</h3><p class="hint">Select one of your own draft journals. Each line must be either a debit or a credit. The database validates that total debits equal total credits before posting.</p>'
+   +'<div class="fieldgrid"><div class="field full"><label for="journalPick">Draft journal</label><select id="journalPick"><option value="">Select a journal</option>'+draftOptions+'</select></div>'
+   +'<div class="field"><label for="lineAccount">Account</label><select id="lineAccount"><option value="">Select account</option>'+accounts.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.account_code+' · '+x.account_name)+'</option>';}).join('')+'</select></div>'
+   +'<div class="field"><label for="lineMemo">Line description</label><input id="lineMemo"></div>'
+   +'<div class="field"><label for="lineDebit">Debit amount (journal currency)</label><input id="lineDebit" type="number" min="0" step="0.01" value="0"></div>'
+   +'<div class="field"><label for="lineCredit">Credit amount (journal currency)</label><input id="lineCredit" type="number" min="0" step="0.01" value="0"></div></div>'
+   +'<div class="form-actions"><button class="btn light" id="addJournalLine">Add journal line</button><button class="btn primary" id="submitJournal">Submit for approval</button><button class="btn light" id="refreshJournals">Refresh totals</button></div>'
+   +'<div id="journalLines" class="empty">Choose a journal to inspect its lines.</div><div id="journalLineStatus" class="status"></div></section>';
+ }
+ var registerRows=entries.map(function(e){
+  var canAct=e.entry_status==='SUBMITTED'&&canPost&&e.created_by!==currentUser.id;
+  return '<tr><td>'+esc(e.entry_reference)+'</td><td>'+esc(e.entry_date)+'</td><td>'+esc(e.currency||'SLE')+'</td><td>'+esc(e.description)+'</td><td><span class="pill">'+esc(e.entry_status)+'</span></td><td>'+esc(e.created_by||'—')+'</td><td>'+(canAct?'<button class="btn primary" data-post="'+esc(e.id)+'">Post journal</button>':'—')+'</td></tr>';
+ }).join('');
+ $('pageContent').innerHTML=prep
+  +'<section class="panel"><h3>Journal register</h3><p class="hint">Read-only access is available to authorised internal auditors and executive approvers. Journal posting requires a different, authorised approver.</p>'
+  +'<div class="tablewrap"><table><thead><tr><th>Reference</th><th>Date</th><th>Currency</th><th>Description</th><th>Status</th><th>Prepared by</th><th>Action</th></tr></thead><tbody>'+registerRows+'</tbody></table></div><div id="postStatus" class="status"></div></section>';
+ if(canPrepare){
+  $('createJournal').onclick=async function(){
+   if(!$('jRef').value.trim()||!$('jDescription').value.trim()||!$('jDate').value||!$('jCurrency').value){msg('journalHeaderStatus','Complete the journal reference, date, currency and description.','error');return;}
+   var row={entry_reference:$('jRef').value.trim(),entry_date:$('jDate').value,description:$('jDescription').value.trim(),currency:$('jCurrency').value,created_by:currentUser.id};
+   try{if($('jAttachment').files&&$('jAttachment').files[0])row.attachment_path=await uploadFinanceFile($('jAttachment').files[0],'finance');}
+   catch(uploadError){msg('journalHeaderStatus',uploadError.message,'error');return;}
+   var result=await db.from('finance_journal_entries').insert(row);
+   msg('journalHeaderStatus',result.error?result.error.message:'Draft journal created.',result.error?'error':'good');
+   if(!result.error)journalWorkspace();
+  };
+  $('addJournalLine').onclick=async function(){
+   var id=$('journalPick').value,accountId=$('lineAccount').value,debit=Number($('lineDebit').value||0),credit=Number($('lineCredit').value||0);
+   if(!id||!accountId||((debit>0)===(credit>0))){msg('journalLineStatus','Choose a journal and account, and enter either a debit OR a credit amount.','error');return;}
+   var result=await db.from('finance_journal_lines').insert({entry_id:id,account_id:accountId,line_description:$('lineMemo').value,debit_amount:debit,credit_amount:credit});
+   msg('journalLineStatus',result.error?result.error.message:'Journal line added.',result.error?'error':'good');
+   await refreshJournalLines();
+  };
+  $('submitJournal').onclick=async function(){
+   var id=$('journalPick').value;if(!id){msg('journalLineStatus','Select a journal first.','error');return;}
+   var result=await db.from('finance_journal_entries').update({entry_status:'SUBMITTED'}).eq('id',id).eq('entry_status','DRAFT');
+   msg('journalLineStatus',result.error?result.error.message:'Journal submitted for independent approval.',result.error?'error':'good');
+   if(!result.error)journalWorkspace();
+  };
   $('refreshJournals').onclick=refreshJournalLines;
   $('journalPick').onchange=refreshJournalLines;
-  async function refreshJournalLines(){var id=$('journalPick').value;if(!id){$('journalLines').textContent='Choose a journal.';return;}var x=await db.from('finance_journal_lines').select('debit_amount,credit_amount,line_description,finance_accounts(account_code,account_name)').eq('entry_id',id);if(x.error){$('journalLines').textContent=x.error.message;return;}var dr=0,cr=0;(x.data||[]).forEach(function(l){dr+=Number(l.debit_amount);cr+=Number(l.credit_amount);});$('journalLines').innerHTML='<div class="tablewrap"><table><thead><tr><th>Account</th><th>Description</th><th>Debit</th><th>Credit</th></tr></thead><tbody>'+(x.data||[]).map(function(l){var acc=l.finance_accounts||{};return '<tr><td>'+esc((acc.account_code||'')+' '+(acc.account_name||''))+'</td><td>'+esc(l.line_description)+'</td><td>'+fmt(drValue(l.debit_amount))+'</td><td>'+fmt(drValue(l.credit_amount))+'</td></tr>';}).join('')+'</tbody></table></div><p class="hint">Total debit: <b>'+fmt(dr)+'</b> · Total credit: <b>'+fmt(cr)+'</b> · '+(dr===cr&&dr>0?'Balanced':'Not yet balanced')+'</p>';}
-  function drValue(v){return Number(v||0);}
-  function fmt(v){return Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+  async function refreshJournalLines(){
+   var id=$('journalPick').value;if(!id){$('journalLines').textContent='Choose a journal.';return;}
+   var result=await db.from('finance_journal_lines').select('debit_amount,credit_amount,line_description,finance_accounts(account_code,account_name)').eq('entry_id',id);
+   if(result.error){$('journalLines').textContent=result.error.message;return;}
+   var debits=0,credits=0;(result.data||[]).forEach(function(line){debits+=Number(line.debit_amount);credits+=Number(line.credit_amount);});
+   var rows=(result.data||[]).map(function(line){var account=line.finance_accounts||{};return '<tr><td>'+esc(account.account_code||'')+' '+esc(account.account_name||'')+'</td><td>'+esc(line.line_description||'')+'</td><td>'+fmt(line.debit_amount)+'</td><td>'+fmt(line.credit_amount)+'</td></tr>';}).join('');
+   $('journalLines').innerHTML='<div class="tablewrap"><table><thead><tr><th>Account</th><th>Description</th><th>Debit</th><th>Credit</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="hint">Total debit: <b>'+fmt(debits)+'</b> · Total credit: <b>'+fmt(credits)+'</b> · '+(debits===credits&&debits>0?'Balanced':'Not yet balanced')+'</p>';
+  }
+  function fmt(value){return Number(value||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
  }
- document.querySelectorAll('[data-post]').forEach(function(btn){btn.onclick=async function(){if(!confirm('Post this journal? This action should only be taken after checking the source documents and balanced lines.'))return;var x=await db.rpc('finance_post_journal_entry',{p_entry_id:btn.dataset.post});msg('postStatus',x.error?x.error.message:'Journal successfully posted.',x.error?'error':'good');journalWorkspace();};});
+ document.querySelectorAll('[data-post]').forEach(function(btn){
+  btn.onclick=async function(){
+   if(!confirm('Post this journal? Check the supporting documents and balanced lines before approving.'))return;
+   var result=await db.rpc('finance_post_journal_entry',{p_entry_id:btn.dataset.post});
+   msg('postStatus',result.error?result.error.message:'Journal successfully posted.',result.error?'error':'good');
+   if(!result.error)journalWorkspace();
+  };
+ });
 }
 async function showAudit(){
  var r=await db.from('slfa_module_audit_log').select('*').eq('application_key','FINANCE').order('occurred_at',{ascending:false}).limit(250);
