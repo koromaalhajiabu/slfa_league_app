@@ -1,7 +1,7 @@
 // SLFA League App service worker.
 // 1. Keeps the app shell available offline (pages, scripts, styles, images).
 // 2. Shows league alerts sent as push messages.
-// League data always comes from the network, so scores and news are never stale.
+// Anonymous public GET data uses a bounded stale-while-revalidate cache; authenticated responses are never cached.
 const CACHE = 'slfa-app-v361';
 // Saved copies of public league data, so fans can still read the last information when offline
 const DATA_CACHE = CACHE + '-data';
