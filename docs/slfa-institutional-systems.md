@@ -91,6 +91,8 @@ This first implementation is a finance and project-control foundation. It is not
 
 RLS and Storage policies are defence in depth. They still require role-by-role tests using separate authenticated test accounts before production use.
 
+Finance Admins can assign a project manager by using the account UUID shown in the Finance access register. The database rejects a project assignment unless that UUID belongs to an active SLFA account with an active `PROJECT_MANAGER` Finance role.
+
 ## Current verification and release blockers
 
 The initial read-only database inspection found:
