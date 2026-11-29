@@ -811,3 +811,13 @@ test('Confidential National Teams and Finance uploads require cryptographically 
   assert.match(nationalUpload, /Secure random file naming is unavailable/);
   assert.match(financeUpload, /Secure random file naming is unavailable/);
 });
+
+
+test('Pending invited staff profiles are permitted by the live profile status constraint repair', () => {
+  const migration = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261129020000_allow_pending_user_profiles.sql'),
+    'utf8'
+  );
+  assert.match(migration, /drop constraint if exists user_profiles_status_check/i);
+  assert.match(migration, /check \(status in \('Pending','Active','Suspended'\)\)/i);
+});
