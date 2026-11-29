@@ -145,8 +145,6 @@ create table if not exists public.nt_medical_clearances (
   player_id uuid not null references public.nt_players(id) on delete cascade,
   assessment_date date not null default current_date,
   clearance_status text not null default 'PENDING' check (clearance_status in ('PENDING','CLEARED','CONDITIONALLY_CLEARED','NOT_CLEARED')),
-  restriction_summary text,
-  clinician_notes text,
   reviewed_by uuid references auth.users(id) on delete set null,
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),
@@ -1066,9 +1064,6 @@ create index if not exists slfa_module_access_user_app_idx on public.slfa_module
 
 
 -- Document references and private file attachment support.
-alter table public.nt_medical_clearances
-  add column if not exists document_path text;
-
 alter table public.finance_budgets
   add column if not exists supporting_document_path text;
 
@@ -1665,3 +1660,179 @@ using (
     )
   )
 );
+
+
+-- Clinical information is kept separate from operational fitness-to-train clearance.
+-- Only a user with an explicit NT_MEDICAL_OFFICER module assignment can access it.
+create table if not exists public.nt_medical_clinical_notes (
+  id uuid primary key default gen_random_uuid(),
+  clearance_id uuid not null unique references public.nt_medical_clearances(id) on delete cascade,
+  restriction_summary text,
+  clinician_notes text,
+  document_path text,
+  created_by uuid references auth.users(id) on delete set null,
+  updated_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.nt_medical_clinical_notes enable row level security;
+
+create or replace function public.is_slfa_medical_officer()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $function$
+  select coalesce(
+    public.app_role() is not null
+    and public.app_role() <> 'DEVELOPER'
+    and exists (
+      select 1
+      from public.slfa_module_access a
+      where a.user_id=(select auth.uid())
+        and a.application_key='NATIONAL_TEAMS'
+        and a.role_key='NT_MEDICAL_OFFICER'
+        and a.access_status='ACTIVE'
+    ),
+    false
+  );
+$function$;
+
+revoke all on function public.is_slfa_medical_officer() from public, anon;
+grant execute on function public.is_slfa_medical_officer() to authenticated;
+
+-- Keep the basic clearance decision visible to the National Teams Administrator.
+-- Only the explicitly assigned Medical Officer may change clearance status.
+drop policy if exists nt_medical_manage on public.nt_medical_clearances;
+create policy nt_medical_manage on public.nt_medical_clearances for all to authenticated
+using (public.is_slfa_medical_officer())
+with check (public.is_slfa_medical_officer());
+
+drop policy if exists nt_medical_clinical_notes_read on public.nt_medical_clinical_notes;
+create policy nt_medical_clinical_notes_read on public.nt_medical_clinical_notes
+for select to authenticated
+using (public.is_slfa_medical_officer());
+
+drop policy if exists nt_medical_clinical_notes_insert on public.nt_medical_clinical_notes;
+create policy nt_medical_clinical_notes_insert on public.nt_medical_clinical_notes
+for insert to authenticated
+with check (
+  public.is_slfa_medical_officer()
+  and created_by=(select auth.uid())
+);
+
+drop policy if exists nt_medical_clinical_notes_update on public.nt_medical_clinical_notes;
+create policy nt_medical_clinical_notes_update on public.nt_medical_clinical_notes
+for update to authenticated
+using (public.is_slfa_medical_officer())
+with check (
+  public.is_slfa_medical_officer()
+  and updated_by=(select auth.uid())
+);
+
+revoke all on public.nt_medical_clinical_notes from public, anon, authenticated;
+grant select,insert,update on public.nt_medical_clinical_notes to authenticated;
+
+-- Medical document storage is more restricted than the general National Teams workspace.
+-- The System Admin can see clearance outcomes but cannot read clinical notes or documents.
+drop policy if exists nt_confidential_files_read on storage.objects;
+create policy nt_confidential_files_read on storage.objects for select to authenticated
+using (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.is_slfa_medical_officer())
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+);
+
+drop policy if exists nt_confidential_files_insert on storage.objects;
+create policy nt_confidential_files_insert on storage.objects for insert to authenticated
+with check (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.is_slfa_medical_officer())
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+);
+
+drop policy if exists nt_confidential_files_update on storage.objects;
+create policy nt_confidential_files_update on storage.objects for update to authenticated
+using (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.is_slfa_medical_officer())
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+)
+with check (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.is_slfa_medical_officer())
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+);
+
+drop policy if exists nt_confidential_files_delete on storage.objects;
+create policy nt_confidential_files_delete on storage.objects for delete to authenticated
+using (
+  bucket_id='nt-confidential-documents'
+  and (
+    ((storage.foldername(name))[1]='medical' and public.is_slfa_medical_officer())
+    or ((storage.foldername(name))[1]='travel' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER']))
+    or ((storage.foldername(name))[1]='identity' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_TEAM_MANAGER']))
+    or ((storage.foldername(name))[1]='equipment' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN','NT_LOGISTICS_OFFICER','NT_EQUIPMENT_OFFICER']))
+  )
+);
+
+-- Ensure medical-note changes are covered by the application audit trail.
+drop trigger if exists audit_nt_medical_clinical_notes on public.nt_medical_clinical_notes;
+create trigger audit_nt_medical_clinical_notes
+after insert or update on public.nt_medical_clinical_notes
+for each row execute function private.slfa_module_audit_trigger('NATIONAL_TEAMS');
+
+-- Medical Officers can review the audit entries for the clinical-note table only.
+drop policy if exists slfa_module_audit_read on public.slfa_module_audit_log;
+create policy slfa_module_audit_read on public.slfa_module_audit_log for select to authenticated
+using (
+  (application_key='NATIONAL_TEAMS' and public.has_slfa_module_access('NATIONAL_TEAMS',array['NT_SYSTEM_ADMIN']))
+  or (application_key='NATIONAL_TEAMS' and table_name='nt_medical_clinical_notes' and public.is_slfa_medical_officer())
+  or (application_key='FINANCE' and public.has_slfa_module_access('FINANCE',array['FINANCE_ADMIN','INTERNAL_AUDITOR','EXECUTIVE_APPROVER']))
+);
+
+-- A system-admin account with a stale Project Manager assignment must not be
+-- accepted as an assigned project manager if that account is a Developer.
+create or replace function private.validate_finance_project_manager()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.project_manager is not null and not exists (
+    select 1
+    from public.user_profiles p
+    join public.slfa_module_access a on a.user_id=p.id
+    where p.id=new.project_manager
+      and p.status='Active'
+      and upper(coalesce(p.system_role,'')) <> 'DEVELOPER'
+      and a.application_key='FINANCE'
+      and a.role_key='PROJECT_MANAGER'
+      and a.access_status='ACTIVE'
+  ) then
+    raise exception 'The assigned project manager must have an active non-Developer SLFA account and active Finance Project Manager access.';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.validate_finance_project_manager() from public, anon, authenticated;
