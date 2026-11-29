@@ -1121,3 +1121,7 @@ $function$;
 
 revoke all on function public.has_slfa_module_access(text,text[]) from public, anon;
 grant execute on function public.has_slfa_module_access(text,text[]) to authenticated;
+
+alter table public.finance_journal_entries
+  add column if not exists currency text not null default 'SLE'
+  check (currency in ('SLE','USD','EUR','GBP'));
