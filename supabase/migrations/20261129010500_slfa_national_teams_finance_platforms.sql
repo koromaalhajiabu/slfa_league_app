@@ -1063,3 +1063,32 @@ create index if not exists finance_journal_status_date_idx on public.finance_jou
 create index if not exists finance_journal_lines_entry_idx on public.finance_journal_lines(entry_id);
 create index if not exists slfa_module_audit_app_time_idx on public.slfa_module_audit_log(application_key,occurred_at desc);
 create index if not exists slfa_module_access_user_app_idx on public.slfa_module_access(user_id,application_key,access_status);
+
+
+-- Document references and private file attachment support.
+alter table public.nt_medical_clearances
+  add column if not exists document_path text;
+
+alter table public.finance_budgets
+  add column if not exists supporting_document_path text;
+
+alter table public.finance_suppliers
+  add column if not exists contract_document_path text;
+
+alter table public.finance_procurement_requests
+  add column if not exists supporting_document_path text;
+
+alter table public.finance_projects
+  add column if not exists supporting_document_path text;
+
+alter table public.finance_journal_entries
+  add column if not exists attachment_path text;
+
+create index if not exists finance_procurement_request_supplier_idx
+  on public.finance_procurement_requests(supplier_id);
+create index if not exists finance_budget_lines_budget_idx
+  on public.finance_budget_lines(budget_id);
+create index if not exists finance_procurement_items_request_idx
+  on public.finance_procurement_items(request_id);
+create index if not exists finance_project_milestones_project_idx
+  on public.finance_project_milestones(project_id);
