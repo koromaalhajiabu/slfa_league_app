@@ -39,14 +39,14 @@ Recommended production option:
 
 Free-plan alternative — manual export required:
 
-1. Use a controlled computer or private CI runner with the current Supabase CLI, PostgreSQL client tools and a secure off-site destination. Do not put secrets in the public repository or GitHub logs.
+1. Use a controlled computer with the current Supabase CLI, Docker Desktop (required by the CLI dump container), PostgreSQL tools and a secure off-site destination. Do not put secrets in the public repository or GitHub logs.
 2. Obtain the database connection string from Supabase Dashboard → Connect. Enter it interactively into a protected environment variable; do not paste it into a committed script or support chat.
 3. Export roles, schema and data separately:
 
    ```bash
    supabase db dump --remote="$DATABASE_URL" --role-only --file backups/roles.sql
    supabase db dump --remote="$DATABASE_URL" --file backups/schema.sql
-   supabase db dump --remote="$DATABASE_URL" --data-only --use-copy --file backups/data.sql
+   supabase db dump --remote="$DATABASE_URL" --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes" --file backups/data.sql
    ```
 
    The standard CLI dump excludes Supabase-managed schemas such as `auth` and `storage`. The dump therefore does not back up Auth accounts, Storage bucket configuration or Storage file bytes.
@@ -144,3 +144,4 @@ The National Teams / Finance database migration is installed, but no backup was 
 
 The Security Advisor reports leaked-password protection disabled. Supabase documents this feature as Pro-plan-and-above; no paid plan change was made. The current Security Advisor also reports 11 anonymous-executable and 66 authenticated-executable legacy SECURITY DEFINER functions that require individual review. Do not revoke them wholesale.
 
+Current Supabase instructions (checked 29 November 2026): [Backup and Restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore), [CLI database dump flags](https://supabase.com/docs/reference/cli/global-flags), and [CLI Storage copy](https://supabase.com/docs/reference/cli/supabase-storage-cp).
