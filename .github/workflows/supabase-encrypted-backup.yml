@@ -1,4 +1,4 @@
-name: Encrypted Supabase database backup
+name: Encrypted Supabase database and Storage backup
 
 on:
   schedule:
@@ -14,23 +14,33 @@ concurrency:
 
 jobs:
   backup:
-    name: Export and encrypt database
+    name: Export, encrypt and verify database plus Storage files
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_URL: https://ticcaervmjdzbprdpxxv.supabase.co
       BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
       BACKUP_DIR: /tmp/slfa-supabase-backup-${{ github.run_id }}
     steps:
-      - name: Check backup secrets without printing them
-        id: credentials
+      - name: Check out protected main-branch source
+        uses: actions/checkout@v4
+
+      - name: Validate Storage backup and restore utilities
+        run: node --test scripts/test-supabase-storage-backup.mjs
+
+      - name: Validate required secrets without printing them
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$SUPABASE_DB_URL" || -z "$BACKUP_ENCRYPTION_PASSPHRASE" ]]; then
-            echo "::warning::Backup not run: configure SUPABASE_DB_URL and BACKUP_ENCRYPTION_PASSPHRASE in repository Actions secrets."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          missing=()
+          [[ -n "$SUPABASE_DB_URL" ]] || missing+=("SUPABASE_DB_URL")
+          [[ -n "$SUPABASE_SERVICE_ROLE_KEY" ]] || missing+=("SUPABASE_SERVICE_ROLE_KEY")
+          [[ -n "$BACKUP_ENCRYPTION_PASSPHRASE" ]] || missing+=("BACKUP_ENCRYPTION_PASSPHRASE")
+          if (( ${#missing[@]} > 0 )); then
+            printf '::error::Backup NOT run. Missing repository Actions secret(s): %s\n' "${missing[*]}"
+            exit 1
           fi
           if (( ${#BACKUP_ENCRYPTION_PASSPHRASE} < 32 )); then
             echo "::error::BACKUP_ENCRYPTION_PASSPHRASE must contain at least 32 characters."
@@ -39,66 +49,95 @@ jobs:
           case "$SUPABASE_DB_URL" in
             *pooler.supabase.com*) ;;
             *)
-              echo "::error::Use the Supabase Session Pooler connection string. GitHub-hosted runners may not reach the direct IPv6 database endpoint."
+              echo "::error::Use the Supabase Session Pooler connection string. The direct database endpoint may not be reachable from GitHub-hosted runners."
               exit 1
               ;;
           esac
+          case "$SUPABASE_URL" in
+            https://ticcaervmjdzbprdpxxv.supabase.co) ;;
+            *)
+              echo "::error::SUPABASE_URL does not match the configured SLFA Supabase project."
+              exit 1
+              ;;
+          esac
+          umask 077
           mkdir -p "$BACKUP_DIR"
           chmod 700 "$BACKUP_DIR"
-          echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - name: Install Supabase CLI
-        if: steps.credentials.outputs.ready == 'true'
-        uses: supabase/setup-cli@v1
+      - name: Install Supabase CLI v3 maintenance line
+        uses: supabase/setup-cli@v3.2.0
         with:
-          version: latest
+          version: v3.stable
 
       - name: Export database roles, schema and data
-        if: steps.credentials.outputs.ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/roles.sql" --role-only
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/schema.sql"
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/data.sql" --data-only --use-copy
+          supabase --version
+          # CLI v3 uses --remote=<connection URL>; --db-url is deprecated.
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/roles.sql" --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/schema.sql"
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/data.sql" --data-only --use-copy
+
+      - name: Export every Storage bucket and object
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/supabase-storage-backup.mjs "$BACKUP_DIR/storage"
+
+      - name: Write recovery manifest
+        shell: bash
+        run: |
+          set -euo pipefail
           cat > "$BACKUP_DIR/manifest.txt" <<EOF
           backup_created_utc=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
           repository=$GITHUB_REPOSITORY
           commit=$GITHUB_SHA
           workflow_run_id=$GITHUB_RUN_ID
-          contents=database roles, schema and data
-          storage_objects=included=false
+          database_contents=custom roles, application schema and application data
+          storage_contents=all buckets, object bytes, object SHA-256, bucket visibility and limits
+          supabase_managed_auth_schema=included=false
+          supabase_managed_storage_schema_and_policies=included=false
+          auth_provider_and_project_settings=included=false
           encryption=GPG symmetric AES-256
           EOF
-          tar -czf "$BACKUP_DIR/database-backup.tar.gz" -C "$BACKUP_DIR" roles.sql schema.sql data.sql manifest.txt
+          test -s "$BACKUP_DIR/roles.sql"
+          test -s "$BACKUP_DIR/schema.sql"
+          test -s "$BACKUP_DIR/data.sql"
+          test -s "$BACKUP_DIR/storage/manifest.json"
+          tar -czf "$BACKUP_DIR/database-and-storage-backup.tar.gz" \
+            -C "$BACKUP_DIR" roles.sql schema.sql data.sql storage manifest.txt
 
       - name: Encrypt and verify archive before artifact upload
-        if: steps.credentials.outputs.ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
           printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" |
             gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
               --symmetric --cipher-algo AES256 \
-              --output "$BACKUP_DIR/database-backup.tar.gz.gpg" "$BACKUP_DIR/database-backup.tar.gz"
+              --output "$BACKUP_DIR/database-and-storage-backup.tar.gz.gpg" \
+              "$BACKUP_DIR/database-and-storage-backup.tar.gz"
 
           printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" |
             gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
               --decrypt --output "$BACKUP_DIR/verified-backup.tar.gz" \
-              "$BACKUP_DIR/database-backup.tar.gz.gpg"
+              "$BACKUP_DIR/database-and-storage-backup.tar.gz.gpg"
 
-          cmp --silent "$BACKUP_DIR/database-backup.tar.gz" "$BACKUP_DIR/verified-backup.tar.gz"
+          cmp --silent "$BACKUP_DIR/database-and-storage-backup.tar.gz" "$BACKUP_DIR/verified-backup.tar.gz"
           tar -tzf "$BACKUP_DIR/verified-backup.tar.gz" >/dev/null
+          sha256sum "$BACKUP_DIR/database-and-storage-backup.tar.gz.gpg" > "$BACKUP_DIR/database-and-storage-backup.tar.gz.gpg.sha256"
 
           rm -f "$BACKUP_DIR/roles.sql" "$BACKUP_DIR/schema.sql" "$BACKUP_DIR/data.sql" \
-            "$BACKUP_DIR/database-backup.tar.gz" "$BACKUP_DIR/verified-backup.tar.gz"
+            "$BACKUP_DIR/database-and-storage-backup.tar.gz" "$BACKUP_DIR/verified-backup.tar.gz"
+          rm -rf "$BACKUP_DIR/storage"
 
-      - name: Upload encrypted backup artifact only
-        if: steps.credentials.outputs.ready == 'true'
+      - name: Upload encrypted backup and ciphertext checksum only
         uses: actions/upload-artifact@v4
         with:
           name: slfa-supabase-encrypted-backup-${{ github.run_id }}
-          path: /tmp/slfa-supabase-backup-${{ github.run_id }}/database-backup.tar.gz.gpg
+          path: |
+            /tmp/slfa-supabase-backup-${{ github.run_id }}/database-and-storage-backup.tar.gz.gpg
+            /tmp/slfa-supabase-backup-${{ github.run_id }}/database-and-storage-backup.tar.gz.gpg.sha256
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
