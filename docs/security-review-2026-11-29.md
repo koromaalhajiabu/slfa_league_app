@@ -159,3 +159,10 @@ The financial integrity tests were performed against the same migration source i
 8. Obtain written SLFA privacy, medical, finance, procurement, retention and user-acceptance sign-off. The Finance application is not a certified statutory accounting, tax, payroll or payment-execution system.
 
 The current status is **deployed and database-integrated, but not yet approved for real confidential operations**.
+
+## Module-only staff onboarding deployed — 29 November 2026
+
+A further additive migration has been applied: `20261129060102_slfa_module_staff_invitations`. The `slfa_module_invitations` table has RLS enabled, is readable only by an active Super Admin, and is not client-writable. The authenticated service is deployed as Edge Function `send-module-staff-invitation`, version 1, with JWT verification enabled.
+
+Both National Teams and Finance access panels now offer a Super Admin-only invitation form and invitation-history view. The function validates an active Super Admin caller, enforces independent application role allowlists, prevents reuse of a pending League invitation, and sends a Supabase Auth invitation. The Auth insert trigger creates a profile with `system_role = NONE`, status `Pending`, and only the selected module role. The email-confirmation trigger activates the profile and records acceptance. No real invitation has been sent yet because the project has no appointed SLFA Super Admin; no test invitation records or users remain in production.
+
