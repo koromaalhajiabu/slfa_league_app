@@ -20,7 +20,7 @@ jobs:
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
-      BACKUP_DIR: ${{ runner.temp }}/slfa-supabase-backup
+      BACKUP_DIR: /tmp/slfa-supabase-backup-${{ github.run_id }}
     steps:
       - name: Check backup secrets without printing them
         shell: bash
@@ -90,7 +90,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: slfa-supabase-encrypted-backup-${{ github.run_id }}
-          path: ${{ runner.temp }}/slfa-supabase-backup/database-backup.tar.gz.gpg
+          path: /tmp/slfa-supabase-backup-${{ github.run_id }}/database-backup.tar.gz.gpg
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
