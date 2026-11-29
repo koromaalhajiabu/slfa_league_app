@@ -24,6 +24,9 @@ jobs:
       - name: Parse application JavaScript and inspect security declarations
         run: node scripts/validate-institutional-apps.mjs
 
+      - name: Test encrypted Storage backup and restore utilities
+        run: node --test scripts/test-supabase-storage-backup.mjs
+
       - name: Install actionlint and validate backup workflow
         shell: bash
         run: |
