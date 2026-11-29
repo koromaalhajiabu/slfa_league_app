@@ -143,3 +143,13 @@ The Supabase organisation was on the Free plan at the time of the audit. Automat
 - [Super Admin launch-link source](https://github.com/koromaalhajiabu/slfa_league_app/blob/feature/slfa-national-teams-finance/super-admin.html)
 
 The application pages are currently development-branch source files only. Their public GitHub Pages URLs should not be treated as production endpoints until the branch is reviewed, merged, the migration is applied and role tests pass.
+
+## Additional validation completed — 29 November 2026
+
+- The complete National Teams / Finance SQL migration completed inside a transaction on the live Supabase project and was rolled back. The test observed all expected RLS-protected tables and private Storage buckets during the transaction and confirmed they were absent after rollback.
+- A second rollback-only test created synthetic user profiles and application-role assignments, then exercised RLS visibility for Developer, Super Admin, National Teams Team Manager, Medical Officer, National Teams System Admin, Finance Project Manager, Finance Admin and Accountant.
+- The role checks confirmed that clinical notes and medical files are restricted to the dedicated Medical Officer; Finance Project Managers see only their assigned projects and project evidence; and the Developer role receives no access to the new modules.
+- Approval checks confirmed separate-preparer approval, blocked changes to submitted budget values, valid balanced-journal posting and rejection of an unbalanced journal.
+- A separate additive migration fixes a live auth onboarding inconsistency: the signup trigger creates Pending profiles while the existing status constraint rejected Pending. The profile constraint fix was tested in rollback-only account-provisioning simulation.
+
+The database migration and profile-status repair are still **not applied** to the production project at this stage. These checks were run with synthetic user identities and SET LOCAL ROLE/JWT claim simulation; they are not real browser sign-in tests. Actual SLFA Super Admin and departmental accounts, authenticated browser workflows, private Storage downloads, an off-site backup and restore drill, and the required password-security setting remain release gates.
