@@ -15,7 +15,7 @@ In the repository's **Settings → Secrets and variables → Actions**, add thes
 1. `SUPABASE_DB_URL`: use the Session Pooler connection string shown in the Supabase dashboard's Connect panel. Include SSL mode as required by the connection string. Do not use the direct database host; GitHub-hosted runners may not reach its IPv6 endpoint.
 2. `BACKUP_ENCRYPTION_PASSPHRASE`: use a unique high-entropy passphrase of at least 32 characters. Generate it locally, for example with `openssl rand -base64 48`. Store it in a password manager and a separate secure recovery location. Never paste it into the repository, issue tracker, workflow, or chat.
 
-The backup workflow fails closed if either secret is missing or if the passphrase is shorter than 32 characters. The database connection string is passed as an environment secret and is not written to the workflow log.
+When either secret is missing, the scheduled workflow records a warning and skips the export instead of producing a failed daily run. If both secrets are present but the passphrase is shorter than 32 characters, or the connection string is not a Session Pooler URL, the workflow fails before connecting. The database connection string is passed as an environment secret and is not written to the workflow log.
 
 ## Run and verify
 
@@ -33,7 +33,7 @@ The workflow tests the archive's encryption/decryption integrity before upload. 
 
 - **Storage objects are not included.** Supabase database exports contain database metadata but do not back up the actual files held by the Storage API. Back up private/public bucket objects separately, and verify they can be restored. See [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups).
 - Edge Function deployment settings, Auth provider settings, DNS/custom-domain configuration and other project-level settings require their own secure configuration inventory and recovery procedure.
-- This workflow is not active until the two Actions secrets are configured and an initial scheduled/manual run succeeds.
+- This workflow is not performing backups until the two Actions secrets are configured and an initial scheduled/manual run succeeds. Before that, a scheduled run only reports that the backup was skipped.
 - Actions artifacts expire after 14 days in this workflow. Download them off-site regularly; do not treat the artifact as the only retained copy.
 - A database backup is sensitive because it may include staff details, player data, contact information and authentication records. Restrict access to the encryption passphrase and downloaded artifacts.
 - The live project remains shared by the current League App and the proposed National Teams and Finance applications. Separate Supabase projects/databases are still the intended isolation boundary for independently deployed products.
