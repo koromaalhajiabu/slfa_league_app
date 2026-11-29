@@ -75,3 +75,7 @@ Koroma Leone Tech packages the work as three separately procurable products. The
 - Reusable product-by-product quotation template: [commercial quotation template](docs/commercial-quotation-template.md).
 
 Each product requires a separate statement of work, price quotation, licence/support terms, data ownership and export terms, deployment plan and acceptance sign-off. A shared development backend is not physical database isolation. The preferred production arrangement is a separate database/project and storage/security configuration for each independently procured product, subject to the agreed SLFA ownership and hosting model.
+## Institutional applications security review
+
+- Development-branch security review and production blockers: [docs/security-review-2026-11-29.md](docs/security-review-2026-11-29.md).
+- Institutional applications remain in development preview. The migration is not applied to Supabase production; role-based RLS/Storage testing and a recovery drill remain release gates.
