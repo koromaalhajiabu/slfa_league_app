@@ -78,11 +78,11 @@ var $=function(id){return document.getElementById(id);};
 var roleNames={FINANCE_ADMIN:'Finance Administrator',ACCOUNTANT:'Accountant',PROCUREMENT_OFFICER:'Procurement Officer',PROJECT_MANAGER:'Project Manager',INTERNAL_AUDITOR:'Internal Auditor',EXECUTIVE_APPROVER:'Executive Approver',SUPER_ADMIN:'SLFA Super Admin',DEVELOPER:'Developer preview'};
 var pages={
  accounts:{title:'Chart of accounts',subtitle:'Controlled account codes for income, expenditure, assets and liabilities.',table:'finance_accounts',roles:['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN','ACCOUNTANT'],columns:['account_code','account_name','account_type','is_active'],fields:[['account_code','Account code','text',true],['account_name','Account name','text',true],['account_type','Account type','select','ASSET|LIABILITY|EQUITY|REVENUE|EXPENSE'],['is_active','Active','checkbox',false]]},
- budgets:{title:'Budgets',subtitle:'Create departmental budgets and submit them for independent approval.',table:'finance_budgets',roles:['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER','PROJECT_MANAGER'],writeRoles:['FINANCE_ADMIN','ACCOUNTANT'],columns:['fiscal_year','department','funding_source','currency','total_amount','budget_status'],fields:[['fiscal_year','Fiscal year','text',true],['department','Department','text',true],['funding_source','Funding source','text',false],['currency','Currency','select','SLE|USD|EUR|GBP'],['total_amount','Budget amount','number',true],['supporting_document_path','Upload budget supporting document','file',false],['notes','Budget notes','textarea',false]]},
+ budgets:{title:'Budgets',subtitle:'Create departmental budgets and submit them for independent approval.',table:'finance_budgets',roles:['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN','ACCOUNTANT'],columns:['fiscal_year','department','funding_source','currency','total_amount','budget_status'],fields:[['fiscal_year','Fiscal year','text',true],['department','Department','text',true],['funding_source','Funding source','text',false],['currency','Currency','select','SLE|USD|EUR|GBP'],['total_amount','Budget amount','number',true],['supporting_document_path','Upload budget supporting document','file',false],['notes','Budget notes','textarea',false]]},
  suppliers:{title:'Supplier register',subtitle:'Maintain supplier details and procurement eligibility.',table:'finance_suppliers',roles:['FINANCE_ADMIN','ACCOUNTANT','PROCUREMENT_OFFICER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN','PROCUREMENT_OFFICER'],columns:['supplier_name','contact_person','email','phone','supplier_status'],fields:[['supplier_name','Supplier / organisation','text',true],['contact_person','Contact person','text',false],['email','Email','email',false],['phone','Phone','tel',false],['business_address','Business address','textarea',false],['registration_reference','Registration reference','text',false],['contract_document_path','Upload supplier contract / registration document','file',false],['supplier_status','Supplier status','select','ACTIVE|INACTIVE|SUSPENDED|UNDER_REVIEW']]},
  procurement:{title:'Procurement requests',subtitle:'Record purchasing needs, values, justification and approval decisions.',table:'finance_procurement_requests',roles:['FINANCE_ADMIN','ACCOUNTANT','PROCUREMENT_OFFICER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN','PROCUREMENT_OFFICER'],columns:['request_reference','department','request_title','estimated_amount','currency','priority','request_status'],fields:[['request_reference','Request reference','text',true],['department','Department','text',true],['request_title','Request title','text',true],['justification','Business justification','textarea',true],['estimated_amount','Estimated amount','number',true],['currency','Currency','select','SLE|USD|EUR|GBP'],['priority','Priority','select','LOW|NORMAL|HIGH|URGENT'],['supporting_document_path','Upload quotation / supporting document','file',false]]},
- projects:{title:'Development projects',subtitle:'Monitor funded projects, delivery dates and accountable project managers.',table:'finance_projects',roles:['FINANCE_ADMIN','PROJECT_MANAGER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN','PROJECT_MANAGER'],columns:['project_code','project_title','funding_partner','project_manager','start_date','end_date','approved_budget','currency','project_status'],fields:[['project_code','Project code','text',true],['project_title','Project title','text',true],['project_manager','Assigned project manager user ID (Finance Admin only)','text',false],['project_description','Project description','textarea',false],['funding_partner','Funding partner','text',false],['funding_source','Funding source','text',false],['start_date','Start date','date',false],['end_date','End date','date',false],['approved_budget','Approved budget','number',true],['currency','Currency','select','SLE|USD|EUR|GBP'],['project_status','Project status','select','PLANNING|ACTIVE|ON_HOLD|COMPLETED|CANCELLED'],['supporting_document_path','Upload project agreement / document','file',false]]},
- budgetlines:{title:'Budget lines',subtitle:'Break approved or draft departmental budgets into controlled account allocations.',table:'finance_budget_lines',roles:['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER','PROJECT_MANAGER'],writeRoles:['FINANCE_ADMIN','ACCOUNTANT'],columns:['budget_id','line_description','allocated_amount','revised_amount'],fields:[['budget_id','Budget reference','lookup','finance_budgets|fiscal_year',true],['account_id','Chart of accounts (optional)','lookup','finance_accounts|account_name',false],['line_description','Budget line description','text',true],['allocated_amount','Allocated amount','number',true],['revised_amount','Revised amount (optional)','number',false]]},
+ projects:{title:'Development projects',subtitle:'Monitor funded projects, delivery dates and accountable project managers.',table:'finance_projects',roles:['FINANCE_ADMIN','PROJECT_MANAGER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN'],columns:['project_code','project_title','funding_partner','project_manager','start_date','end_date','approved_budget','currency','project_status'],fields:[['project_code','Project code','text',true],['project_title','Project title','text',true],['project_manager','Assigned project manager user ID (Finance Admin only)','text',false],['project_description','Project description','textarea',false],['funding_partner','Funding partner','text',false],['funding_source','Funding source','text',false],['start_date','Start date','date',false],['end_date','End date','date',false],['approved_budget','Approved budget','number',true],['currency','Currency','select','SLE|USD|EUR|GBP'],['project_status','Project status','select','PLANNING|ACTIVE|ON_HOLD|COMPLETED|CANCELLED'],['supporting_document_path','Upload project agreement / document','file',false]]},
+ budgetlines:{title:'Budget lines',subtitle:'Break approved or draft departmental budgets into controlled account allocations.',table:'finance_budget_lines',roles:['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN','ACCOUNTANT'],columns:['budget_id','line_description','allocated_amount','revised_amount'],fields:[['budget_id','Budget reference','lookup','finance_budgets|fiscal_year',true],['account_id','Chart of accounts (optional)','lookup','finance_accounts|account_name',false],['line_description','Budget line description','text',true],['allocated_amount','Allocated amount','number',true],['revised_amount','Revised amount (optional)','number',false]]},
  procurementitems:{title:'Procurement items',subtitle:'Maintain item-level specifications and estimated costs against draft procurement requests.',table:'finance_procurement_items',roles:['FINANCE_ADMIN','ACCOUNTANT','PROCUREMENT_OFFICER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN','PROCUREMENT_OFFICER'],columns:['request_id','item_description','quantity','unit','estimated_unit_cost'],fields:[['request_id','Procurement request','lookup','finance_procurement_requests|request_reference',true],['item_description','Item / service description','text',true],['quantity','Quantity','number',true],['unit','Unit of measure','text',true],['estimated_unit_cost','Estimated unit cost','number',true]]},
  milestones:{title:'Project milestones',subtitle:'Track delivery commitments, progress and evidence for each development project.',table:'finance_project_milestones',roles:['FINANCE_ADMIN','PROJECT_MANAGER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN','PROJECT_MANAGER'],columns:['project_id','milestone_title','due_date','completion_percent','milestone_status','progress_notes'],fields:[['project_id','Project','lookup','finance_projects|project_title',true],['milestone_title','Milestone description','text',true],['due_date','Due date','date',false],['completion_percent','Completion percentage','number',true],['milestone_status','Milestone status','select','PENDING|IN_PROGRESS|COMPLETED|DELAYED|CANCELLED'],['progress_notes','Progress notes','textarea',false],['evidence_path','Upload milestone evidence','file',false]]},
  journals:{title:'Accounting ledger',subtitle:'Prepare balanced journals and submit them for independent approval and posting.',table:'finance_journal_entries',roles:['FINANCE_ADMIN','ACCOUNTANT','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'],writeRoles:['FINANCE_ADMIN','ACCOUNTANT'],columns:['entry_reference','entry_date','description','entry_status','created_at'],fields:[['entry_reference','Journal reference','text',true],['entry_date','Journal date','date',true],['description','Journal description','textarea',true],['attachment_path','Upload supporting voucher / document','file',false]]}
@@ -146,19 +146,25 @@ async function fillFinanceLookups(){
   el.innerHTML='<option value="">Select…</option>'+(r.data||[]).map(function(row){return '<option value="'+esc(row.id)+'">'+esc(row[bits[1]])+'</option>';}).join('');
  }
 }
-async function uploadFinanceFile(file,folder){
+async function uploadFinanceFile(file,folder,projectId){
  if(file.size>15*1024*1024)throw new Error('Finance documents must be 15 MB or smaller.');
  var safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
  var uid=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2);
- var objectPath=folder+'/'+currentUser.id+'/'+uid+'-'+safe;
+ if(folder==='projects'&&!projectId)throw new Error('Select or save a project before uploading project evidence.');
+ var objectPath=folder==='projects'
+  ? 'projects/'+projectId+'/'+currentUser.id+'/'+uid+'-'+safe
+  : folder+'/'+currentUser.id+'/'+uid+'-'+safe;
  var r=await db.storage.from('finance-private-documents').upload(objectPath,file,{cacheControl:'3600',upsert:false,contentType:file.type||'application/octet-stream'});
  if(r.error)throw new Error('Private document upload failed: '+r.error.message);
  return objectPath;
 }
-async function uploadFinanceFiles(data,key,fields){
+async function uploadFinanceFiles(data,key,fields,recordId){
  var folder=(key==='procurement'||key==='procurementitems'||key==='suppliers')?'procurement':((key==='projects'||key==='milestones')?'projects':'finance');
+ var projectId=key==='milestones'?data.project_id:(key==='projects'?recordId:null);
  var pending=fields.filter(function(f){return f[2]==='file'&&$('f_'+f[0])&&$('f_'+f[0]).files&&$('f_'+f[0]).files[0];});
- for(var i=0;i<pending.length;i++){var f=pending[i],file=$('f_'+f[0]).files[0];data[f[0]]=await uploadFinanceFile(file,folder);}
+ var paths={};
+ for(var i=0;i<pending.length;i++){var f=pending[i],file=$('f_'+f[0]).files[0];paths[f[0]]=await uploadFinanceFile(file,folder,projectId);}
+ return paths;
 }
 function genericForm(p,key){
  return '<section class="panel"><h3 id="recordFormTitle">New record</h3><p class="hint">Financial changes are recorded in the institutional audit trail.</p><form id="recordForm"><input id="recordId" type="hidden"><div class="fieldgrid">'+p.fields.map(fieldHtml).join('')+'</div><div class="form-actions"><button class="btn primary" type="submit">Save record</button><button class="btn light" id="clearRecord" type="button">Clear form</button></div><div id="formStatus" class="status"></div></form></section>';
@@ -214,17 +220,36 @@ async function renderModule(key){
    $('recordForm').onsubmit=async function(ev){
      ev.preventDefault();var data={},recordId=$('recordId').value;
      p.fields.forEach(function(f){var el=$('f_'+f[0]);if(!el||f[2]==='file')return;var v=f[2]==='checkbox'?el.checked:el.value;if(f[2]==='checkbox'||v!=='')data[f[0]]=v;});
-     try{await uploadFinanceFiles(data,key,p.fields);}catch(uploadError){msg('formStatus',uploadError.message,'error');return;}
      if(key==='milestones')data.updated_by=currentUser.id;
      if(!recordId){
        if(key==='budgets')data.created_by=currentUser.id;
        if(key==='procurement')data.requested_by=currentUser.id;
-       if(key==='projects'){data.created_by=currentUser.id;if(appRole==='PROJECT_MANAGER')data.project_manager=currentUser.id;else if(!data.project_manager)delete data.project_manager;}
+       if(key==='projects')data.created_by=currentUser.id;
        if(key==='journals')data.created_by=currentUser.id;
      }
-     var x=recordId?await db.from(p.table).update(data).eq('id',recordId):await db.from(p.table).insert(data);
-     msg('formStatus',x.error?x.error.message:(recordId?'Record updated.':'Record saved.'),x.error?'error':'good');
-     if(!x.error){$('recordForm').reset();$('recordId').value='';$('recordFormTitle').textContent='New record';await loadRows(p);}
+     var save=recordId
+       ? await db.from(p.table).update(data).eq('id',recordId)
+       : await db.from(p.table).insert(data).select('id').single();
+     if(save.error){msg('formStatus',save.error.message,'error');return;}
+     var savedId=recordId||(save.data&&save.data.id);
+     var fileFields=p.fields.filter(function(f){return f[2]==='file'&&$('f_'+f[0])&&$('f_'+f[0]).files&&$('f_'+f[0]).files[0];});
+     if(fileFields.length){
+       var uploaded={};
+       try{uploaded=await uploadFinanceFiles(data,key,p.fields,savedId);}
+       catch(uploadError){msg('formStatus','Record saved, but the document could not be uploaded: '+uploadError.message,'error');await loadRows(p);return;}
+       if(Object.keys(uploaded).length){
+         if(key==='milestones')uploaded.updated_by=currentUser.id;
+         var attach=await db.from(p.table).update(uploaded).eq('id',savedId);
+         if(attach.error){
+           var objectPaths=Object.keys(uploaded).filter(function(k){return k!=='updated_by';}).map(function(k){return uploaded[k];});
+           if(objectPaths.length)await db.storage.from('finance-private-documents').remove(objectPaths);
+           msg('formStatus','Record saved, but its document reference could not be attached: '+attach.error.message,'error');
+           await loadRows(p);return;
+         }
+       }
+     }
+     msg('formStatus',recordId?'Record updated.':'Record saved.', 'good');
+     $('recordForm').reset();$('recordId').value='';$('recordFormTitle').textContent='New record';await loadRows(p);
    };
  }
  $('refreshRows').onclick=function(){loadRows(p);};
@@ -239,7 +264,7 @@ async function loadRows(p){
  var workflow=(p.table==='finance_budgets'||p.table==='finance_procurement_requests');
  $('recordTable').innerHTML='<div class="tablewrap"><table><thead><tr>'+p.columns.map(function(col){return '<th>'+esc(col.replace(/_/g,' '))+'</th>';}).join('')+((canWrite||workflow&&canApprove)?'<th>Actions</th>':'')+'</tr></thead><tbody>'+rows.map(function(row){var action='';
    if(canWrite)action+='<button class="btn light" data-edit="'+esc(row.id)+'">Edit</button> ';
-   if(workflow&&canWrite&&row[p.table==='finance_budgets'?'budget_status':'request_status']==='DRAFT')action+='<button class="btn primary" data-submit="'+esc(row.id)+'">Submit</button> ';
+   if(workflow&&canWrite&&['DRAFT','REJECTED'].includes(row[p.table==='finance_budgets'?'budget_status':'request_status']))action+='<button class="btn primary" data-submit="'+esc(row.id)+'">Submit / resubmit</button> ';
    if(workflow&&canApprove&&row[p.table==='finance_budgets'?'budget_status':'request_status']==='SUBMITTED'){
      var creator=p.table==='finance_budgets'?row.created_by:row.requested_by;
      if(creator!==currentUser.id)action+='<button class="btn primary" data-approve="'+esc(row.id)+'">Approve</button> <button class="btn danger" data-reject="'+esc(row.id)+'">Reject</button>';
