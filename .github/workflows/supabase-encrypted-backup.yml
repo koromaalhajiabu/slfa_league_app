@@ -41,7 +41,8 @@ jobs:
               exit 1
               ;;
           esac
-          mkdir -m 700 -p "$BACKUP_DIR"
+          mkdir -p "$BACKUP_DIR"
+          chmod 700 "$BACKUP_DIR"
 
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
