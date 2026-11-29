@@ -75,7 +75,7 @@ var demoRows={
  budgets:[{fiscal_year:'2027',department:'National Teams',funding_source:'Illustrative source',currency:'SLE',total_amount:'2,500,000.00',budget_status:'DRAFT'},{fiscal_year:'2027',department:'Competitions',funding_source:'Illustrative source',currency:'SLE',total_amount:'1,800,000.00',budget_status:'SUBMITTED'}],
  suppliers:[{supplier_name:'Illustrative supplier Ltd',contact_person:'Sample Contact',email:'example.invalid',phone:'000000',supplier_status:'UNDER_REVIEW'}],
  procurement:[{request_reference:'DEMO-PR-001',department:'National Teams',request_title:'Illustrative team travel',estimated_amount:'350000',currency:'SLE',priority:'HIGH',request_status:'SUBMITTED'}],
- projects:[{project_code:'DEMO-P-001',project_title:'Illustrative regional football development',funding_partner:'Example Partner',start_date:'2027-01-01',end_date:'2027-12-31',approved_budget:'900000',currency:'SLE',project_status:'PLANNING'}],
+ budgetlines:[{budget_id:'Illustrative 2027',line_description:'Training camp allocation',allocated_amount:'750000',revised_amount:'750000'}],procurementitems:[{request_id:'DEMO-PR-001',item_description:'Illustrative transport service',quantity:'1',unit:'contract',estimated_unit_cost:'350000'}],milestones:[{project_id:'DEMO-P-001',milestone_title:'Regional coordination completed',due_date:'2027-03-31',completion_percent:'25',milestone_status:'IN_PROGRESS',progress_notes:'Illustrative only'}],projects:[{project_code:'DEMO-P-001',project_title:'Illustrative regional football development',funding_partner:'Example Partner',start_date:'2027-01-01',end_date:'2027-12-31',approved_budget:'900000',currency:'SLE',project_status:'PLANNING'}],
  journals:[{entry_reference:'DEMO-JV-001',entry_date:'2027-01-05',description:'Illustrative balanced journal',entry_status:'DRAFT'}]
 };
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -202,7 +202,7 @@ async function renderModule(key){
      if(!recordId){
        if(key==='budgets')data.created_by=currentUser.id;
        if(key==='procurement')data.requested_by=currentUser.id;
-       if(key==='projects')data.created_by=currentUser.id;
+       if(key==='projects'){data.created_by=currentUser.id;if(appRole==='PROJECT_MANAGER')data.project_manager=currentUser.id;}
        if(key==='journals')data.created_by=currentUser.id;
      }
      var x=recordId?await db.from(p.table).update(data).eq('id',recordId):await db.from(p.table).insert(data);
