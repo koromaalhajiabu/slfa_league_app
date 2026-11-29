@@ -134,6 +134,22 @@ async function uploadPrivateFiles(data,key,fields){
 async function fillLookups(){
  var sels=document.querySelectorAll('[data-lookup]');
  for(var s of sels){var bits=s.dataset.lookup.split('|'),r=await db.from(bits[0]).select('id,'+bits[1]).order(bits[1]).limit(300);if(r.error){s.innerHTML='<option value="">Options unavailable</option>';continue;}s.innerHTML='<option value="">Select…</option>'+(r.data||[]).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x[bits[1]])+'</option>';}).join('');}
+ var domestic=$('f_domestic_player_id');
+ if(domestic){domestic.addEventListener('change',async function(){
+  if(!domestic.value)return;
+  var result=await db.from('club_squad').select('player_name,date_of_birth,position,nationality,club_id').eq('id',domestic.value).maybeSingle();
+  if(result.error||!result.data)return;
+  var player=result.data;
+  if($('f_player_name'))$('f_player_name').value=player.player_name||'';
+  if($('f_date_of_birth'))$('f_date_of_birth').value=player.date_of_birth||'';
+  if($('f_position'))$('f_position').value=player.position||'';
+  if($('f_nationality'))$('f_nationality').value=player.nationality||'Sierra Leone';
+  if(player.club_id&&$('f_current_club_id'))$('f_current_club_id').value=player.club_id;
+  if(player.club_id&&$('f_current_club_name')){
+   var club=await db.from('league_clubs').select('club_name').eq('id',player.club_id).maybeSingle();
+   if(club.data)$('f_current_club_name').value=club.data.club_name;
+  }
+ });}
 }
 async function addAccessPanel(){
  var r=await db.from('user_profiles').select('id,full_name,email,system_role,status').eq('status','Active').order('full_name').limit(300);
