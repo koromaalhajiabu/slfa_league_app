@@ -67,8 +67,8 @@ Static repository checks do not replace authenticated browser tests, security re
 Koroma Leone Tech packages the work as three separately procurable products. The SLFA may evaluate, purchase, deploy and support any one without purchasing the others.
 
 - [SLFA League Management & Engagement](sales/league-management.html) — existing League App capabilities and match-operation workflows; target-environment readiness must be verified.
-- [National Teams Operations Management](sales/national-teams.html) — deployed login portal for call-ups, camps, travel, staff, restricted clearance and equipment; awaiting first SLFA Super Admin onboarding and operational sign-off.
-- [Finance & Development Project Management](sales/finance-development.html) — deployed login portal for budgets, procurement, projects and financial controls; awaiting first SLFA Super Admin onboarding and operational sign-off.
+- [National Teams Operations Management](sales/national-teams.html) — deployed login portal for call-ups, camps, travel, staff, restricted clearance and equipment; Super Admin-only module invitations are available, with first SLFA Super Admin appointment and operational sign-off still required.
+- [Finance & Development Project Management](sales/finance-development.html) — deployed login portal for budgets, procurement, projects and financial controls; Super Admin-only module invitations are available, with first SLFA Super Admin appointment and operational sign-off still required.
 - [Open National Teams portal](https://koromaalhajiabu.github.io/slfa_league_app/national-teams.html).
 - [Open Finance portal](https://koromaalhajiabu.github.io/slfa_league_app/finance-management.html).
 - [Product portfolio landing page](sales/index.html).
