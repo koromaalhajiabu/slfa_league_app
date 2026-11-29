@@ -1961,3 +1961,29 @@ end;
 $function$;
 
 revoke all on function private.enforce_finance_record_integrity() from public, anon, authenticated;
+
+-- Super Admin access to operational clearance outcomes does not grant clinical-note access.
+-- Clinical access requires a dedicated non-administrator Medical Officer account.
+create or replace function public.is_slfa_medical_officer()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $function$
+  select coalesce(
+    public.app_role() is not null
+    and public.app_role() not in ('DEVELOPER','SUPER_ADMIN')
+    and exists (
+      select 1
+      from public.slfa_module_access a
+      where a.user_id=(select auth.uid())
+        and a.application_key='NATIONAL_TEAMS'
+        and a.role_key='NT_MEDICAL_OFFICER'
+        and a.access_status='ACTIVE'
+    ),
+    false
+  );
+$function$;
+revoke all on function public.is_slfa_medical_officer() from public, anon;
+grant execute on function public.is_slfa_medical_officer() to authenticated;
