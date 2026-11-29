@@ -105,3 +105,5 @@ The following tests are still outstanding because the current project has no iso
 **Not production approved.** The development branch contains stronger migration-source controls, but authenticated role tests, isolated database execution, private Storage tests, backup restoration and SLFA acceptance are mandatory before live use.
 
 Prepared by **Koroma Leone Tech**.
+
+**Scope caveat:** The current `NT_MEDICAL_OFFICER` role is application-wide. Every active account with that role can access the clinical notes for all national-team events. If the SLFA requires a medical officer to be limited to particular squads or events, team/event-scoped assignments and corresponding RLS/Storage checks must be added before production deployment.
