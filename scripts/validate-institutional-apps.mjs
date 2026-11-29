@@ -66,3 +66,34 @@ if (!/drop constraint if exists user_profiles_status_check/i.test(onboardingMigr
   throw new Error('Pending invited staff profile status repair is missing or incomplete.');
 }
 console.log('Validated the auth onboarding status constraint repair.');
+
+const invitationMigrationPath = 'supabase/migrations/20261129060000_slfa_module_staff_invitations.sql';
+const invitationMigration = fs.readFileSync(invitationMigrationPath, 'utf8');
+for (const required of [
+  'public.slfa_module_invitations',
+  'public.assign_slfa_module_invitation()',
+  'public.activate_slfa_module_invitation()',
+  'zz_assign_slfa_module_invitation',
+  'zz_activate_slfa_module_invitation'
+]) {
+  if (!invitationMigration.includes(required)) {
+    throw new Error('Module-only onboarding migration is missing: ' + required);
+  }
+}
+
+const invitationFunctionPath = 'supabase/functions/send-module-staff-invitation/index.ts';
+const invitationFunction = fs.readFileSync(invitationFunctionPath, 'utf8');
+if (!/Only an active SLFA Super Admin can invite module-only staff/.test(invitationFunction) ||
+    !/inviteUserByEmail/.test(invitationFunction) ||
+    !/auth\.resend\(\s*\{\s*type:\s*"signup"/.test(invitationFunction)) {
+  throw new Error('Module invitation edge function is missing the Super Admin and Auth invitation controls.');
+}
+
+for (const file of htmlFiles) {
+  const html = fs.readFileSync(file, 'utf8');
+  if (!/db\.functions\.invoke\('send-module-staff-invitation'/.test(html)) {
+    throw new Error(file + ': Super Admin module-only invitation control is missing.');
+  }
+}
+
+console.log('Validated module-only invitation schema, Auth triggers, Edge Function guard and both portal invitation controls.');

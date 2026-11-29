@@ -176,20 +176,56 @@ function genericForm(p,key){
 }
 async function addAccessPanel(){
  var r=await db.from('user_profiles').select('id,full_name,email,system_role,status').eq('status','Active').order('full_name').limit(300);
- var users=(r.data||[]).filter(function(u){return String(u.system_role).toUpperCase()!=='DEVELOPER';});
- $('pageContent').innerHTML='<section class="panel"><h3>Finance role assignment</h3><p class="hint">Only the SLFA Super Admin can assign finance permissions. Developer accounts cannot be granted financial access.</p><div class="fieldgrid"><div class="field full"><label for="accessUser">Active SLFA account</label><select id="accessUser"><option value="">Select user</option>'+users.map(function(u){return '<option value="'+esc(u.id)+'">'+esc((u.full_name||u.email)+' · '+u.system_role)+'</option>';}).join('')+'</select></div><div class="field"><label for="accessRole">Finance role</label><select id="accessRole">'+['FINANCE_ADMIN','ACCOUNTANT','PROCUREMENT_OFFICER','PROJECT_MANAGER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></div><div class="field"><label for="accessStatus">Access status</label><select id="accessStatus"><option>ACTIVE</option><option>SUSPENDED</option><option>REVOKED</option></select></div></div><div class="form-actions"><button class="btn primary" id="saveAccess">Save access</button></div><div id="accessStatusMsg" class="status"></div></section><section class="panel"><h3>Current access assignments</h3><div id="accessList" class="muted">Loading…</div></section>';
- $('saveAccess').onclick=async function(){var uid=$('accessUser').value;if(!uid){msg('accessStatusMsg','Select a user.','error');return;}var x=await db.from('slfa_module_access').upsert({user_id:uid,application_key:'FINANCE',role_key:$('accessRole').value,access_status:$('accessStatus').value,assigned_by:currentUser.id},{onConflict:'user_id,application_key'});msg('accessStatusMsg',x.error?x.error.message:'Finance access updated.',x.error?'error':'good');loadAccessList();};loadAccessList();
+ var users=(r.data||[]).filter(function(u){return String(u.system_role).toUpperCase()!=='DEVELOPER'&&u.id!==currentUser.id;});
+ var roles=['FINANCE_ADMIN','ACCOUNTANT','PROCUREMENT_OFFICER','PROJECT_MANAGER','INTERNAL_AUDITOR','EXECUTIVE_APPROVER'];
+ $('pageContent').innerHTML=
+ '<section class="panel"><h3>Invite Finance staff</h3><p class="hint">Invite a new person directly into a Finance-only account. They receive no League role. Access becomes active only after they confirm their email.</p><div class="fieldgrid">'
+ +'<div class="field"><label for="moduleInviteName">Full name</label><input id="moduleInviteName" maxlength="160" autocomplete="name"></div>'
+ +'<div class="field"><label for="moduleInviteEmail">Email address</label><input id="moduleInviteEmail" type="email" maxlength="254" autocomplete="email"></div>'
+ +'<div class="field full"><label for="moduleInviteRole">Finance role</label><select id="moduleInviteRole">'+roles.map(function(x){return '<option value="'+x+'">'+esc(roleNames[x]||x)+'</option>';}).join('')+'</select></div>'
+ +'</div><div class="form-actions"><button class="btn primary" id="sendModuleInvite" type="button">Send staff invitation</button></div><div id="moduleInviteStatus" class="status" aria-live="polite"></div></section>'
+ +'<section class="panel"><h3>Assign an existing active SLFA account</h3><p class="hint">Use this for a person who already has an active SLFA login. Developer accounts are excluded.</p><div class="fieldgrid"><div class="field full"><label for="accessUser">Active SLFA account</label><select id="accessUser"><option value="">Select user</option>'+users.map(function(u){return '<option value="'+esc(u.id)+'">'+esc((u.full_name||u.email)+' · '+u.system_role)+'</option>';}).join('')+'</select></div><div class="field"><label for="accessRole">Finance role</label><select id="accessRole">'+roles.map(function(x){return '<option value="'+x+'">'+esc(x)+'</option>';}).join('')+'</select></div><div class="field"><label for="accessStatus">Access status</label><select id="accessStatus"><option>ACTIVE</option><option>SUSPENDED</option><option>REVOKED</option></select></div></div><div class="form-actions"><button class="btn primary" id="saveAccess" type="button">Save access</button></div><div id="accessStatusMsg" class="status" aria-live="polite"></div></section>'
+ +'<section class="panel"><h3>Current access assignments</h3><div id="accessList" class="muted">Loading…</div></section>'
+ +'<section class="panel"><h3>Module invitations</h3><div id="moduleInvitationList" class="muted">Loading…</div></section>';
+ $('sendModuleInvite').onclick=async function(){
+   var name=$('moduleInviteName').value.trim(),email=$('moduleInviteEmail').value.trim().toLowerCase(),role=$('moduleInviteRole').value,button=$('sendModuleInvite');
+   if(name.length<2||!email){msg('moduleInviteStatus','Enter the staff member’s full name and valid email address.','error');return;}
+   button.disabled=true;msg('moduleInviteStatus','Preparing secure invitation…');
+   try{
+     var result=await db.functions.invoke('send-module-staff-invitation',{body:{applicationKey:'FINANCE',roleKey:role,fullName:name,email:email}});
+     if(result.error)throw result.error;
+     if(result.data&&result.data.error)throw new Error(result.data.error);
+     msg('moduleInviteStatus',(result.data&&result.data.message)||'Invitation sent. The account activates after email confirmation.','good');
+     $('moduleInviteName').value='';$('moduleInviteEmail').value='';
+     await loadAccessList();
+   }catch(error){msg('moduleInviteStatus',error.message||'The module invitation could not be sent.','error');}
+   finally{button.disabled=false;}
+ };
+ $('saveAccess').onclick=async function(){
+   var uid=$('accessUser').value;
+   if(!uid){msg('accessStatusMsg','Select an active SLFA account.','error');return;}
+   var x=await db.from('slfa_module_access').upsert({user_id:uid,application_key:'FINANCE',role_key:$('accessRole').value,access_status:$('accessStatus').value,assigned_by:currentUser.id},{onConflict:'user_id,application_key'});
+   msg('accessStatusMsg',x.error?x.error.message:'Finance access updated.',x.error?'error':'good');
+   await loadAccessList();
+ };
+ await loadAccessList();
 }
 async function loadAccessList(){
  var r=await db.from('slfa_module_access').select('user_id,role_key,access_status,created_at').eq('application_key','FINANCE').order('created_at',{ascending:false});
- if(r.error){$('accessList').textContent=r.error.message;return;}
- var ids=(r.data||[]).map(function(x){return x.user_id;});
- if(!ids.length){$('accessList').innerHTML='<div class="empty">No Finance access has been assigned yet.</div>';return;}
- var us=await db.from('user_profiles').select('id,full_name,email').in('id',ids);
- if(us.error){$('accessList').textContent=us.error.message;return;}
- var map={};(us.data||[]).forEach(function(u){map[u.id]=u;});
- $('accessList').innerHTML='<div class="tablewrap"><table><thead><tr><th>User</th><th>Account UUID</th><th>Role</th><th>Status</th></tr></thead><tbody>'+(r.data||[]).map(function(x){var u=map[x.user_id]||{};return '<tr><td>'+esc(u.full_name||u.email||x.user_id)+'</td><td><code>'+esc(x.user_id)+'</code></td><td>'+esc(x.role_key)+'</td><td>'+esc(x.access_status)+'</td></tr>';}).join('')+'</tbody></table></div><p class="hint">The Finance Admin uses the Account UUID to assign a project manager to a project. Only active accounts with the Finance Project Manager role are accepted by the database.</p>';
+ if(r.error){$('accessList').textContent=r.error.message;}
+ else{
+   var ids=(r.data||[]).map(function(x){return x.user_id;}),us=ids.length?await db.from('user_profiles').select('id,full_name,email').in('id',ids):{data:[],error:null};
+   if(us.error){$('accessList').textContent=us.error.message;}
+   else{
+     var map={};(us.data||[]).forEach(function(u){map[u.id]=u;});
+     $('accessList').innerHTML=ids.length?'<div class="tablewrap"><table><thead><tr><th>User</th><th>Account UUID</th><th>Role</th><th>Status</th></tr></thead><tbody>'+(r.data||[]).map(function(x){var u=map[x.user_id]||{};return '<tr><td>'+esc(u.full_name||u.email||x.user_id)+'</td><td><code>'+esc(x.user_id)+'</code></td><td>'+esc(x.role_key)+'</td><td>'+esc(x.access_status)+'</td></tr>';}).join('')+'</tbody></table></div><p class="hint">Use the account UUID when assigning project managers to projects.</p>':'<div class="empty">No Finance access has been assigned yet.</div>';
+   }
+ }
+ var invitations=await db.from('slfa_module_invitations').select('email,full_name,role_key,invitation_status,email_delivery_status,email_sent_at,email_delivery_error,created_at').eq('application_key','FINANCE').order('created_at',{ascending:false}).limit(100);
+ if(invitations.error){$('moduleInvitationList').textContent=invitations.error.message;return;}
+ $('moduleInvitationList').innerHTML=(invitations.data||[]).length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Account</th><th>Email delivery</th></tr></thead><tbody>'+(invitations.data||[]).map(function(x){return '<tr><td>'+esc(x.full_name)+'</td><td>'+esc(x.email)+'</td><td>'+esc(x.role_key)+'</td><td>'+esc(x.invitation_status)+'</td><td>'+esc(x.email_delivery_status)+(x.email_delivery_error?' · '+esc(x.email_delivery_error):'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No module-only invitations have been sent.</div>';
 }
+
 async function loadRows(p){
  var canWrite=allow(p.writeRoles),canApprove=allow(['FINANCE_ADMIN','EXECUTIVE_APPROVER']);
  var r=await db.from(p.table).select('*').order('created_at',{ascending:false}).limit(100);
