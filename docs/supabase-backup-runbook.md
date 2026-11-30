@@ -7,9 +7,7 @@
 
 ## Operational status
 
-The workflow source and Storage backup/restore utilities are committed to the repository, but this is **not an active backup control until the required GitHub Actions secrets are configured and a successful run creates an encrypted artifact**. Do not describe the system as backed up before that evidence exists.
-
-The workflow runs daily at 02:17 UTC and can be started manually. Missing secrets deliberately fail the workflow instead of producing a green run that silently skipped the backup.
+The repository contains a scheduled encrypted database-and-Storage export workflow plus tested Storage backup/restore utilities. The workflow runs daily at 02:17 UTC and can also be started manually. The workflow definition is not proof of a completed backup: do not report coverage until a successful Actions run, an encrypted artifact, the uploaded object manifest and an independently held passphrase have been verified. Missing required secrets deliberately fail the workflow rather than silently skipping the export.
 
 ## Required repository Actions secrets
 
@@ -20,6 +18,17 @@ In GitHub, open **Settings → Secrets and variables → Actions** and create:
 3. **BACKUP_ENCRYPTION_PASSPHRASE** — a unique high-entropy passphrase of at least 32 characters. Generate it locally, for example with openssl rand -base64 48. Store it in a password manager and a separate secure recovery location.
 
 The public project API URL is deliberately set in the workflow as https://ticcaervmjdzbprdpxxv.supabase.co; it is not a secret. The workflow uses a pinned Supabase setup action and the CLI v3 maintenance line. It uses the current supabase db dump --remote=<connection-url> form rather than the deprecated --db-url flag.
+
+### Optional independent off-site destination
+
+For a durable second copy, configure an S3-compatible bucket in a separate storage account (for example, an independently administered Cloudflare R2 or AWS S3 account). Create a dedicated access key limited to writing objects into the SLFA backup prefix. Add these optional GitHub Actions secrets:
+
+- `BACKUP_S3_ENDPOINT_URL` — HTTPS S3 API endpoint, without a path or query.
+- `BACKUP_S3_BUCKET` — destination bucket name.
+- `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY` — the dedicated write key pair.
+- `BACKUP_S3_REGION` — optional; use `auto` for providers that require it, such as R2, or the region assigned by the provider.
+
+Configure all four core S3 secrets together or leave all four empty. The workflow uploads only the encrypted archive and checksum to `slfa-league-app/<workflow-run-id>/`, then verifies the remote archive bytes. A partial configuration fails the workflow. If no S3 destination is configured, the workflow emits a warning and retains only the temporary GitHub artifact; that is not an independent off-site backup. Keep the encryption passphrase separate from both storage accounts.
 
 **Do not send secrets to anyone.** GitHub secrets can be created from the Settings screen without exposing their values in this conversation.
 
@@ -49,7 +58,7 @@ The Storage API backup contains bucket definitions and file objects, but not the
 6. Keep the passphrase separate from the archive and restrict who can download the artifact.
 7. Record the backup run ID, UTC completion time, ciphertext SHA-256, off-site location and responsible custodian in the operational backup register.
 
-GitHub Actions artifacts are temporary transport copies and expire after 14 days. They are not the long-term backup location. Because the repository is public, treat artifacts as publicly downloadable ciphertext; encryption strength and separate passphrase custody are essential. Use an independent, access-controlled off-site storage account for the durable copy. Do not rely on a second folder or bucket in the same Supabase project as the only off-site copy.
+GitHub Actions artifacts are temporary transport copies and are configured to expire after 90 days (subject to the repository's maximum-retention setting). They are not the long-term backup location. Because the repository is public, treat artifacts as publicly downloadable ciphertext; encryption strength and separate passphrase custody are essential. Use the optional independent S3-compatible destination for the durable copy. Do not rely on a second folder or bucket in the same Supabase project as the only off-site copy.
 
 ## Restore drill — mandatory before production
 
@@ -76,7 +85,8 @@ The restore operator must review the SQL dump and apply the documented privilege
 
 ## Retention and operating controls
 
-- GitHub artifact retention is 14 days only. Download each successful artifact to independent off-site storage and apply an SLFA-approved retention schedule.
+- GitHub artifact retention is configured for 90 days as a temporary recovery convenience, subject to the repository's retention ceiling. It is not the durable copy.
+- Configure and verify the independent S3-compatible destination, or manually move each successful encrypted artifact to a separate access-controlled storage account.
 - Keep at least one recent encrypted copy and one older recovery copy, subject to the organisation's retention policy.
 - Store the encryption passphrase separately from the artifact. Two custodians should be able to recover it under a documented emergency process.
 - Test database and file restoration at least quarterly and after major schema/storage changes.
