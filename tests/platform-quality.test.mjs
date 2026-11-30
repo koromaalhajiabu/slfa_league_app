@@ -312,11 +312,14 @@ test('new supporter and match browsing controls are translated in all supported 
   const dictionary = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
   for (const phrase of [
     'No clubs followed yet. Save a club with the star in Teams.', 'No players followed yet. Save players from the Players directory.', 'Upcoming fixtures involving your followed clubs will appear here.' , 'Browse by date', 'All dates', 'Your followed teams',
-    'Followed clubs & players', 'Quick table preview', 'View full official table'
+    'Followed clubs & players', 'Quick table preview', 'View full official table',
+    'See your saved clubs, followed players and upcoming club fixtures.', 'Load followed clubs and players', 'Followed clubs and players'
   ]) assert.ok(dictionary.includes(phrase), 'Missing translation key: ' + phrase);
   assert.match(dictionary, /Object\.assign\(DICT\.kri,[\s\S]*?Browse by date/);
   assert.match(dictionary, /Object\.assign\(DICT\.fr,[\s\S]*?Browse by date/);
   assert.match(dictionary, /Object\.assign\(DICT\.ar,[\s\S]*?Browse by date/);
+  assert.ok(dictionary.includes('Luk yu klob dɛn we yu sev, pleya dɛn we yu de fala, ɛn mach dɛn we yu klob dɛn get we de kam.'));
+  assert.ok(dictionary.includes('Lod klob ɛn pleya dɛn we yu de fala'));
 });
 
 
@@ -600,10 +603,10 @@ test('Arabic translation covers privacy, public help, account data and staff ope
   ];
   for (const pageName of pages) {
     const page = fs.readFileSync(path.join(ROOT, pageName), 'utf8');
-    assert.ok(page.includes('i18n.js?v=33'), pageName + ' must load the current shared language dictionary');
+    assert.ok(page.includes(pageName === 'index.html' ? 'i18n.js?v=34' : 'i18n.js?v=33'), pageName + ' must load the current shared language dictionary');
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('i18n.js?v=33'));
+  assert.ok(sw.includes('i18n.js?v=34'));
   assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
 });
 
@@ -682,10 +685,10 @@ test('French translation covers privacy, help, account data and all staff operat
   ];
   for (const pageName of pages) {
     const page = fs.readFileSync(path.join(ROOT, pageName), 'utf8');
-    assert.ok(page.includes('i18n.js?v=33'), pageName + ' must load the expanded French dictionary');
+    assert.ok(page.includes(pageName === 'index.html' ? 'i18n.js?v=34' : 'i18n.js?v=33'), pageName + ' must load the expanded French dictionary');
   }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('i18n.js?v=33'));
+  assert.ok(sw.includes('i18n.js?v=34'));
   assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
 });
 

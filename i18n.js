@@ -5132,6 +5132,25 @@
     "GD": "ف.أ"
   });
 
+
+  // Home dashboard supporter introduction and action labels.
+  // These exact keys are inserted dynamically by home-dashboard.js.
+  Object.assign(DICT.fr, {
+    "See your saved clubs, followed players and upcoming club fixtures.": "Consultez vos clubs enregistrés, les joueurs que vous suivez et les prochains matchs de vos clubs.",
+    "Load followed clubs and players": "Charger les clubs et les joueurs suivis",
+    "Followed clubs and players": "Clubs et joueurs suivis"
+  });
+  Object.assign(DICT.kri, {
+    "See your saved clubs, followed players and upcoming club fixtures.": "Luk yu klob dɛn we yu sev, pleya dɛn we yu de fala, ɛn mach dɛn we yu klob dɛn get we de kam.",
+    "Load followed clubs and players": "Lod klob ɛn pleya dɛn we yu de fala",
+    "Followed clubs and players": "Klob ɛn pleya dɛn we yu de fala"
+  });
+  Object.assign(DICT.ar, {
+    "See your saved clubs, followed players and upcoming club fixtures.": "اطّلع على الأندية التي حفظتها واللاعبين الذين تتابعهم ومباريات أنديتك القادمة.",
+    "Load followed clubs and players": "تحميل الأندية واللاعبين الذين تتابعهم",
+    "Followed clubs and players": "الأندية واللاعبون الذين تتابعهم"
+  });
+
   var current = lang();
   var table = DICT[current] || null;
   // Compile translation lookups once. A single phrase matcher avoids scanning
