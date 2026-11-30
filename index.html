@@ -172,7 +172,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 @media(prefers-reduced-motion:no-preference){.hero,.slfa-home-dashboard{animation:kltSlfaIn .55s cubic-bezier(.2,.75,.25,1) both}}
 @keyframes kltSlfaIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 </style>
-<meta name="klt-dashboard-version" content="2026-11-22-premium-v3">
+<meta name="klt-dashboard-version" content="2026-11-30-navigation-performance-v1">
 <link rel="preload" as="style" href="cosmic-theme.css?v=15" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="cosmic-theme.css?v=15"></noscript>
   <link rel="stylesheet" href="portal-visibility-fix.css?v=6">
 <style id="slfa-public-hide-developer-theme">/* Developer theme controls must never appear in the public viewer, including when an older cached script attempts to inject them. */#slfaThemeControls,#slfaThemeStatus,#slfaThemeSelect,#slfaAccentColor,#slfaThemePublish{display:none!important;visibility:hidden!important;pointer-events:none!important}</style>
@@ -592,7 +592,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 })();
 </script>
 <script src="match-minute-format.js?v=1"></script>
-<script src="public.js?v=104"></script>
+<script src="public.js?v=105"></script>
 <script src="match-centre.js?v=97"></script>
 <script>
 /* Load secondary public modules only when requested. Core match and public data
@@ -722,6 +722,29 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: timeout });
     else window.setTimeout(fn, fallback);
   }
+  // Download first-use section assets during idle time so taps do not wait on
+  // GitHub Pages network round-trips. Scripts are prefetched, never executed.
+  var warmedSectionAssets = Object.create(null);
+  function warmSectionResources() {
+    var assets = [
+      ['league-pages.js?v=83', 'script'], ['league-pages.css?v=7', 'style'],
+      ['football-intelligence.js?v=2', 'script'], ['football-intelligence.css?v=1', 'style'],
+      ['player-directory.js?v=7', 'script'], ['player-directory.css?v=2', 'style'],
+      ['competition-history.js?v=2', 'script'], ['competition-history.css?v=1', 'style'],
+      ['player-stats.css?v=2', 'style'], ['public-sections-contrast.css?v=1', 'style'],
+      ['news-centre.css?v=1', 'style']
+    ];
+    assets.forEach(function (asset) {
+      var href = asset[0];
+      if (warmedSectionAssets[href]) return;
+      warmedSectionAssets[href] = true;
+      var link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = href;
+      link.setAttribute('as', asset[1]);
+      document.head.appendChild(link);
+    });
+  }
   function afterFirstPaint(fn) {
     window.requestAnimationFrame(function () {
       window.requestAnimationFrame(fn);
@@ -741,6 +764,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
   }
   afterFirstPaint(function () {
     idle(function () { loadScript('home-dashboard.js?v=10').catch(function () {}); }, 1400, 450);
+    idle(warmSectionResources, 5000, 2400);
     scheduleCosmicTheme();
   });
 
