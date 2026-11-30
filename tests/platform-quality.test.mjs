@@ -715,3 +715,38 @@ test('Public navigation defers analytics, avoids rebuilding Teams after favourit
   assert.ok(sw.includes('./public.js?v=108'));
   assert.ok(sw.includes('./home-dashboard.js?v=11'));
 });
+
+
+test('encrypted backup workflow covers database and Storage exports, encryption, and optional off-site verification', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/supabase-encrypted-backup.yml'), 'utf8');
+  const storageBackup = fs.readFileSync(path.join(ROOT, 'scripts/supabase-storage-backup.mjs'), 'utf8');
+  const storageRestore = fs.readFileSync(path.join(ROOT, 'scripts/supabase-storage-restore.mjs'), 'utf8');
+  assert.match(workflow, /schedule:[\s\S]*cron: "17 2 \* \* \*"/);
+  assert.match(workflow, /SUPABASE_DB_URL/);
+  assert.match(workflow, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(workflow, /BACKUP_ENCRYPTION_PASSPHRASE/);
+  assert.match(workflow, /supabase db dump[\s\S]*--role-only/);
+  assert.match(workflow, /scripts\/supabase-storage-backup\.mjs/);
+  assert.match(workflow, /--symmetric --cipher-algo AES256/);
+  assert.match(workflow, /--decrypt[\s\S]*cmp --silent/);
+  assert.match(workflow, /BACKUP_S3_ENDPOINT_URL/);
+  assert.match(workflow, /aws s3 cp[\s\S]*--endpoint-url/);
+  assert.match(workflow, /head-object[\s\S]*ContentLength/);
+  assert.match(workflow, /retention-days: 90/);
+  assert.match(workflow, /No S3-compatible off-site destination is configured/);
+  assert.match(storageBackup, /sha256/);
+  assert.match(storageRestore, /checksum mismatch/);
+});
+
+test('Developer reliability panel links the backup workflow without claiming that recovery has passed', () => {
+  const admin = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+  assert.match(admin, /actions\/workflows\/supabase-encrypted-backup\.yml/);
+  assert.match(admin, /latest workflow run succeeded and an encrypted artifact exists/);
+  assert.match(admin, /Restore drill: not completed/);
+});
+
+test('Audit Trail front-end access matches the database Developer and Super Admin allowlist', () => {
+  const audit = fs.readFileSync(path.join(ROOT, 'audit-trail.js'), 'utf8');
+  assert.match(audit, /\['DEVELOPER','SUPER_ADMIN'\]\.indexOf\(role\)<0/);
+  assert.doesNotMatch(audit, /\['DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN'\]/);
+});
