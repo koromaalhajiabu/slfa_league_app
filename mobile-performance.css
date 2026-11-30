@@ -77,3 +77,33 @@
     backdrop-filter: none !important;
   }
 }
+
+
+/* Final mobile rendering pass: let the browser skip off-screen repeated cards.
+   Intrinsic sizes reserve approximate space until each card approaches the viewport,
+   then the browser remembers its measured size to reduce subsequent layout changes. */
+@media (max-width: 900px), (hover: none), (pointer: coarse) {
+  html body .slfa-mc-card {
+    content-visibility: auto !important;
+    contain-intrinsic-size: auto 238px;
+    box-shadow: none !important;
+  }
+  html body .pd-card,
+  html body .team,
+  html body .slfa-lp-club,
+  html body .slfa-lp-player-card {
+    content-visibility: auto !important;
+    contain-intrinsic-size: auto 112px;
+    box-shadow: none !important;
+  }
+  html body .news-card {
+    content-visibility: auto !important;
+    contain-intrinsic-size: auto 340px;
+    box-shadow: none !important;
+  }
+  html body .pm-card {
+    content-visibility: auto !important;
+    contain-intrinsic-size: auto 360px;
+    box-shadow: none !important;
+  }
+}
