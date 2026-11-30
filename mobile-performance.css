@@ -5,6 +5,14 @@
   html { scroll-behavior: auto !important; }
   html, html body { background-attachment: scroll !important; }
 
+  /* On touch devices, remove the two fixed, full-viewport decorative layers.
+     Their visual role is decorative; the page's own gradients remain in place.
+     This reduces background compositing while the user scrolls. */
+  #slfa-cosmos,
+  #slfa-sky-atmosphere {
+    display: none !important;
+  }
+
   *, *::before, *::after {
     scroll-behavior: auto !important;
     background-attachment: scroll !important;
