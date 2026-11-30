@@ -62,22 +62,4 @@ Developed by **Koroma Leone Tech**.
 
 Static repository checks do not replace authenticated browser tests, security review, backup restoration exercises or formal SLFA acceptance. The platform remains subject to a supervised pilot before production deployment.
 
-## Independent SLFA product proposals
-
-Koroma Leone Tech packages the work as three separately procurable products. The SLFA may evaluate, purchase, deploy and support any one without purchasing the others.
-
-- [SLFA League Management & Engagement](sales/league-management.html) — existing League App capabilities and match-operation workflows; target-environment readiness must be verified.
-- [National Teams Operations Management](sales/national-teams.html) — deployed login portal for call-ups, camps, travel, staff, restricted clearance and equipment; Super Admin-only module invitations are available, with first SLFA Super Admin appointment and operational sign-off still required.
-- [Finance & Development Project Management](sales/finance-development.html) — deployed login portal for budgets, procurement, projects and financial controls; Super Admin-only module invitations are available, with first SLFA Super Admin appointment and operational sign-off still required.
-- [Open National Teams portal](https://koromaalhajiabu.github.io/slfa_league_app/national-teams.html).
-- [Open Finance portal](https://koromaalhajiabu.github.io/slfa_league_app/finance-management.html).
-- [Product portfolio landing page](sales/index.html).
-- Commercial scope and procurement guidance: [independent product portfolio](docs/commercial-product-portfolio.md).
-- Product-specific briefs: [League](docs/commercial-league-management.md), [National Teams](docs/commercial-national-teams.md), and [Finance & Development](docs/commercial-finance-development.md).
-- Reusable product-by-product quotation template: [commercial quotation template](docs/commercial-quotation-template.md).
-
-Each product requires a separate statement of work, price quotation, licence/support terms, data ownership and export terms, deployment plan and acceptance sign-off. A shared development backend is not physical database isolation. The preferred production arrangement is a separate database/project and storage/security configuration for each independently procured product, subject to the agreed SLFA ownership and hosting model.
-## Institutional applications security review
-
-- [Current institutional deployment and security review](docs/security-review-2026-11-29.md).
-- National Teams and Finance portals are published and their additive migrations are installed. All 22 new tables have RLS; both new document buckets are private. Rollback-only role tests passed, but actual SLFA browser onboarding, file-transfer tests, backup/restore, password-security requirements and written institutional acceptance remain open.
+National Teams Operations and Finance & Development Project Management are separate, independently procured SLFA systems with their own repositories and database projects. They are not part of this League App.
