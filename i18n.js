@@ -5287,39 +5287,67 @@
   document.documentElement.setAttribute('lang', current === 'ar' ? 'ar' : (current === 'fr' ? 'fr' : 'en'));
   document.documentElement.setAttribute('dir', current === 'ar' ? 'rtl' : 'ltr');
 
+  // Coalesce DOM translation work into one animation frame. Panel renders can insert
+  // hundreds of nodes at once; use ancestor-aware deduplication instead of comparing
+  // every inserted node with every other inserted node (quadratic work on mobile).
+  var pendingTranslations = new Map();
+  var translationFrame = 0;
+  function queueTranslation(node, mode) {
+    if (!node || (node.nodeType !== 1 && node.nodeType !== 3) || !node.isConnected) return;
+    var previous = pendingTranslations.get(node) || 0;
+    pendingTranslations.set(node, previous === 1 || mode === 1 ? 1 : 2);
+    if (!translationFrame) translationFrame = window.requestAnimationFrame(flushTranslations);
+  }
+  function flushTranslations() {
+    translationFrame = 0;
+    if (!table || !pendingTranslations.size) {
+      pendingTranslations.clear();
+      return;
+    }
+    var batch = pendingTranslations;
+    pendingTranslations = new Map();
+    var roots = Array.from(batch.entries()).filter(function (entry) {
+      var node = entry[0], mode = entry[1];
+      if (!node.isConnected) return false;
+      var parent = node.parentNode;
+      while (parent) {
+        var parentMode = batch.get(parent);
+        if (parentMode === 1 || (parentMode === 2 && mode === 2)) return false;
+        parent = parent.parentNode;
+      }
+      return true;
+    });
+    roots.forEach(function (entry) {
+      if (entry[1] === 2) translateAttrs(entry[0]);
+      else translateSubtree(entry[0]);
+    });
+  }
   var observer = new MutationObserver(function (records) {
     if (!table) return;
-    // Batch inserted DOM roots so a large card/list render is translated in one pass.
-    var added = [];
     records.forEach(function (record) {
       if (record.type === 'childList') {
         Array.prototype.forEach.call(record.addedNodes, function (node) {
-          if (node && (node.nodeType === 1 || node.nodeType === 3)) added.push(node);
+          queueTranslation(node, 1);
         });
       } else if (record.type === 'characterData') {
         var expected = translatedTextWrites.get(record.target);
         if (expected !== undefined && record.target.nodeValue === expected) {
           translatedTextWrites.delete(record.target);
         } else {
-          translateText(record.target);
+          queueTranslation(record.target, 1);
         }
       } else if (record.type === 'attributes') {
-        translateAttrs(record.target);
+        queueTranslation(record.target, 2);
       }
     });
-    // Ignore nested roots already covered by an earlier inserted ancestor.
-    added = added.filter(function (node, index) {
-      return !added.some(function (other, otherIndex) {
-        return otherIndex !== index && other.nodeType === 1 && other.contains && other.contains(node);
-      });
-    });
-    added.forEach(translateSubtree);
   });
   function run() {
     if (!table) return;
     document.title = translateValue(document.title);
     translateSubtree(document.body);
-    observer.observe(document.documentElement, {
+    // All translatable live interface content is inside body. Do not observe head
+    // script/style insertions or document-level changes that cannot affect panel text.
+    observer.observe(document.body, {
       childList: true, subtree: true,
       characterData: true,
       attributes: true,
