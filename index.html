@@ -482,13 +482,36 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     db.auth.resetPasswordForEmail(email, { redirectTo: new URL('reset-password.html', location.href).href })
       .then(function () { $('authStatus').textContent = 'If that email has an account, a reset link is on its way. Check your inbox and spam folder.'; });
   });
+  var signInPending = false;
   $('signinBtn').addEventListener('click', function () {
+    if (signInPending) return;
+    var email = $('email').value.trim();
+    var password = $('password').value;
+    if (!email || !password) {
+      $('authStatus').textContent = 'Enter your email and password, then try again.';
+      return;
+    }
+    signInPending = true;
+    var button = $('signinBtn');
+    button.disabled = true;
+    button.textContent = 'Checking…';
     $('authStatus').textContent = 'Signing in…';
-    db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value })
+    db.auth.signInWithPassword({ email: email, password: password })
       .then(function (res) {
-        if (res.error) { $('authStatus').textContent = 'Sign-in failed. Check your email and password.'; return; }
+        if (res.error) throw res.error;
+        if (!res.data || !res.data.user) throw new Error('Supabase did not return a signed-in user.');
         $('password').value = '';
-        return showAdmin(true);
+        $('authStatus').textContent = 'Signed in. Loading your staff access…';
+        return showAdmin(true, res.data.user);
+      })
+      .catch(function (error) {
+        console.error('[SLFA] Sign-in failed:', error);
+        $('authStatus').textContent = 'Sign-in could not complete: ' + (error && error.message ? error.message : 'Please check your connection and try again.');
+      })
+      .finally(function () {
+        signInPending = false;
+        button.disabled = false;
+        button.textContent = 'Sign in';
       });
   });
 
@@ -553,19 +576,45 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     });
   });
 
-  function showAdmin(openAfter) {
-    return db.auth.getSession().then(function (u) {
-      if (!u.data || !u.data.session || !u.data.session.user) return showSignedOut();
-      return db.from('user_profiles').select('system_role, status, full_name, email').eq('id', u.data.session.user.id).maybeSingle()
-        .then(function (res) {
+  function withAuthTimeout(promise, message) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(new Error(message)); }, 15000);
+      Promise.resolve(promise).then(function (value) {
+        clearTimeout(timer);
+        resolve(value);
+      }, function (error) {
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
+  }
+
+  function showAdmin(openAfter, authenticatedUser) {
+    var sessionCheck = authenticatedUser
+      ? Promise.resolve({ data: { session: { user: authenticatedUser } } })
+      : db.auth.getSession();
+    return withAuthTimeout(sessionCheck, 'Session verification timed out. Check your connection and refresh the page.')
+      .then(function (u) {
+        if (!u.data || !u.data.session || !u.data.session.user) return showSignedOut();
+        return withAuthTimeout(
+          db.from('user_profiles').select('system_role, status, full_name, email')
+            .eq('id', u.data.session.user.id).maybeSingle(),
+          'Your sign-in succeeded, but loading your staff profile timed out. Refresh and try again.'
+        ).then(function (res) {
+          if (res.error) throw res.error;
           var p = res.data;
           if (!p || String(p.status).toLowerCase() !== 'active') {
-            $('authStatus').textContent = p && String(p.status) === 'Pending' ? 'Your account is waiting for a role. Ask the Technical Director to assign one.' : 'This account is not active. Ask the Technical Director to check it.';
-            return db.auth.signOut().then(showSignedOut);
+            var message = p && String(p.status).toLowerCase() === 'pending'
+              ? 'Your account is waiting for a role. Ask the Technical Director to assign one.'
+              : 'This account is not active. Ask the Technical Director to check it.';
+            return db.auth.signOut().then(function () {
+              showSignedOut();
+              $('authStatus').textContent = message;
+            });
           }
           var role = String(p.system_role).toUpperCase();
           var page = PORTALS[role];
-          if (openAfter && page) { location.href = page; return; }
+          if (openAfter && page) { location.replace(page); return; }
           $('signedOut').classList.add('hidden');
           $('signedIn').classList.remove('hidden');
           $('whoName').textContent = p.full_name || p.email;
@@ -573,7 +622,12 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
           $('openPortal').hidden = !page;
           if (!page) $('authStatus').textContent = 'Your role does not have a portal yet. Ask the Technical Director.';
         });
-    });
+      })
+      .catch(function (error) {
+        console.error('[SLFA] Staff access check failed:', error);
+        $('authStatus').textContent = 'You are signed in, but the staff portal could not be opened: ' +
+          (error && error.message ? error.message : 'Please check your connection and refresh the page.');
+      });
   }
 
   db.auth.onAuthStateChange(function (event) {
