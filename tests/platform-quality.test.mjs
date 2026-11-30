@@ -701,3 +701,17 @@ test('Pending invited staff profiles are permitted by the live profile status co
   assert.match(migration, /check \(status in \('Pending','Active','Suspended'\)\)/i);
 });
 
+
+test('Public navigation defers analytics, avoids rebuilding Teams after favourites load, and parallelizes supporter reads', () => {
+  const publicJs = fs.readFileSync(path.join(ROOT, 'public.js'), 'utf8');
+  const dashboardJs = fs.readFileSync(path.join(ROOT, 'home-dashboard.js'), 'utf8');
+  const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.match(publicJs, /requestIdleCallback\(flush/);
+  assert.match(publicJs, /loadFavs\(\)\.then\(syncTeamFavouriteButtons\)/);
+  assert.match(dashboardJs, /Promise\.all\(\[\s*requestFavouriteClubs\(\),[\s\S]*?user_favorite_players/);
+  assert.ok(index.includes('public.js?v=108'));
+  assert.ok(index.includes('home-dashboard.js?v=11'));
+  assert.ok(sw.includes('./public.js?v=108'));
+  assert.ok(sw.includes('./home-dashboard.js?v=11'));
+});

@@ -88,13 +88,16 @@
     db.auth.getSession().then(function(u){
       var user=u.data&&u.data.session&&u.data.session.user;
       if(user){
-        return requestFavouriteClubs().then(function(favouriteClubs){
-          return db.from('user_favorite_players').select('player_id, club_squad(player_name)').eq('user_id',user.id).then(function(all){
-            if(all.error)throw new Error('Supporter preferences unavailable');
-            var followedClubs=(favouriteClubs||[]).map(function(x){return x.name;}).filter(Boolean);
-            var followedPlayers=(all.data||[]).map(function(x){return x.club_squad&&x.club_squad.player_name;}).filter(Boolean);
-            supporterLoading=false;renderSupporterDashboard(box,followedClubs,followedPlayers,true);
-          });
+        // Fetch club and player preferences concurrently; neither depends on the other.
+        return Promise.all([
+          requestFavouriteClubs(),
+          db.from('user_favorite_players').select('player_id, club_squad(player_name)').eq('user_id',user.id)
+        ]).then(function(results){
+          var favouriteClubs=results[0], all=results[1];
+          if(all.error)throw new Error('Supporter preferences unavailable');
+          var followedClubs=(favouriteClubs||[]).map(function(x){return x.name;}).filter(Boolean);
+          var followedPlayers=(all.data||[]).map(function(x){return x.club_squad&&x.club_squad.player_name;}).filter(Boolean);
+          supporterLoading=false;renderSupporterDashboard(box,followedClubs,followedPlayers,true);
         });
       }
       var localClubs=[];

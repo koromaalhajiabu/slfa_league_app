@@ -131,11 +131,39 @@
   }
   function empty(msg) { return '<p class="muted empty">' + msg + '</p>'; }
 
-  // Tabs
-  // Privacy-light usage counts: an event name only, no identifiers. Failures are ignored.
+  // Keep analytics off the critical path. Usage events are sent one at a time
+  // during browser idle periods so they do not compete with panel data requests.
+  var usageEventQueue = [], usageFlushPending = false, usageSending = false;
+  function scheduleUsageEventFlush() {
+    if (usageFlushPending || usageSending || !usageEventQueue.length) return;
+    usageFlushPending = true;
+    var flush = function () {
+      usageFlushPending = false;
+      if (usageSending || !usageEventQueue.length || !navigator.onLine) return;
+      var eventName = usageEventQueue.shift();
+      usageSending = true;
+      try {
+        Promise.resolve(db.rpc('log_app_event', { p_event: eventName }))
+          .then(function () {}, function () {})
+          .then(function () {
+            usageSending = false;
+            if (usageEventQueue.length) scheduleUsageEventFlush();
+          });
+      } catch (e) {
+        usageSending = false;
+        if (usageEventQueue.length) scheduleUsageEventFlush();
+      }
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(flush, { timeout: 5000 });
+    else window.setTimeout(flush, 1800);
+  }
   window.slfaTrack = function (ev) {
-    try { db.rpc('log_app_event', { p_event: ev }).then(function () {}, function () {}); } catch (e) {}
+    if (!ev) return;
+    if (usageEventQueue.length >= 30) usageEventQueue.shift();
+    usageEventQueue.push(String(ev));
+    scheduleUsageEventFlush();
   };
+  window.addEventListener('online', scheduleUsageEventFlush);
   try { if (!sessionStorage.getItem('slfa_seen')) { sessionStorage.setItem('slfa_seen', '1'); var sendOpen=function(){window.slfaTrack('app_open');}; if(window.requestIdleCallback) requestIdleCallback(sendOpen,{timeout:5000}); else setTimeout(sendOpen,5000); } } catch (e) {}
   var publicTabLoaded = { matches: true };
   var activePublicTab = 'matches';
@@ -195,9 +223,9 @@
     publicTabLoaded[name] = true;
     if (name === 'table') loadTable();
     else if (name === 'teams') {
-      // Show the public club list immediately; reconcile favourite state in the background.
+      // Render clubs immediately; update star controls when private favourites arrive.
       loadTeams();
-      loadFavs().then(function () { loadTeams(); }).catch(function () {});
+      loadFavs().then(syncTeamFavouriteButtons).catch(function () {});
     }
     else if (name === 'players') loadPlayers();
     else if (name === 'news') loadNews();
@@ -499,6 +527,19 @@
       }).join('');
     });
     $('tableBody').innerHTML = html;
+  }
+
+  // Reconcile favourite controls without rebuilding the full club grid.
+  function syncTeamFavouriteButtons() {
+    document.querySelectorAll('#teamGrid [data-fav]').forEach(function (button) {
+      var on = !!myFavIds[button.dataset.fav];
+      var card = button.closest('[data-name]');
+      var name = card ? card.dataset.name : 'club';
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', (on ? 'Remove ' : 'Save ') + name + ' as a favourite');
+      button.textContent = on ? '★' : '☆';
+    });
   }
 
   // Teams
