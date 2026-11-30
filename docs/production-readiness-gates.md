@@ -132,3 +132,28 @@ This section supersedes earlier statements in this document about the National T
 **Status: deployed development applications — not yet approved for live institutional operations.**
 
 Do not enter real clinical, passport/travel, budget, procurement or accounting information until an authorised SLFA Super Admin and required staff accounts exist, role and private-storage browser acceptance tests pass, Auth controls are reviewed, encrypted database and Storage backups are verified off-site, and a restore drill plus SLFA operational sign-off are complete.
+
+
+## Governance and recovery hardening update — 30 November 2026
+
+The repository has been updated with the following controls:
+
+- The daily encrypted backup workflow now exports the application database and Storage API objects, verifies its local encrypted archive, and keeps the temporary GitHub artifact for up to 90 days (subject to repository retention settings).
+- The workflow supports an optional S3-compatible destination in a separate storage account. When configured, it uploads only ciphertext and its checksum and verifies the remote size, SHA-256 digest and checksum sidecar. If no independent destination is configured, the workflow emits a warning; the GitHub artifact alone is not a durable off-site backup.
+- The Developer Panel now links directly to the backup workflow and accurately states that a successful run, off-site copy and isolated restore drill must be verified separately.
+- The Audit Trail front-end access list now matches the database feed function: active Developer and Super Admin accounts only. The audit feed remains read-only.
+- Automated repository tests now check the backup workflow structure, encryption and off-site verification steps, the Developer monitoring messages, and the Audit Trail role allowlist.
+
+### Actions still required before declaring disaster recovery operational
+
+Configure the three required GitHub Actions secrets: `SUPABASE_DB_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `BACKUP_ENCRYPTION_PASSPHRASE`. For an independent durable copy, also configure all four optional S3 destination secrets described in `docs/supabase-backup-runbook.md`. Never send these values in chat or commit them to the public repository.
+
+Then run the encrypted backup workflow manually, confirm that it completes, verify the artifact and (when configured) the independent object copy, and perform a restore into a separate empty Supabase project. Check application rows, Storage object checksums, private bucket access, Auth onboarding, role permissions and audit history before recording the drill as passed. No restore drill is claimed by this update.
+
+### Remaining security and governance controls
+
+The latest Supabase Security Advisor review returned no critical findings, but it still reports warnings for anonymous- and authenticated-executable `SECURITY DEFINER` functions, overlapping permissive policies, and disabled leaked-password protection. These must be assessed function by function; blanket privilege revocation could break legitimate public or staff workflows. Leaked-password protection remains a plan-dependent dashboard setting and was not enabled by this repository update.
+
+Multi-factor authentication has not been forced on the Developer or future SLFA administrators in this change. Enrol the authorised accounts first, confirm recovery methods, and then approve an MFA requirement for privileged actions so that administrators are not locked out before they can complete enrolment.
+
+The SLFA must still appoint its authorised Super Admin, verify role-specific access with separate accounts, approve data ownership and retention rules, and sign off the operational handover. Repository tests and a green GitHub Pages deployment do not constitute independent penetration testing, restore certification, or formal SLFA production approval.
