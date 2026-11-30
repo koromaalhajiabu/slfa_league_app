@@ -11,7 +11,7 @@ const SHELL = [
   "./",
   "./index.html",
   "./config.js",
-  "./i18n.js?v=34",
+  "./i18n.js?v=33",
   "./sw-update.js?v=8",
   "./match-minute-format.js?v=1",
   "./public.js?v=107",
