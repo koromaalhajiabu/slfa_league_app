@@ -1359,17 +1359,33 @@
   pull.className = 'pullHint'; pull.setAttribute('aria-live', 'polite');
   document.body.appendChild(pull);
   var pullY = null;
-  function hidePull() { pull.classList.remove('show'); pull.style.transform = ''; }
+  var pullFrame = 0;
+  var pendingPullDy = 0;
+  function hidePull() {
+    if (pullFrame) { cancelAnimationFrame(pullFrame); pullFrame = 0; }
+    pull.classList.remove('show');
+    pull.style.transform = '';
+  }
   document.addEventListener('touchstart', function (e) {
     pullY = window.scrollY <= 0 && !document.querySelector('dialog[open]') ? e.touches[0].clientY : null;
   }, { passive: true });
   document.addEventListener('touchmove', function (e) {
     if (pullY == null) return;
     var dy = e.touches[0].clientY - pullY;
-    if (dy <= 0) { hidePull(); return; }
-    pull.classList.add('show');
-    pull.style.transform = 'translateY(' + Math.min(dy * 0.5, 56) + 'px)';
-    pull.textContent = dy > 70 ? 'Release to refresh' : 'Pull to refresh';
+    // A swipe in the normal scroll direction is not a pull-to-refresh gesture.
+    // Stop tracking it immediately so subsequent touchmove events do no DOM work.
+    if (dy <= 0) { pullY = null; hidePull(); return; }
+    pendingPullDy = dy;
+    // Coalesce touchmove updates to one visual write per display frame.
+    if (pullFrame) return;
+    pullFrame = requestAnimationFrame(function () {
+      pullFrame = 0;
+      if (pullY == null) return;
+      var distance = Math.min(pendingPullDy * 0.5, 56);
+      pull.classList.add('show');
+      pull.style.transform = 'translateY(' + distance + 'px)';
+      pull.textContent = pendingPullDy > 70 ? 'Release to refresh' : 'Pull to refresh';
+    });
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
     if (pullY == null) return;
@@ -1377,7 +1393,11 @@
     pullY = null;
     if (dy > 70) { pull.textContent = 'Refreshing…'; pull.style.transform = 'translateY(40px)'; buzz(12); refreshAll(); if (window.slfaRefreshMatchCentre) window.slfaRefreshMatchCentre(); refreshActivePublicTab(); setTimeout(hidePull, 900); }
     else hidePull();
-  });
+  }, { passive: true });
+  document.addEventListener('touchcancel', function () {
+    pullY = null;
+    hidePull();
+  }, { passive: true });
 
   var toastEl = document.createElement('div');
   toastEl.className = 'toast'; toastEl.setAttribute('role', 'status');
