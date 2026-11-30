@@ -14,6 +14,7 @@
 .pd-result-bar { display:flex; align-items:baseline; gap:6px; padding:0 3px; color:#65786b; font-size:11px; }
 .pd-result-bar strong { color:#087a3c; font-size:18px; }
 .pd-result-bar small { margin-left:auto; color:#829087; font-size:9px; }
+.pd-more-wrap{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:8px 0 2px}.pd-more-wrap small{color:#718679;font-size:10px}.pd-more{min-height:40px;padding:9px 15px;border:0;border-radius:10px;background:#087b43;color:#fff;font-size:11px;font-weight:850;cursor:pointer}
 .pd-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .pd-card { position:relative; display:flex; align-items:center; gap:10px; min-width:0; min-height:86px; padding:11px; border:1px solid #dcebe1; border-radius:14px; color:#173c29; background:linear-gradient(145deg,#fff,#f4faf6); box-shadow:0 4px 14px rgba(13,70,39,.045); cursor:pointer; transition:transform .18s,border-color .18s,box-shadow .18s; }
 .pd-card:hover,.pd-card:focus-visible { transform:translateY(-2px); border-color:#62bd82; box-shadow:0 9px 20px rgba(13,90,46,.1); outline:none; }
