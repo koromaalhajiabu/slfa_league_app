@@ -187,7 +187,20 @@ jobs:
             echo "::error::Off-site archive size verification failed."
             exit 1
           }
-          echo "Encrypted archive and checksum uploaded; remote archive length verified."
+          local_digest="$(cut -d ' ' -f1 "$BACKUP_DIR/database-and-storage-backup.tar.gz.gpg.sha256")"
+          remote_digest="$(aws s3 cp "s3://$BACKUP_S3_BUCKET/$archive_key" - \
+            --endpoint-url "$BACKUP_S3_ENDPOINT_URL" --only-show-errors | sha256sum | cut -d ' ' -f1)"
+          [[ "$remote_digest" == "$local_digest" ]] || {
+            echo "::error::Off-site archive SHA-256 verification failed."
+            exit 1
+          }
+          aws s3 cp "s3://$BACKUP_S3_BUCKET/$checksum_key" - \
+            --endpoint-url "$BACKUP_S3_ENDPOINT_URL" --only-show-errors | \
+            cmp --silent - "$BACKUP_DIR/database-and-storage-backup.tar.gz.gpg.sha256" || {
+              echo "::error::Off-site checksum sidecar verification failed."
+              exit 1
+            }
+          echo "Encrypted archive, remote length, remote SHA-256 and checksum sidecar verified."
 
       - name: Record that no independent off-site destination was configured
         if: ${{ env.BACKUP_S3_ENDPOINT_URL == '' }}
