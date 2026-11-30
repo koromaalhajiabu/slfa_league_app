@@ -127,7 +127,7 @@
     var fallback = clubLogoFallback(name), isWomens = !!(fallback && fallback.indexOf('logos/women/') !== -1), primary = isWomens ? fallback : (isSlfaLogoUrl(url) ? (fallback || '') : (url || fallback));
     var initial = esc((name || '?').charAt(0).toUpperCase());
     if (!primary) return '<span class="badge ph">' + initial + '</span>';
-    return '<img class="badge" src="' + esc(primary) + '" data-fallback="' + esc(fallback && primary !== fallback ? fallback : '') + '" alt="" onerror="if(this.dataset.fallback){var next=this.dataset.fallback;this.dataset.fallback=\'\';this.src=next;}else{this.hidden=true;this.nextElementSibling.hidden=false;}"><span class="badge ph" hidden>' + initial + '</span>';
+    return '<img class="badge" loading="lazy" decoding="async" src="' + esc(primary) + '" data-fallback="' + esc(fallback && primary !== fallback ? fallback : '') + '" alt="" onerror="if(this.dataset.fallback){var next=this.dataset.fallback;this.dataset.fallback=\'\';this.src=next;}else{this.hidden=true;this.nextElementSibling.hidden=false;}"><span class="badge ph" hidden>' + initial + '</span>';
   }
   function empty(msg) { return '<p class="muted empty">' + msg + '</p>'; }
 
@@ -932,7 +932,7 @@
 
   // News & announcements centre. Public viewers receive published posts only.
   var CAT_LABEL = { NEWS: 'News', PRESS_RELEASE: 'Press release', MATCH_REPORT: 'Match report', ANNOUNCEMENT: 'Announcement', FIXTURE: 'Fixture', RESULT: 'Result', PHOTO: 'Photo story' };
-  var newsRows = [];
+  var newsRows = [], newsVisibleCount = 12, NEWS_PAGE_SIZE = 12;
   function loadNews() {
     var news = db.from('media_posts').select('id, category, title, body, image_url, video_url, published_at, status, league_id')
       .eq('status', 'PUBLISHED');
@@ -945,11 +945,11 @@
         var search = $('newsSearch'), category = $('newsCategory');
         if (search && !search.dataset.wired) {
           search.dataset.wired = '1';
-          search.addEventListener('input', renderNewsCentre);
+          search.addEventListener('input', function () { newsVisibleCount = NEWS_PAGE_SIZE; renderNewsCentre(); });
         }
         if (category && !category.dataset.wired) {
           category.dataset.wired = '1';
-          category.addEventListener('change', renderNewsCentre);
+          category.addEventListener('change', function () { newsVisibleCount = NEWS_PAGE_SIZE; renderNewsCentre(); });
         }
       });
   }
@@ -962,8 +962,9 @@
       var haystack = String(p.title || '') + ' ' + String(p.body || '');
       return matchesCategory && (!term || haystack.toLowerCase().indexOf(term) !== -1);
     });
+    var visibleRows = rows.slice(0, newsVisibleCount);
     var count = $('newsCount');
-    if (count) count.textContent = rows.length + (rows.length === 1 ? ' published update' : ' published updates') + (currentLeague ? ' · selected competition' : '');
+    if (count) count.textContent = 'Showing ' + visibleRows.length + ' of ' + rows.length + (rows.length === 1 ? ' published update' : ' published updates') + (currentLeague ? ' · selected competition' : '');
     if (!rows.length) {
       $('newsItems').innerHTML = empty(newsRows.length ? 'No published updates match those filters.' : 'No news or announcements have been published yet.');
       return;
@@ -978,8 +979,15 @@
         '<h3>' + esc(p.title) + '</h3>' + body + video +
         '<button type="button" class="share" data-title="' + esc(p.title) + '">Share update</button></div></article>';
     }
-    $('newsItems').innerHTML = '<div class="news-featured-wrap">' + card(rows[0], true) + '</div>' +
-      (rows.length > 1 ? '<div class="news-grid">' + rows.slice(1).map(function (p) { return card(p, false); }).join('') + '</div>' : '');
+    $('newsItems').innerHTML = '<div class="news-featured-wrap">' + card(visibleRows[0], true) + '</div>' +
+      (visibleRows.length > 1 ? '<div class="news-grid">' + visibleRows.slice(1).map(function (p) { return card(p, false); }).join('') + '</div>' : '');
+    if (rows.length > visibleRows.length) {
+      var more = document.createElement('button');
+      more.type = 'button'; more.className = 'secondary';
+      more.textContent = 'Load more updates (' + Math.min(NEWS_PAGE_SIZE, rows.length - visibleRows.length) + ')';
+      more.addEventListener('click', function () { newsVisibleCount += NEWS_PAGE_SIZE; renderNewsCentre(); });
+      $('newsItems').appendChild(more);
+    }
     wireShare();
   }
 
@@ -1000,7 +1008,7 @@
   }
   function loadVideos() {
     if (window.slfaPremiumMediaLoad) { window.slfaPremiumMediaLoad(); return; }
-    loadOptionalSection('premium-media.css?v=3', 'premium-media.js?v=9', function () {
+    loadOptionalSection('premium-media.css?v=4', 'premium-media.js?v=10', function () {
       if (window.slfaPremiumMediaLoad) window.slfaPremiumMediaLoad();
       else loadLegacyVideos();
     }, loadLegacyVideos);
