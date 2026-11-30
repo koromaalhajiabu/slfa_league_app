@@ -12,6 +12,7 @@
   var compareIds = [];
   var favouritePlayerIds = {};
   var directoryLoaded = false, directoryLoading = false;
+  var visiblePlayerCount = 24, PLAYER_PAGE_SIZE = 24;
   function localPlayerFavourites() {
     try { return JSON.parse(localStorage.getItem('slfa_fav_players') || '[]').map(String); }
     catch (e) { return []; }
@@ -97,6 +98,9 @@
   }
   function render() {
     var list = selectedPlayers();
+    var visiblePlayers = list.slice(0, visiblePlayerCount);
+    var clubById = Object.create(null);
+    clubs.forEach(function (club) { clubById[String(club.id)] = club; });
     var clubOptions = clubs.slice().sort(function(a,b){return a.club_name.localeCompare(b.club_name);});
     var positions = Array.from(new Set(players.map(function(p){return p.position || '';}).filter(Boolean))).sort();
     root.innerHTML =
@@ -110,8 +114,8 @@
       (compareIds.length ? '<section class="pd-compare-panel"><div class="pd-compare-head"><div><span>PLAYER INTELLIGENCE</span><strong>Player comparison</strong></div><button type="button" id="pdCompareClear">Clear selection</button></div><p class="pd-compare-selected">' +
         compareIds.map(function(id){var p=players.find(function(x){return String(x.id)===String(id);});return p?esc(p.player_name)+' · '+esc(p.club_name):'';}).filter(Boolean).join(' vs ') +
         '</p><button type="button" class="pd-compare-run" id="pdCompareRun" '+(compareIds.length===2?'':'disabled')+'>Compare selected players</button><div id="pdCompareResult" aria-live="polite"></div></section>' : '') +
-      (list.length ? '<div class="pd-grid">' + list.map(function(p){
-        var playerClub=clubs.find(function(c){return String(c.id)===String(p.club_id);});
+      (list.length ? '<div class="pd-grid">' + visiblePlayers.map(function(p){
+        var playerClub=clubById[String(p.club_id)];
         var playerClubLogo=playerClub&&playerClub.logo_url||'';
         if(String(playerClubLogo).toLowerCase().indexOf('slfa-logo')!==-1)playerClubLogo='';
         return '<article class="pd-card player-profile-trigger" tabindex="0" data-profile-player="' + esc(p.player_name) + '" data-profile-id="' + esc(p.id) + '" data-profile-club="' + esc(p.club_name) + '" data-profile-club-logo="' + esc(playerClubLogo) + '" data-profile-photo="' + esc(p.photo_url || '') + '" data-profile-position="' + esc(p.position || '') + '" data-profile-jersey="' + esc(p.jersey_number || '') + '">' +
@@ -120,16 +124,19 @@
           '<button type="button" class="pd-favourite-toggle" data-favourite-player="' + esc(p.id) + '" aria-pressed="' + (!!favouritePlayerIds[String(p.id)]) + '" aria-label="' + (favouritePlayerIds[String(p.id)] ? 'Unfollow ' : 'Follow ') + esc(p.player_name) + '">' + (favouritePlayerIds[String(p.id)] ? '★ Following' : '☆ Follow') + '</button>' +
           '<button type="button" class="pd-compare-toggle" data-compare-player="' + esc(p.id) + '" aria-pressed="' + compareIds.some(function(id){return String(id)===String(p.id);}) + '">' +
           (compareIds.some(function(id){return String(id)===String(p.id);}) ? 'Selected' : 'Compare') + '</button><span class="pd-open">VIEW PROFILE ↗</span></article>';
-      }).join('') + '</div>' : '<div class="pd-empty"><span>⚽</span><strong>No players match your search</strong><p>Try another name, club or position, or reset the filters.</p></div>');
+      }).join('') + '</div>' : '<div class="pd-empty"><span>⚽</span><strong>No players match your search</strong><p>Try another name, club or position, or reset the filters.</p></div>') +
+      (list.length > visiblePlayers.length ? '<div class="pd-more-wrap"><small>Showing ' + visiblePlayers.length + ' of ' + list.length + ' players</small><button type="button" class="pd-more" id="pdLoadMore">Load more players</button></div>' : '');
     var input = root.querySelector('#pdSearch');
-    input.addEventListener('input', function(){search=input.value; var pos=input.selectionStart; render(); var next=root.querySelector('#pdSearch'); next.focus(); next.setSelectionRange(pos,pos);});
-    root.querySelector('#pdClub').addEventListener('change',function(){clubFilter=this.value;render();});
-    root.querySelector('#pdPosition').addEventListener('change',function(){positionFilter=this.value;render();});
-    root.querySelector('#pdReset').addEventListener('click',function(){search='';clubFilter='';positionFilter='';render();});
+    input.addEventListener('input', function(){search=input.value; visiblePlayerCount=PLAYER_PAGE_SIZE; var pos=input.selectionStart; render(); var next=root.querySelector('#pdSearch'); next.focus(); next.setSelectionRange(pos,pos);});
+    root.querySelector('#pdClub').addEventListener('change',function(){clubFilter=this.value;visiblePlayerCount=PLAYER_PAGE_SIZE;render();});
+    root.querySelector('#pdPosition').addEventListener('change',function(){positionFilter=this.value;visiblePlayerCount=PLAYER_PAGE_SIZE;render();});
+    root.querySelector('#pdReset').addEventListener('click',function(){search='';clubFilter='';positionFilter='';visiblePlayerCount=PLAYER_PAGE_SIZE;render();});
     var clear=root.querySelector('#pdCompareClear');
     if(clear)clear.addEventListener('click',function(){compareIds=[];render();});
     var run=root.querySelector('#pdCompareRun');
     if(run)run.addEventListener('click',loadComparison);
+    var more=root.querySelector('#pdLoadMore');
+    if(more)more.addEventListener('click',function(){visiblePlayerCount+=PLAYER_PAGE_SIZE;render();});
   }
   function statTotal(result,key){return result.error?null:(result.data||[]).reduce(function(n,row){return n+(Number(row[key])||0);},0);}
   function loadComparison(){
@@ -173,6 +180,7 @@
   function load(force) {
     if (directoryLoading || (directoryLoaded && !force)) return;
     directoryLoading = true;
+    visiblePlayerCount = PLAYER_PAGE_SIZE;
     root.innerHTML = '<div class="pd-loading">Loading registered players…</div>';
     var shared = window.slfaPublicData;
     var sharedClubs = shared && Array.isArray(shared.clubs) && shared.clubs.length ? shared.clubs : null;
