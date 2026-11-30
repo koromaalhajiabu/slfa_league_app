@@ -194,7 +194,11 @@
     if (!force && publicTabLoaded[name]) return;
     publicTabLoaded[name] = true;
     if (name === 'table') loadTable();
-    else if (name === 'teams') loadFavs().then(loadTeams);
+    else if (name === 'teams') {
+      // Show the public club list immediately; reconcile favourite state in the background.
+      loadTeams();
+      loadFavs().then(function () { loadTeams(); }).catch(function () {});
+    }
     else if (name === 'players') loadPlayers();
     else if (name === 'news') loadNews();
     else if (name === 'videos') loadVideos();
