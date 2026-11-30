@@ -42,7 +42,7 @@
     if(!u.data||!u.data.user){$('auditAccess').textContent='Sign in with your Developer account to access the audit trail.';return;}
     return db.from('user_profiles').select('system_role,status').eq('id',u.data.user.id).maybeSingle().then(function(p){
       var role=String(p.data&&p.data.system_role||'').toUpperCase();
-      if(!p.data||String(p.data.status).toLowerCase()!=='active'||['DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN'].indexOf(role)<0){
+      if(!p.data||String(p.data.status).toLowerCase()!=='active'||['DEVELOPER','SUPER_ADMIN'].indexOf(role)<0){
         $('auditAccess').textContent='Access denied. This panel is restricted to active Developer and Super Admin accounts.';return;
       }
       $('auditAccess').hidden=true;$('auditWorkspace').hidden=false;load();
