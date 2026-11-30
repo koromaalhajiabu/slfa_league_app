@@ -1,0 +1,71 @@
+/* Final touch-device rendering profile for low-memory Android phones.
+   Loaded after every other theme stylesheet so later theme layers cannot re-enable
+   expensive fixed backgrounds, glass blur, continuous animation or layout estimation. */
+@media (max-width: 900px), (hover: none), (pointer: coarse) {
+  html { scroll-behavior: auto !important; }
+  html, html body { background-attachment: scroll !important; }
+
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    background-attachment: scroll !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
+    filter: none !important;
+    will-change: auto !important;
+  }
+
+  /* Prevent guessed 420px placeholders from changing the scroll height as
+     full-size league views enter the viewport. */
+  html body main > section,
+  html body .portal > section,
+  html body .view,
+  html body #publicContent > section {
+    content-visibility: visible !important;
+    contain: none !important;
+    contain-intrinsic-size: none !important;
+  }
+
+  /* Keep the SLFA visual hierarchy while using inexpensive static shadows. */
+  html body .topbar,
+  html body .portal-head,
+  html body .card,
+  html body .view.card,
+  html body .portal .card,
+  html body .news-card,
+  html body .news-controls,
+  html body .admin-body,
+  html body .detail,
+  html body .news,
+  html body .ps-panel,
+  html body .ps-summary-card,
+  html body .ps-hero,
+  html body .news-centre-hero,
+  html body .team,
+  html body .match,
+  html body .hero,
+  html body .slfa-home-dashboard,
+  html body .slfa-supporter-dashboard {
+    box-shadow: 0 2px 8px rgba(0,0,0,.14) !important;
+  }
+
+  html body .hero::after,
+  html body .slfa-home-feature::after {
+    box-shadow: none !important;
+  }
+
+  html body [data-view]:not([hidden]) {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  html body .tabs,
+  html body .leagueSwitch,
+  html body .season-switch,
+  html body .topbar,
+  html body .card {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
