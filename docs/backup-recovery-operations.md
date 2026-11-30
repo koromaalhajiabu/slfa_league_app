@@ -27,44 +27,25 @@ The project still has one Auth user (Developer) and no SLFA operational accounts
 
 ## Backup status and required action
 
-The project is on Supabase's **Free** plan. Supabase's current documentation states that automatic daily database backups are provided on Pro, Team, and Enterprise plans; Free projects must arrange their own exports and off-site backups.
+The project is on Supabase Free. Supabase-managed automatic daily database backups are not included on this plan, so the application uses a separately scheduled GitHub Actions export workflow.
 
-Therefore, automatic daily backup coverage is **not verified and must not be assumed**.
+The repository contains `.github/workflows/supabase-encrypted-backup.yml`, scheduled daily at **02:17 UTC**. It exports custom database roles, application schema and application data; recursively exports all Storage buckets and their object bytes; builds a manifest with SHA-256 object checksums; encrypts the combined archive with GPG AES-256; verifies decryption and archive integrity; and uploads only the encrypted archive and checksum as the GitHub Actions artifact.
 
-Recommended production option:
-1. Upgrade the Supabase organization to Pro or above.
-2. Open Supabase Dashboard → Database → Backups and confirm that recent daily backups are listed.
-3. If the required recovery point is shorter than the daily backup interval, evaluate Point-in-Time Recovery (PITR) and its additional cost.
-4. Keep a separate backup of Storage bucket objects. Database backups do not include the actual files stored through the Storage API.
+The workflow is not a completed backup merely because its YAML file exists. It will fail until these three required GitHub Actions secrets are configured:
 
-Free-plan alternative — manual export required:
+1. `SUPABASE_DB_URL` — Supabase Session Pooler connection string with SSL mode.
+2. `SUPABASE_SERVICE_ROLE_KEY` — server-only Storage export key. It must never be put in browser code or the public repository.
+3. `BACKUP_ENCRYPTION_PASSPHRASE` — unique high-entropy passphrase of at least 32 characters, stored separately in a password manager and emergency recovery location.
 
-1. Use a controlled computer with the current Supabase CLI, Docker Desktop (required by the CLI dump container), PostgreSQL tools and a secure off-site destination. Do not put secrets in the public repository or GitHub logs.
-2. Obtain the database connection string from Supabase Dashboard → Connect. Enter it interactively into a protected environment variable; do not paste it into a committed script or support chat.
-3. Export roles, schema and data separately:
+The workflow also supports an optional independent S3-compatible destination. Configure `BACKUP_S3_ENDPOINT_URL`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY` together (with optional `BACKUP_S3_REGION`). It uploads only ciphertext and checksum, then checks the remote archive bytes. If this destination is not configured, the job warns that the GitHub artifact is only a temporary transport copy, not a durable off-site backup.
 
-   ```bash
-   supabase db dump --remote="$DATABASE_URL" --role-only --file backups/roles.sql
-   supabase db dump --remote="$DATABASE_URL" --file backups/schema.sql
-   supabase db dump --remote="$DATABASE_URL" --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes" --file backups/data.sql
-   ```
+GitHub artifacts are configured for **90-day retention**, subject to the repository policy. The repository is public, so treat artifacts as publicly downloadable ciphertext. Do not store the encryption passphrase with the artifact. The durable copy must be kept in an independent, access-controlled storage account, not in another bucket on this same Supabase project.
 
-   The standard CLI dump excludes Supabase-managed schemas such as `auth` and `storage`. The dump therefore does not back up Auth accounts, Storage bucket configuration or Storage file bytes.
-4. Copy Storage objects for every bucket separately. For the two new institutional buckets, the CLI supports recursive remote-to-local copies:
+The archive does not contain Supabase-managed Auth data, Auth password hashes/identities/provider settings, managed Storage schema or Storage RLS policies, Edge Function secrets, or project-level configuration. Those items must be re-created or restored using the approved Supabase process during recovery. Storage API objects and bucket metadata are included; the database policies and managed Storage catalog are not.
 
-   ```bash
-   supabase storage cp --experimental --recursive --remote="$PROJECT_REF" ss:///nt-confidential-documents backups/storage/nt-confidential-documents
-   supabase storage cp --experimental --recursive --remote="$PROJECT_REF" ss:///finance-private-documents backups/storage/finance-private-documents
-   ```
+**Runbook:** [Supabase Backup and Recovery Runbook](supabase-backup-runbook.md). It contains exact secret setup, first-run verification and isolated restore instructions.
 
-   Repeat for every existing League App bucket. Record bucket settings and recreate bucket definitions/policies from reviewed migrations during recovery.
-5. Encrypt the database and file exports before copying them to private off-site storage. Use a separate key-management system; never store the encryption key alongside the backup.
-6. Verify file checksums, note the project ref and CLI version, and keep a timestamped backup inventory. Auth users and Auth provider settings must be re-provisioned or separately restored using the documented Supabase process; they are not included in the default CLI database dump.
-7. Restore into an isolated recovery environment and verify schema, migration history, row counts, Auth onboarding, RLS and actual file access before declaring the backup usable.
-Official guides:
-- https://supabase.com/docs/guides/platform/backups
-- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
-- https://supabase.com/docs/guides/deployment/ci/backups
+Before considering the backup control operational, confirm a successful workflow run, download or independently copy the encrypted artifact, verify its checksum, preserve the separate passphrase, and record the run ID, completion time and custodian. Do not enter real institutional records until the separate off-site copy and isolated restore drill have passed.
 
 ## Recovery procedure
 
@@ -118,7 +99,7 @@ Snapshot from the implementation review:
 - Cron runs in the preceding 24 hours: **1,683 successful** and **96 failed**. All 96 failures belong to obsolete job 2, which called the missing `public.close_unassigned_viewers()` function. That job is now inactive/unscheduled; the failure rows remain in the historical 24-hour window.
 - Public-schema `SECURITY DEFINER` functions: **164**; all 164 have a pinned `search_path`.
 - Anon-executable `SECURITY DEFINER` functions: **11**.
-- Authenticated-executable `SECURITY DEFINER` functions: **65**.
+- Authenticated-executable `SECURITY DEFINER` functions: **66** in the current review; the count can change as RPCs are added or grants change.
 
 The 11 anonymous endpoints include public league statistics, fan self-service operations protected by a high-entropy browser key, push-subscription preference operations bound to an unguessable push endpoint, the public push key, and bounded app-event logging. These endpoints were not blindly disabled because they support existing public features. The 65 authenticated functions also require function-by-function authorization review; a grant to `authenticated` alone is not proof of authorization. Several functions explicitly check `app_role()` or `auth.uid()`, but this inventory is not a substitute for testing every function with each role.
 
@@ -129,7 +110,7 @@ Security Advisor still needs a manual semantic review of the findings. Do not re
 - The database migration is stored at `supabase/migrations/20261128232310_developer_operational_monitoring_snapshot.sql` and `supabase/migrations/20261128232445_move_developer_ops_snapshot_to_private_schema.sql`.
 - The RPC was created in the live database. A direct SQL-editor call without a signed-in Developer identity is expected to be rejected; verify the dashboard by signing into the Developer portal and using **Refresh reliability checks**.
 - The operational panel shows historical failed runs even when their cron job has since been unscheduled. The failure detail includes the job ID and last error so historical noise can be distinguished from active failures.
-- The database function does not create or upload backups. It reports the verified state honestly; an off-site database export, Storage-object backup, and isolated restore drill remain outstanding.
+- The database function does not create or upload backups or query GitHub Actions. It reports the state configured in the database; the scheduled encrypted export must be verified from GitHub Actions, the optional independent off-site copy must be checked separately, and an isolated restore drill remains outstanding.
 
 ## Outstanding items
 
