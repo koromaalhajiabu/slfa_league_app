@@ -79,6 +79,7 @@ test('critical competition-governance modules exist and load in the Super Admin 
     'division-management.js',
     'competition-operations.js',
     'match-ops-notifications.js',
+    'platform-broadcast.js',
     'super-admin-referee-match-records.js',
     'super-admin-team-sheets.js',
     'national-integrity.js'
@@ -130,7 +131,7 @@ test('public shell installation does not block on staff-only modules', () => {
   for (const file of ['index.html', 'public.js', 'match-centre.js', 'home-dashboard.js', 'i18n.js', 'voter-key.js']) {
     assert.ok(cached.has(file), `Public app shell must precache ${file}`);
   }
-  for (const file of ['admin.js', 'competition-operations.js', 'match-ops-notifications.js', 'super-admin-referee-match-records.js', 'super-admin-team-sheets.js', 'national-integrity.js', 'division-management.js', 'official-accreditation.js']) {
+  for (const file of ['admin.js', 'competition-operations.js', 'match-ops-notifications.js', 'platform-broadcast.js', 'super-admin-referee-match-records.js', 'super-admin-team-sheets.js', 'national-integrity.js', 'division-management.js', 'official-accreditation.js']) {
     assert.ok(!cached.has(file), `Staff-only module ${file} must not delay public shell installation`);
   }
   const assetStart = sw.indexOf('// Public app assets are installed into the versioned shell cache.');
@@ -759,6 +760,8 @@ test('changed governance scripts use fresh asset versions and a new service-work
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(developer.includes('admin.js?v=44'));
   assert.ok(superAdmin.includes('admin.js?v=39'));
+  assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
+  assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v374'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v375'/);
 });
