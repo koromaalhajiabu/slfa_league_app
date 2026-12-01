@@ -485,10 +485,9 @@
       seasons = r[4].error ? [] : (r[4].data || []);
       lastLoaded = Date.now();
       render();
-      db.from('cup_ties').select('id,competition_id,season_id,round_name,tie_number,winner_team,matches(home_team,away_team,home_score,away_score,match_status,match_date)').order('round_name').order('tie_number').then(function(ct){
-        cupTies = ct.error ? [] : (ct.data || []);
-        if (!host.hidden) render();
-      });
+      // Cup ties are internal until an explicit public publication workflow is implemented.
+      // Do not query the API-denied cup_ties table from the public browser.
+      cupTies = [];
       if (r.some(function (x) { return !!x.error; })) {
         var warning = document.createElement('p');
         warning.className = 'slfa-lp-source';
@@ -519,8 +518,7 @@
     .on('postgres_changes',{event:'*',schema:'public',table:'league_clubs'},refreshIfVisible)
     .on('postgres_changes',{event:'*',schema:'public',table:'matches'},refreshIfVisible)
     .on('postgres_changes',{event:'*',schema:'public',table:'league_standings'},refreshIfVisible)
-    .on('postgres_changes',{event:'*',schema:'public',table:'season_standings'},refreshIfVisible)
-    .on('postgres_changes',{event:'*',schema:'public',table:'cup_ties'},refreshIfVisible).subscribe();
+    .on('postgres_changes',{event:'*',schema:'public',table:'season_standings'},refreshIfVisible).subscribe();
   window.addEventListener('online',function(){ if(!host.hidden)load(); });
   // Load the five competition datasets only when a supporter opens the Leagues tab.
 })();
