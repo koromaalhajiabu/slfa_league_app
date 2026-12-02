@@ -437,8 +437,9 @@
     ev.forEach(function (e) {
       var k = e.team_name || 'Match', t = String(e.event_type || '').toUpperCase();
       st[k] = st[k] || { goals: 0, yellow: 0, red: 0, subs: 0 };
-      if (t === 'GOAL') st[k].goals++;
+      if (t === 'GOAL' || t === 'PENALTY_GOAL' || t === 'OWN_GOAL') st[k].goals++;
       else if (t === 'YELLOW_CARD') st[k].yellow++;
+      else if (t === 'SECOND_YELLOW_CARD') { st[k].yellow++; st[k].red++; }
       else if (t === 'RED_CARD') st[k].red++;
       else if (t === 'SUB') st[k].subs++;
     });
@@ -1301,7 +1302,7 @@
       setLive(sharedRows.map(function (match) {
         var m = Object.assign({}, match);
         var goals = sharedGoals.filter(function (g) {
-          return String(g.match_id) === String(m.id) && g.event_type === 'GOAL';
+          return String(g.match_id) === String(m.id) && ['GOAL','PENALTY_GOAL','OWN_GOAL'].indexOf(g.event_type) >= 0;
         });
         if (m.home_score == null) m.home_score = goals.filter(function (g) { return g.team_name === m.home_team; }).length;
         if (m.away_score == null) m.away_score = goals.filter(function (g) { return g.team_name === m.away_team; }).length;
@@ -1315,7 +1316,7 @@
         if (res.error) { setLive(empty('Live matches are not available right now.')); return; }
         var rows = (res.data || []).filter(function (m) { return !currentLeague || String(m.league_id) === currentLeague; });
         if (!rows.length) { setLive(empty('No live matches right now.')); return; }
-        db.from('match_events').select('match_id, team_name, event_type').in('match_id', rows.map(function (m) { return String(m.id); })).eq('event_type', 'GOAL')
+        db.from('match_events').select('match_id, team_name, event_type').in('match_id', rows.map(function (m) { return String(m.id); })).in('event_type', ['GOAL','PENALTY_GOAL','OWN_GOAL'])
           .then(function (ev) {
             var goals = ev.data || [];
             setLive(rows.map(function (m) {
@@ -1456,11 +1457,12 @@
     toastEl.textContent = text; toastEl.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 4500);
   }
-  var ALERT_EVENTS = { GOAL: 'Goal', YELLOW_CARD: 'Yellow card', RED_CARD: 'Red card' };
+  var ALERT_EVENTS = { GOAL: 'Goal', PENALTY_GOAL: 'Penalty goal', OWN_GOAL: 'Own goal', YELLOW_CARD: 'Yellow card', SECOND_YELLOW_CARD: 'Second yellow card (red)', RED_CARD: 'Red card' };
+  var ALERT_GOAL_TYPES = { GOAL: true, PENALTY_GOAL: true, OWN_GOAL: true };
   function favAlert(e) {
     var label = ALERT_EVENTS[String(e.event_type).toUpperCase()];
     if (!label || !myFavNames[e.team_name]) return;
-    buzz(e.event_type === 'GOAL' ? [60, 40, 60] : 40);
+    buzz(ALERT_GOAL_TYPES[e.event_type] ? [60, 40, 60] : 40);
     toast(label + ' for ' + e.team_name + (e.player_name ? ': ' + e.player_name : '') + (e.minute != null ? ' (' + e.minute + "')" : ''));
   }
   db.channel('favourite-alerts')

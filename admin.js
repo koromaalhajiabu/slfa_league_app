@@ -815,7 +815,7 @@
     $('lvMatch').addEventListener('change', function () { liveMatch = null; loadLiveMatch(this.value); });
   }
   var liveEvents = [];
-  function goalsFor(team) { return liveEvents.filter(function (e) { return e.event_type === 'GOAL' && e.team_name === team; }).length; }
+  function goalsFor(team) { return liveEvents.filter(function (e) { return ['GOAL','PENALTY_GOAL','OWN_GOAL'].indexOf(e.event_type) >= 0 && e.team_name === team; }).length; }
   function loadLiveOptions() {
     db.from('matches').select('id, home_team, away_team, match_status, match_date').order('match_date', { ascending: false }).limit(60)
       .then(function (r) {
@@ -1830,7 +1830,7 @@
   // ---------- MATCH-DAY TOUCH SCREEN (referee) ----------
   // Big buttons: event, then team, then player (and a second player for a substitution). One tap records the event.
   var tp = { id: null, match: null, events: [], players: [], step: 'type', type: null, team: null, on: null, minute: 0, lastId: null };
-  var TP_LABEL = { GOAL: 'Goal', YELLOW_CARD: 'Yellow card', RED_CARD: 'Red card', SUB: 'Substitution' };
+  var TP_LABEL = { GOAL: 'Goal', YELLOW_CARD: 'Yellow card', SECOND_YELLOW_CARD: 'Second yellow card (red)', RED_CARD: 'Red card', SUB: 'Substitution' };
   function initTouchPad() {
     $('touchPad').addEventListener('click', tpClick);
     $('rfMatch').addEventListener('change', function () { tpLoad(this.value); });
@@ -1854,7 +1854,7 @@
       tpRender();
     });
   }
-  function tpScore(team) { return tp.events.filter(function (e) { return e.event_type === 'GOAL' && e.team_name === team; }).length; }
+  function tpScore(team) { return tp.events.filter(function (e) { return ['GOAL','PENALTY_GOAL','OWN_GOAL'].indexOf(e.event_type) >= 0 && e.team_name === team; }).length; }
   function tpRoster(team) { return tp.players.filter(function (x) { return x.team === team; }); }
   function tpRender(note) {
     var m = tp.match, box = $('touchPad');
@@ -1871,6 +1871,7 @@
     if (tp.step === 'type') {
       h += '<button class="tp-btn tp-goal" data-tp="type" data-v="GOAL">GOAL</button>' +
            '<button class="tp-btn tp-yellow" data-tp="type" data-v="YELLOW_CARD">YELLOW CARD</button>' +
+           '<button class="tp-btn tp-yellow" data-tp="type" data-v="SECOND_YELLOW_CARD">2ND YELLOW (RED)</button>' +
            '<button class="tp-btn tp-red" data-tp="type" data-v="RED_CARD">RED CARD</button>' +
            '<button class="tp-btn tp-sub" data-tp="type" data-v="SUB">SUBSTITUTION</button>';
     } else if (tp.step === 'team') {
@@ -1972,7 +1973,7 @@
         input('rfMin', 'Current minute', 'number', 'min="0" max="130"') + '<div class="btns"><button class="secondary" id="rfMinSave">Update minute</button></div>' +
         '<label for="rfTeam">Team</label><select id="rfTeam"></select>' +
         input('rfPlayer', 'Player') + input('rfAssist', 'Assist (optional)') + input('rfOff', 'Player off (substitutions only)') +
-        '<label for="rfType">Event</label><select id="rfType"><option value="GOAL">Goal</option><option value="YELLOW_CARD">Yellow card</option><option value="RED_CARD">Red card</option><option value="SUB">Substitution</option></select>' +
+        '<label for="rfType">Event</label><select id="rfType"><option value="GOAL">Goal</option><option value="YELLOW_CARD">Yellow card</option><option value="SECOND_YELLOW_CARD">Second yellow card (red)</option><option value="RED_CARD">Red card</option><option value="SUB">Substitution</option></select>' +
         input('rfMinute', 'Minute', 'number', 'min="0" max="130"') +
         '<div class="btns"><button class="primary" id="rfAdd">Record event</button></div>' +
       '</div>' +
@@ -2121,7 +2122,7 @@
       setMatch(id, { match_minute: n }).then(function (r) { msg(r.error ? r.error.message : 'Minute updated.'); });
     });
   }
-  function goalsFor(team) { return refEvents.filter(function (e) { return e.event_type === 'GOAL' && e.team_name === team; }).length; }
+  function goalsFor(team) { return refEvents.filter(function (e) { return ['GOAL','PENALTY_GOAL','OWN_GOAL'].indexOf(e.event_type) >= 0 && e.team_name === team; }).length; }
   function loadRefMatch(id) {
     if (!id) { $('rfPanel').classList.add('hidden'); return; }
     db.from('matches').select('id, home_team, away_team, match_status, motm_player_id, current_half').eq('id', id).maybeSingle().then(function (r) {

@@ -128,7 +128,7 @@
   }
 
   function goalCelebration(event) {
-    if (!event || !event.published_at || String(event.event_type || '').toUpperCase() !== 'GOAL') return;
+    if (!event || !event.published_at || ['GOAL','PENALTY_GOAL','OWN_GOAL'].indexOf(String(event.event_type || '').toUpperCase()) < 0) return;
     var key = [event.match_id,event.minute,event.player_name,event.team_name].join('|');
     if (celebratedGoals[key]) return;
     celebratedGoals[key] = true;
@@ -152,11 +152,12 @@
     var events = liveEvents.filter(function (e) { return String(e.match_id) === String(m.id); });
     if (!events.length) return '<div class="slfa-mc-live-feed"><span class="slfa-mc-feed-empty">Live event updates will appear here</span></div>';
     function count(type){return events.filter(function(e){return e.event_type===type;}).length;}
-    var goals=count('GOAL'),yellows=count('YELLOW_CARD'),reds=count('RED_CARD');
-    var shots=goals+count('SHOT_ON_TARGET')+count('SHOT_OFF_TARGET')+count('SHOT_BLOCKED');
-    var onTarget=goals+count('SHOT_ON_TARGET');
+    var goals=count('GOAL')+count('PENALTY_GOAL')+count('OWN_GOAL'),yellows=count('YELLOW_CARD')+count('SECOND_YELLOW_CARD'),reds=count('RED_CARD')+count('SECOND_YELLOW_CARD');
+    var openPlayOnTarget=count('GOAL')+count('PENALTY_GOAL');
+    var shots=openPlayOnTarget+count('SHOT_ON_TARGET')+count('SHOT_OFF_TARGET')+count('SHOT_BLOCKED');
+    var onTarget=openPlayOnTarget+count('SHOT_ON_TARGET');
     var recent = events.slice().sort(function (a,b) { return Number(b.minute || 0) - Number(a.minute || 0); }).slice(0,3);
-    var labels={GOAL:'Goal',YELLOW_CARD:'Yellow card',RED_CARD:'Red card',SUB:'Substitution',SHOT_ON_TARGET:'Shot on target',SHOT_OFF_TARGET:'Shot off target',SHOT_BLOCKED:'Blocked shot',SAVE:'Goalkeeper save',CORNER:'Corner',FOUL:'Foul',OFFSIDE:'Offside'};
+    var labels={GOAL:'Goal',PENALTY_GOAL:'Penalty goal',PENALTY_MISSED:'Penalty missed',OWN_GOAL:'Own goal',YELLOW_CARD:'Yellow card',SECOND_YELLOW_CARD:'Second yellow card (red)',RED_CARD:'Red card',SUB:'Substitution',SHOT_ON_TARGET:'Shot on target',SHOT_OFF_TARGET:'Shot off target',SHOT_BLOCKED:'Blocked shot',SAVE:'Goalkeeper save',CORNER:'Corner',FOUL:'Foul',OFFSIDE:'Offside'};
     return '<div class="slfa-mc-live-feed"><div class="slfa-mc-live-counts"><span>⚽ '+goals+' goals</span><span>🥅 '+shots+' shots</span><span>🎯 '+onTarget+' on target</span><span>🚩 '+count('CORNER')+' corners</span><span>🧤 '+count('SAVE')+' saves</span><span>🟨 '+yellows+' yellow</span><span>🟥 '+reds+' red</span></div>' +
       '<div class="slfa-mc-live-events">'+recent.map(function(e){
         var type=labels[e.event_type]||'Match event';
@@ -275,7 +276,9 @@
           var k=e.team_name||'Match',t=String(e.event_type||'').toUpperCase();
           st[k]=st[k]||blankStats();
           var x=st[k],p=playerBucket(k,e.player_name);
-          if(t==='GOAL'){x.goals++;x.shots++;x.onTarget++;if(p){p.goals++;p.shots++;p.onTarget++;}}
+          if(t==='GOAL'||t==='PENALTY_GOAL'){x.goals++;x.shots++;x.onTarget++;if(p){p.goals++;p.shots++;p.onTarget++;}}
+          else if(t==='OWN_GOAL'){x.goals++;}
+          else if(t==='PENALTY_MISSED'){x.shots++;if(p)p.shots++;}
           else if(t==='SHOT_ON_TARGET'){x.shots++;x.onTarget++;if(p){p.shots++;p.onTarget++;}}
           else if(t==='SHOT_OFF_TARGET'){x.shots++;if(p)p.shots++;}
           else if(t==='SHOT_BLOCKED'){x.shots++;x.blocked++;if(p){p.shots++;p.blocked++;}}
@@ -284,9 +287,10 @@
           else if(t==='FOUL')x.fouls++;
           else if(t==='OFFSIDE')x.offsides++;
           else if(t==='YELLOW_CARD'){x.yellow++;if(p)p.yellow++;}
+          else if(t==='SECOND_YELLOW_CARD'){x.yellow++;x.red++;if(p){p.yellow++;p.red++;}}
           else if(t==='RED_CARD'){x.red++;if(p)p.red++;}
           else if(t==='SUB'){x.subs++;if(p)p.subOn++;var off=playerBucket(k,e.player_off_name);if(off)off.subOff++;}
-          if(t==='GOAL'&&e.assist_player_name){var aPlayer=playerBucket(k,e.assist_player_name);if(aPlayer)aPlayer.assists++;}
+          if((t==='GOAL'||t==='PENALTY_GOAL')&&e.assist_player_name){var aPlayer=playerBucket(k,e.assist_player_name);if(aPlayer)aPlayer.assists++;}
         });
         html+='<h4>Recorded match statistics</h4><div class="slfa-mc-stats">'+Object.keys(st).map(function(k){var x=st[k];return '<div><strong>'+esc(k)+'</strong><span>⚽ '+x.goals+' goals</span><span>🥅 '+x.shots+' shots</span><span>🎯 '+x.onTarget+' on target</span><span>🧱 '+x.blocked+' blocked</span><span>🧤 '+x.saves+' saves</span><span>🚩 '+x.corners+' corners</span><span>✋ '+x.fouls+' fouls</span><span>⚑ '+x.offsides+' offsides</span><span>🟨 '+x.yellow+' yellow</span><span>🟥 '+x.red+' red</span><span>↔ '+x.subs+' subs</span></div>';}).join('')+'</div><p class="slfa-mc-stats-note">Numbers count published entries from assigned match staff only. An unrecorded action is not treated as confirmed absent.</p>';
         var impactTeams=Object.keys(st);
@@ -295,9 +299,9 @@
           if(!rows.length)return '<section class="slfa-mc-player-impact-team"><strong>'+esc(team)+'</strong><p>No player-level entries have been published for this team.</p></section>';
           return '<section class="slfa-mc-player-impact-team"><strong>'+esc(team)+'</strong><div class="slfa-mc-player-impact-scroll"><table><thead><tr><th>Player</th><th>G</th><th>A</th><th>Shots</th><th>On target</th><th>Saves</th><th>YC</th><th>RC</th></tr></thead><tbody>'+rows.map(function(p){return '<tr><td>'+esc(p.name)+(p.subOn||p.subOff?'<small>'+(p.subOn?' · On '+p.subOn:'')+(p.subOff?' · Off '+p.subOff:'')+'</small>':'')+'</td><td>'+p.goals+'</td><td>'+p.assists+'</td><td>'+p.shots+'</td><td>'+p.onTarget+'</td><td>'+p.saves+'</td><td>'+p.yellow+'</td><td>'+p.red+'</td></tr>';}).join('')+'</tbody></table></div></section>';
         }).join('')+'</div><p class="slfa-mc-stats-note">Player figures are derived from the published event log. No estimated player ratings are presented.</p>';
-        var eventLabels={GOAL:'Goal',YELLOW_CARD:'Yellow card',RED_CARD:'Red card',SUB:'Substitution',SHOT_ON_TARGET:'Shot on target',SHOT_OFF_TARGET:'Shot off target',SHOT_BLOCKED:'Blocked shot',SAVE:'Goalkeeper save',CORNER:'Corner',FOUL:'Foul',OFFSIDE:'Offside'};
+        var eventLabels={GOAL:'Goal',PENALTY_GOAL:'Penalty goal',PENALTY_MISSED:'Penalty missed',OWN_GOAL:'Own goal',YELLOW_CARD:'Yellow card',SECOND_YELLOW_CARD:'Second yellow card (red)',RED_CARD:'Red card',SUB:'Substitution',SHOT_ON_TARGET:'Shot on target',SHOT_OFF_TARGET:'Shot off target',SHOT_BLOCKED:'Blocked shot',SAVE:'Goalkeeper save',CORNER:'Corner',FOUL:'Foul',OFFSIDE:'Offside'};
         html+='<h4>Match timeline</h4><div class="slfa-mc-timeline">'+ev.map(function(e){
-          var t=String(e.event_type||'').toUpperCase(),ico=t==='GOAL'?'⚽':t==='YELLOW_CARD'?'🟨':t==='RED_CARD'?'🟥':t==='SUB'?'↔':t==='SHOT_ON_TARGET'?'🎯':t==='SHOT_OFF_TARGET'?'↗':t==='SHOT_BLOCKED'?'🧱':t==='SAVE'?'🧤':t==='CORNER'?'🚩':t==='FOUL'?'✋':t==='OFFSIDE'?'⚑':'•';
+          var t=String(e.event_type||'').toUpperCase(),ico=(t==='GOAL'||t==='PENALTY_GOAL'||t==='OWN_GOAL')?'⚽':t==='PENALTY_MISSED'?'❌':t==='YELLOW_CARD'?'🟨':t==='SECOND_YELLOW_CARD'?'🟨🟥':t==='RED_CARD'?'🟥':t==='SUB'?'↔':t==='SHOT_ON_TARGET'?'🎯':t==='SHOT_OFF_TARGET'?'↗':t==='SHOT_BLOCKED'?'🧱':t==='SAVE'?'🧤':t==='CORNER'?'🚩':t==='FOUL'?'✋':t==='OFFSIDE'?'⚑':'•';
           var who=t==='SUB'?(e.player_name||'Player on')+' for '+(e.player_off_name||'player'):(eventLabels[t]||'Match event')+' · '+(e.player_name||'Not recorded')+(e.assist_player_name?' · Assist: '+e.assist_player_name:'');
           return '<div class="slfa-mc-event"><span class="slfa-mc-minute">'+esc(e.minute==null?'—':(window.slfaFormatMinute ? window.slfaFormatMinute(e.minute, e.half) : e.minute+"'"))+'</span><span>'+ico+'</span><div><strong>'+esc(who)+'</strong><small>'+esc(e.team_name||'')+'</small></div></div>';
         }).join('')+'</div>';
@@ -348,7 +352,8 @@
       }).join('') || '<p>No line-ups published.</p>';
       var evHtml = ev.length ? '<table><thead><tr><th>Min</th><th>Event</th><th>Player</th><th>Team</th></tr></thead><tbody>' + ev.map(function (e) {
         var t = String(e.event_type || '').toUpperCase();
-        var what = t === 'GOAL' ? 'Goal' : t === 'YELLOW_CARD' ? 'Yellow card' : t === 'RED_CARD' ? 'Red card' : t === 'SUB' ? 'Substitution' : 'Event';
+        var printLabels={GOAL:'Goal',PENALTY_GOAL:'Penalty goal',PENALTY_MISSED:'Penalty missed',OWN_GOAL:'Own goal',YELLOW_CARD:'Yellow card',SECOND_YELLOW_CARD:'Second yellow card (red)',RED_CARD:'Red card',SUB:'Substitution'};
+        var what = printLabels[t] || 'Event';
         var who = t === 'SUB' ? (e.player_name || '') + ' for ' + (e.player_off_name || '') : (e.player_name || '') + (e.assist_player_name ? ' (assist: ' + e.assist_player_name + ')' : '');
         return '<tr><td>' + esc(e.minute == null ? '—' : (window.slfaFormatMinute ? window.slfaFormatMinute(e.minute, e.half) : e.minute)) + '</td><td>' + what + '</td><td>' + esc(who) + '</td><td>' + esc(e.team_name || '') + '</td></tr>';
       }).join('') + '</tbody></table>' : '<p>No match events published.</p>';
@@ -440,7 +445,7 @@
         liveEvents = result && !result.error ? (result.data || []) : [];
         var goals = Object.create(null);
         liveEvents.forEach(function (event) {
-          if (String(event.event_type || '').toUpperCase() !== 'GOAL') return;
+          if (['GOAL','PENALTY_GOAL','OWN_GOAL'].indexOf(String(event.event_type || '').toUpperCase()) < 0) return;
           var key = String(event.match_id) + '|' + String(event.team_name || '');
           goals[key] = (goals[key] || 0) + 1;
         });

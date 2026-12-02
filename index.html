@@ -647,8 +647,8 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 })();
 </script>
 <script src="match-minute-format.js?v=1"></script>
-<script src="public.js?v=108"></script>
-<script src="match-centre.js?v=97"></script>
+<script src="public.js?v=109"></script>
+<script src="match-centre.js?v=98"></script>
 <script>
 /* Load secondary public modules only when requested. Core match and public data
    remain untouched; section CSS and JavaScript are cached after first use. */
@@ -660,7 +660,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     leagues: { script: 'league-pages.js?v=83', style: 'league-pages.css?v=7' },
     insights: { script: 'football-intelligence.js?v=2', style: 'football-intelligence.css?v=1' },
     players: { script: 'player-directory.js?v=8', style: 'player-directory.css?v=3' },
-    'records-rules': { script: 'competition-history.js?v=2', style: 'competition-history.css?v=1' }
+    'records-rules': { script: 'competition-history.js?v=3', style: 'competition-history.css?v=1' }
   };
   function loadScript(src) {
     if (scripts[src]) return scripts[src];
@@ -751,7 +751,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     if (!profileLoad) {
       profileLoad = Promise.all([
         loadStyle('player-profile.css?v=5'),
-        loadScript('player-profile.js?v=7')
+        loadScript('player-profile.js?v=8')
       ]).then(function () {
         profileReady = true;
       }).catch(function (error) {
@@ -785,7 +785,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
       ['league-pages.js?v=83', 'script'], ['league-pages.css?v=7', 'style'],
       ['football-intelligence.js?v=2', 'script'], ['football-intelligence.css?v=1', 'style'],
       ['player-directory.js?v=8', 'script'], ['player-directory.css?v=3', 'style'],
-      ['competition-history.js?v=2', 'script'], ['competition-history.css?v=1', 'style'],
+      ['competition-history.js?v=3', 'script'], ['competition-history.css?v=1', 'style'],
       ['player-stats.css?v=2', 'style'], ['public-sections-contrast.css?v=1', 'style'],
       ['news-centre.css?v=1', 'style']
     ];

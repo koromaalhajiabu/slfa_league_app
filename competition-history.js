@@ -246,7 +246,7 @@
     matchesLoading = Promise.all([
       pageThrough('matches', 'id,league_id,season_id,home_club_id,away_club_id,match_date,venue,match_status,home_team,away_team,home_score,away_score'),
       pageThrough('match_events', 'id,match_id,event_type,team_name,player_name,assist_player_name,minute,published_at', function (q) {
-        return q.eq('event_type', 'GOAL').not('published_at', 'is', null);
+        return q.in('event_type', ['GOAL', 'PENALTY_GOAL']).not('published_at', 'is', null);
       })
     ]).then(function (result) {
       matches = result[0].rows;

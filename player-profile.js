@@ -29,8 +29,8 @@
     if (!host) return;
     host.innerHTML = '<p class="pp-note">Loading goals and assists by season…</p>';
     Promise.all([
-      db.from('match_events').select('match_id').eq('event_type','GOAL').eq('team_name',club).eq('player_name',name),
-      db.from('match_events').select('match_id').eq('event_type','GOAL').eq('team_name',club).eq('assist_player_name',name)
+      db.from('match_events').select('match_id').in('event_type',['GOAL','PENALTY_GOAL']).eq('team_name',club).eq('player_name',name),
+      db.from('match_events').select('match_id').in('event_type',['GOAL','PENALTY_GOAL']).eq('team_name',club).eq('assist_player_name',name)
     ]).then(function(events) {
       if (events[0].error || events[1].error) { host.innerHTML = '<p class="pp-note">Season scoring history is temporarily unavailable.</p>'; return; }
       var goals=events[0].data||[], assists=events[1].data||[];
@@ -98,18 +98,18 @@
         var html='<div class="pp-match-log-head"><span>PLAYER MATCH LOG</span><h3>Published match contributions</h3></div>';
         html+='<div class="pp-match-log-list">'+idsSorted.map(function(id){
           var m=matchMap[id],rows=grouped[id].slice().sort(function(a,b){return Number(a.half)-Number(b.half)||Number(a.minute)-Number(b.minute);});
-          var goals=rows.filter(function(e){return e.event_type==='GOAL'&&e.player_name===name;}).length;
-          var assists=rows.filter(function(e){return e.event_type==='GOAL'&&e.assist_player_name===name;}).length;
-          var shots=rows.filter(function(e){return e.player_name===name&&['GOAL','SHOT_ON_TARGET','SHOT_OFF_TARGET','SHOT_BLOCKED'].indexOf(e.event_type)>=0;}).length;
+          var goals=rows.filter(function(e){return ['GOAL','PENALTY_GOAL'].indexOf(e.event_type)>=0&&e.player_name===name;}).length;
+          var assists=rows.filter(function(e){return ['GOAL','PENALTY_GOAL'].indexOf(e.event_type)>=0&&e.assist_player_name===name;}).length;
+          var shots=rows.filter(function(e){return e.player_name===name&&['GOAL','PENALTY_GOAL','PENALTY_MISSED','SHOT_ON_TARGET','SHOT_OFF_TARGET','SHOT_BLOCKED'].indexOf(e.event_type)>=0;}).length;
           var saves=rows.filter(function(e){return e.event_type==='SAVE'&&e.player_name===name;}).length;
           var yellows=rows.filter(function(e){return e.event_type==='YELLOW_CARD'&&e.player_name===name;}).length;
-          var reds=rows.filter(function(e){return e.event_type==='RED_CARD'&&e.player_name===name;}).length;
+          var reds=rows.filter(function(e){return ['RED_CARD','SECOND_YELLOW_CARD'].indexOf(e.event_type)>=0&&e.player_name===name;}).length;
           var score=m.home_score==null||m.away_score==null?'—':m.home_score+' – '+m.away_score;
           var date=m.match_date?new Date(m.match_date).toLocaleDateString('en-GB',{timeZone:'Africa/Freetown',day:'numeric',month:'short',year:'numeric'}):'Date not recorded';
-          var labels={GOAL:'Goal',YELLOW_CARD:'Yellow card',RED_CARD:'Red card',SUB:'Substitution',SHOT_ON_TARGET:'Shot on target',SHOT_OFF_TARGET:'Shot off target',SHOT_BLOCKED:'Blocked shot',SAVE:'Goalkeeper save',CORNER:'Corner',FOUL:'Foul',OFFSIDE:'Offside'};
+          var labels={GOAL:'Goal',PENALTY_GOAL:'Penalty goal',PENALTY_MISSED:'Penalty missed',OWN_GOAL:'Own goal',YELLOW_CARD:'Yellow card',SECOND_YELLOW_CARD:'Second yellow card (red)',RED_CARD:'Red card',SUB:'Substitution',SHOT_ON_TARGET:'Shot on target',SHOT_OFF_TARGET:'Shot off target',SHOT_BLOCKED:'Blocked shot',SAVE:'Goalkeeper save',CORNER:'Corner',FOUL:'Foul',OFFSIDE:'Offside'};
           var eventHtml=rows.map(function(e){
             var t=String(e.event_type||'').toUpperCase(),desc=labels[t]||'Match event';
-            if(t==='GOAL'&&e.assist_player_name===name&&e.player_name!==name)desc='Assist · '+(e.player_name||'Goal scorer');
+            if((t==='GOAL'||t==='PENALTY_GOAL')&&e.assist_player_name===name&&e.player_name!==name)desc='Assist · '+(e.player_name||'Goal scorer');
             else if(t==='SUB'&&e.player_off_name===name)desc='Substituted off';
             else if(t==='SUB'&&e.player_name===name)desc='Substituted on';
             else desc+=' · '+(e.player_name||'Player not recorded');

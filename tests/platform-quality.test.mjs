@@ -711,9 +711,9 @@ test('Public navigation defers analytics, avoids rebuilding Teams after favourit
   assert.match(publicJs, /requestIdleCallback\(flush/);
   assert.match(publicJs, /loadFavs\(\)\.then\(syncTeamFavouriteButtons\)/);
   assert.match(dashboardJs, /Promise\.all\(\[\s*requestFavouriteClubs\(\),[\s\S]*?user_favorite_players/);
-  assert.ok(index.includes('public.js?v=108'));
+  assert.ok(index.includes('public.js?v=109'));
   assert.ok(index.includes('home-dashboard.js?v=11'));
-  assert.ok(sw.includes('./public.js?v=108'));
+  assert.ok(sw.includes('./public.js?v=109'));
   assert.ok(sw.includes('./home-dashboard.js?v=11'));
 });
 
@@ -758,10 +758,10 @@ test('changed governance scripts use fresh asset versions and a new service-work
   const superAdmin = fs.readFileSync(path.join(ROOT, 'super-admin.html'), 'utf8');
   const auditPage = fs.readFileSync(path.join(ROOT, 'audit-trail.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(developer.includes('admin.js?v=44'));
-  assert.ok(superAdmin.includes('admin.js?v=39'));
+  assert.ok(developer.includes('admin.js?v=45'));
+  assert.ok(superAdmin.includes('admin.js?v=40'));
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v375'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v376'/);
 });
