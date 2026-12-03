@@ -542,7 +542,7 @@ test('Match-Day Submission Inbox reconciles both club sheets and every assigned 
   assert.match(operations, /table:'match_commissioner_reports'/);
   assert.match(operations, /coInboxRows/);
   assert.match(operations, /function exportSubmissionInbox/);
-  assert.match(superAdmin, /competition-operations\.js\?v=4/);
+  assert.match(superAdmin, /competition-operations\.js\?v=5/);
 
   const teamSheetMigration = fs.readFileSync(
     path.join(ROOT, 'supabase/migrations/2026-11-26-team-official-team-sheet-and-ocr.sql'),

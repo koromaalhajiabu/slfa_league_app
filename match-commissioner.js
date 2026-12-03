@@ -202,6 +202,7 @@
     document.title = 'Match Commissioner · The SLFA League App';
     var h = document.querySelector('.portal-head h1'); if (h) h.textContent = 'Match Commissioner';
     $('roleTools').innerHTML =
+      (window.slfaOfficialLetterhead ? window.slfaOfficialLetterhead({title:'Match Commissioner Report',subtitle:'Official Matchday Inspection'}) : '') +
       '<section class="mc-hero"><div><span class="mc-eyebrow">SLFA MATCH-DAY OPERATIONS</span><h2 class="rt">Match Commissioner Workspace</h2>' +
       '<p>Supervise match-day arrangements, document incidents and submit an official report for every assigned fixture.</p></div><span class="mc-hero-mark">MC</span></section>' +
       '<div class="mc-metrics"><article><span>Assigned matches</span><strong id="mcMetricAssigned">—</strong></article><article><span>Upcoming</span><strong id="mcMetricUpcoming">—</strong></article>' +
