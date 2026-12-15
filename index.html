@@ -417,22 +417,60 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 <script src="i18n.js?v=34"></script>
 <script src="sw-update.js?v=9"></script>
 <script>
-// Install: Android and desktop get a button; iPhone gets a short instruction.
+// Keep the install action visible and provide browser-specific fallback guidance.
 (function () {
   var deferred = null;
   var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
   var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (standalone) return;
+  var button = document.getElementById('installBtn');
+  var hint = document.getElementById('iosHint');
+  if (standalone || !button || !hint) return;
+
+  button.hidden = false;
+  button.textContent = isIOS ? 'How to install' : 'Install app';
+
   window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault(); deferred = e; document.getElementById('installBtn').hidden = false;
+    e.preventDefault();
+    deferred = e;
+    button.textContent = 'Install app';
   });
-  document.getElementById('installBtn').addEventListener('click', function () {
-    if (!deferred) return;
-    deferred.prompt();
-    deferred.userChoice.then(function () { deferred = null; this.hidden = true; }.bind(this));
+
+  button.addEventListener('click', function () {
+    if (!deferred) {
+      hint.textContent = isIOS
+        ? 'To install on iPhone or iPad: tap Share, choose Add to Home Screen, then confirm Add.'
+        : 'To install, open your browser menu and choose Install app. In Chrome for Android, confirm the installation prompt. If the option is unavailable, open this page directly in Chrome or another supported browser.';
+      hint.hidden = false;
+      return;
+    }
+
+    var promptEvent = deferred;
+    deferred = null;
+    promptEvent.prompt();
+    promptEvent.userChoice.then(function (choice) {
+      if (choice && choice.outcome === 'accepted') {
+        hint.textContent = 'Installation accepted. Find The SLFA League App in your app list or on your home screen.';
+        hint.hidden = false;
+      } else {
+        hint.textContent = 'Installation was cancelled. You can try again from your browser menu.';
+        hint.hidden = false;
+      }
+    }).catch(function () {
+      hint.textContent = 'The browser could not open the installation prompt. Use your browser menu and choose Install app when offered.';
+      hint.hidden = false;
+    });
   });
-  window.addEventListener('appinstalled', function () { document.getElementById('installBtn').hidden = true; });
-  if (isIOS) document.getElementById('iosHint').hidden = false;
+
+  window.addEventListener('appinstalled', function () {
+    button.hidden = true;
+    hint.textContent = 'The SLFA League App is installed on this device.';
+    hint.hidden = false;
+  });
+
+  if (isIOS) {
+    hint.textContent = 'To install on iPhone or iPad: tap Share, choose Add to Home Screen, then confirm Add.';
+    hint.hidden = false;
+  }
   // Service worker registration is handled once by sw-update.js. Avoid competing registrations.
 })();
 </script>
