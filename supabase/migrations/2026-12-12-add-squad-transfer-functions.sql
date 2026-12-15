@@ -64,8 +64,25 @@ begin
 end;
 $function$;
 
-revoke all on function public.request_squad_transfer(bigint, uuid), public.admin_list_squad_transfers(text) from public, anon;
-grant execute on function public.request_squad_transfer(bigint, uuid), public.admin_list_squad_transfers(text) to authenticated;
+create or replace function public.decide_transfer(p_id bigint, p_approve boolean)
+returns void
+language plpgsql security definer set search_path to 'public'
+as $function$
+declare t public.squad_transfers%rowtype;
+begin
+  if app_role() not in ('DEVELOPER', 'SUPER_ADMIN') then raise exception 'Only the Super Admin can decide transfers.'; end if;
+  select * into t from public.squad_transfers where id = p_id;
+  if not found then raise exception 'Transfer not found.'; end if;
+  if t.status <> 'Pending' then raise exception 'This transfer has already been decided.'; end if;
+  if p_approve then
+    update public.club_squad set club_id = t.to_club where id = t.player_id;
+  end if;
+  update public.squad_transfers set status = case when p_approve then 'Approved' else 'Rejected' end,
+    decided_by = auth.uid(), decided_at = now() where id = p_id;
+end $function$;
+
+revoke all on function public.request_squad_transfer(bigint, uuid), public.admin_list_squad_transfers(text), public.decide_transfer(bigint, boolean) from public, anon;
+grant execute on function public.request_squad_transfer(bigint, uuid), public.admin_list_squad_transfers(text), public.decide_transfer(bigint, boolean) to authenticated;
 
 commit;
 notify pgrst, 'reload schema';

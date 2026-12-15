@@ -89,8 +89,72 @@ begin
 end;
 $function$;
 
-revoke all on function public.admin_list_club_registration_applications(text), public.admin_list_club_profile_change_requests(text) from public, anon;
-grant execute on function public.admin_list_club_registration_applications(text), public.admin_list_club_profile_change_requests(text) to authenticated;
+create or replace function public.review_club_registration_application(p_application_id uuid, p_decision text, p_review_notes text default null)
+returns jsonb
+language plpgsql security definer set search_path to 'public', 'auth'
+as $function$
+declare
+  v_app public.club_registration_applications%rowtype;
+  v_club_id uuid;
+  v_role text;
+begin
+  if auth.uid() is null then
+    raise exception 'You must be signed in to review applications.';
+  end if;
+
+  v_role := lower(coalesce(public.league_current_role(), ''));
+  if v_role <> 'super_admin' then
+    raise exception 'Only the Super Admin can approve or reject club applications.';
+  end if;
+
+  if lower(coalesce(p_decision,'')) not in ('approved','rejected','changes_requested') then
+    raise exception 'Decision must be approved, rejected, or changes_requested.';
+  end if;
+
+  select * into v_app
+  from public.club_registration_applications
+  where id = p_application_id
+  for update;
+
+  if not found then raise exception 'Application not found.'; end if;
+  if v_app.status <> 'pending' and v_app.status <> 'changes_requested' then
+    raise exception 'This application has already been reviewed.';
+  end if;
+
+  if p_decision = 'approved' then
+    if exists (
+      select 1 from public.league_clubs c
+      where lower(regexp_replace(trim(c.club_name), '\s+', ' ', 'g')) = lower(regexp_replace(trim(v_app.club_name), '\s+', ' ', 'g'))
+    ) then
+      raise exception 'A club called "%" already exists. Check the existing club before approving this application.', v_app.club_name;
+    end if;
+
+    insert into public.league_clubs (club_name, is_active)
+    values (v_app.club_name, true)
+    returning id into v_club_id;
+    -- No Club Manager account is created. Club data (including players) is run centrally
+    -- by the Super Admin, sourced from FIFA Connect.
+  end if;
+
+  update public.club_registration_applications
+  set status = p_decision,
+      reviewer_id = auth.uid(),
+      review_notes = nullif(trim(coalesce(p_review_notes,'')), ''),
+      approved_club_id = case when p_decision = 'approved' then v_club_id else approved_club_id end,
+      reviewed_at = now(),
+      updated_at = now()
+  where id = p_application_id;
+
+  return jsonb_build_object(
+    'application_id', p_application_id,
+    'status', p_decision,
+    'club_id', v_club_id
+  );
+end;
+$function$;
+
+revoke all on function public.admin_list_club_registration_applications(text), public.admin_list_club_profile_change_requests(text), public.review_club_registration_application(uuid, text, text) from public, anon;
+grant execute on function public.admin_list_club_registration_applications(text), public.admin_list_club_profile_change_requests(text), public.review_club_registration_application(uuid, text, text) to authenticated;
 
 commit;
 notify pgrst, 'reload schema';
