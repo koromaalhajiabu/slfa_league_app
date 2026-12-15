@@ -1,0 +1,28 @@
+{
+  "platform": "slfa-league-app",
+  "display_name": "The SLFA League App",
+  "release_version": "2026.12.15.1",
+  "release_date": "2026-12-15",
+  "release_channel": "main",
+  "release_status": "tracked",
+  "service_worker": "slfa-app-v380",
+  "update_policy": "user-approved",
+  "release_notes": "Adds staged service-worker updates. Users can apply an update after saving active work or postpone it. First-time service-worker activation remains automatic.",
+  "known_good_branch": "known-good/pre-release-2026-12-15",
+  "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
+  "entry_points": [
+    {
+      "name": "Public League Centre",
+      "path": "/slfa_league_app/"
+    }
+  ],
+  "verification": {
+    "manifest": "manifest.json",
+    "icon_sizes": [
+      192,
+      512
+    ],
+    "maskable_icon": "icon-maskable-512.png",
+    "service_worker": "sw.js"
+  }
+}
