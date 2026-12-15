@@ -1,0 +1,15 @@
+-- Reconciliation file: records a migration that was applied directly to
+-- this project (ticcaervmjdzbprdpxxv) on 2026-12-12 with no matching repo
+-- file at the time, while working under the mistaken impression this
+-- project belonged to a different, unrelated app.
+--
+-- This migration dropped public.user_profiles_no_club_admin_role (added by
+-- 2026-11-14-retire-club-manager-role.sql) and added CLUB_ADMIN support to
+-- public.set_user_role(uuid,text) / set_user_role(uuid,text,text).
+--
+-- IMPORTANT: this was a mistake. CLUB_ADMIN had been deliberately retired
+-- on 2026-11-14. It was fully reverted the same day it was discovered —
+-- see 2026-12-15-restore-club-admin-retirement.sql, which is the file that
+-- actually matters here. This file exists only so the repo's migration
+-- history matches what was actually run against the live database.
+select 1;
