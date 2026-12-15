@@ -86,7 +86,9 @@
       }
       if (!registration) return;
 
-      registration.addEventListener('updatefound', function () {
+      if (!registrationWatcherBound) {
+        registrationWatcherBound = true;
+        registration.addEventListener('updatefound', function () {
         var installing = registration.installing;
         if (!installing) return;
         installing.addEventListener('statechange', function () {
