@@ -5,6 +5,7 @@
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
 
   var registration = null;
+  var registrationWatcherBound = false;
   var waitingWorker = null;
   var applyRequested = false;
   var dismissed = false;
