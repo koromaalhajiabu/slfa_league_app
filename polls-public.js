@@ -1,0 +1,92 @@
+// Public fan polls: lists open polls and lets a visitor vote once per poll,
+// identified by an anonymous per-browser voter key (no account needed).
+(function () {
+  var cfg = window.SLFA_CONFIG;
+  if (!cfg || !window.supabase) return;
+  var db = window.slfaDb || window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, {
+    auth: { persistSession: true, autoRefreshToken: true }
+  });
+  var root = document.getElementById('pollsPublic');
+  if (!root) return;
+
+  var VOTER_KEY_STORAGE = 'slfa_poll_voter_key';
+  function voterKey() {
+    try {
+      var saved = window.localStorage.getItem(VOTER_KEY_STORAGE) || '';
+      if (/^[A-Za-z0-9_-]{16,100}$/.test(saved)) return saved;
+      var bytes = new Uint8Array(24);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+      else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      var key = 'pv_';
+      for (var j = 0; j < bytes.length; j++) key += ('0' + bytes[j].toString(16)).slice(-2);
+      window.localStorage.setItem(VOTER_KEY_STORAGE, key);
+      return key;
+    } catch (e) {
+      return 'pv_' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + '00000000';
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function groupByPoll(rows) {
+    var polls = [], byId = {};
+    (rows || []).forEach(function (r) {
+      var poll = byId[r.poll_id];
+      if (!poll) {
+        poll = { poll_id: r.poll_id, question: r.question, options: [] };
+        byId[r.poll_id] = poll;
+        polls.push(poll);
+      }
+      poll.options.push({ option_id: r.option_id, label: r.label, votes: r.votes, already_voted: r.already_voted });
+    });
+    return polls;
+  }
+
+  function render() {
+    var key = voterKey();
+    db.rpc('open_polls', { p_voter_key: key }).then(function (r) {
+      if (r.error) { root.innerHTML = '<div class="muted">Polls are unavailable right now: ' + esc(r.error.message) + '</div>'; return; }
+      var polls = groupByPoll(r.data || []);
+      if (!polls.length) { root.innerHTML = '<div class="muted">No polls are open right now. Check back after the next matchday.</div>'; return; }
+      root.innerHTML = polls.map(function (p) {
+        var voted = p.options.some(function (o) { return o.already_voted; });
+        var totalVotes = p.options.reduce(function (sum, o) { return sum + (Number(o.votes) || 0); }, 0);
+        return '<article class="poll-card" data-poll="' + p.poll_id + '">' +
+          '<h3>' + esc(p.question) + '</h3>' +
+          '<div class="poll-options">' + p.options.map(function (o) {
+            var pct = totalVotes > 0 ? Math.round((Number(o.votes) || 0) * 100 / totalVotes) : 0;
+            if (voted) {
+              return '<div class="poll-option poll-option-result' + (o.already_voted ? ' poll-option-mine' : '') + '">' +
+                '<div class="poll-option-row"><span>' + esc(o.label) + (o.already_voted ? ' · your vote' : '') + '</span><span>' + pct + '%</span></div>' +
+                '<div class="poll-bar"><span style="width:' + pct + '%"></span></div></div>';
+            }
+            return '<button type="button" class="poll-option poll-option-vote" data-option="' + o.option_id + '">' + esc(o.label) + '</button>';
+          }).join('') + '</div>' +
+          (voted ? '<div class="muted poll-total">' + totalVotes + (totalVotes === 1 ? ' vote' : ' votes') + ' so far</div>' : '') +
+          '<div class="status poll-status" role="status"></div>' +
+          '</article>';
+      }).join('');
+      root.querySelectorAll('.poll-option-vote').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var card = btn.closest('.poll-card');
+          var statusEl = card.querySelector('.poll-status');
+          card.querySelectorAll('.poll-option-vote').forEach(function (b) { b.disabled = true; });
+          db.rpc('cast_poll_vote', { p_poll_id: Number(card.dataset.poll), p_option_id: Number(btn.dataset.option), p_voter_key: key }).then(function (res) {
+            if (res.error) {
+              statusEl.textContent = res.error.message || 'Could not record your vote.';
+              card.querySelectorAll('.poll-option-vote').forEach(function (b) { b.disabled = false; });
+              return;
+            }
+            render();
+          });
+        });
+      });
+    });
+  }
+
+  render();
+})();

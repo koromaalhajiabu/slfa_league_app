@@ -1,0 +1,15 @@
+/* Fan polls */
+.polls-public { display:grid; gap:12px; }
+.poll-card { display:grid; gap:10px; padding:16px; border:1px solid #dcebe1; border-radius:14px; background:linear-gradient(145deg,#fff,#f4faf6); box-shadow:0 4px 14px rgba(13,70,39,.045); }
+.poll-card h3 { margin:0; color:#173c29; font-size:14px; }
+.poll-options { display:grid; gap:8px; }
+.poll-option-vote { width:100%; padding:10px 12px; border:1px solid #b9ddc6; border-radius:10px; color:#08733c; background:#eaf7ee; font-size:12px; font-weight:800; text-align:left; cursor:pointer; }
+.poll-option-vote:hover:not(:disabled) { background:#dcf3e3; }
+.poll-option-vote:disabled { opacity:.6; cursor:default; }
+.poll-option-result { display:grid; gap:4px; }
+.poll-option-row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; color:#173c29; font-size:12px; }
+.poll-option-mine .poll-option-row { color:#08733c; font-weight:800; }
+.poll-bar { height:8px; border-radius:6px; background:#e7f4eb; overflow:hidden; }
+.poll-bar>span { display:block; height:100%; background:linear-gradient(120deg,#15964f,#1677ba); }
+.poll-total { font-size:10px; }
+.poll-status { min-height:14px; font-size:11px; color:#b3261e; }

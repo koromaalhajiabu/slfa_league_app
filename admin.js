@@ -241,6 +241,15 @@
       '<h3>Pending invitations</h3><div id="saStaffInvites" class="muted">Loading invitations…</div>' +
       '<h3>Operational accounts</h3><div id="saStaffAccounts" class="muted">Loading accounts…</div>' +
       '<h3>Role and account activity</h3><div id="saStaffAudit" class="muted">Loading activity…</div></section>' +
+      '<section class="sa-polls" id="superAdminPolls"><h2 class="rt">Fan Polls</h2>' +
+      '<p class="muted">Create a poll for fans to vote on from the public site. Only open polls accept votes; close a poll to lock in the result.</p>' +
+      '<label for="pollQuestion">Poll question</label><input id="pollQuestion" type="text" maxlength="200">' +
+      '<div id="pollOptionInputs"><label>Option 1</label><input type="text" class="poll-option-input" maxlength="80">' +
+      '<label>Option 2</label><input type="text" class="poll-option-input" maxlength="80"></div>' +
+      '<div class="btns"><button class="secondary" type="button" id="pollAddOption">Add another option</button>' +
+      '<button class="primary" type="button" id="pollCreate">Create poll</button></div>' +
+      '<div class="status" id="pollCreateStatus" role="status"></div>' +
+      '<h3>Existing polls</h3><div id="pollAdminList" class="muted">Loading polls…</div></section>' +
       '<h2 class="rt">Downloads</h2>' +
       '<p class="muted">Super Admin only. Each download is recorded in the export log.</p>' +
       '<div class="btns"><button class="secondary" data-export="matches">Matches and results (CSV)</button>' +
@@ -379,6 +388,7 @@
     loadSuperAdminOverview();
     $('saRefreshOverview').onclick=loadSuperAdminOverview;
     wireSuperAdminStaffManagement();
+    wirePolls();
     wireClubs();
     wireMatchInformationAdmin();
     loadReview();
@@ -1498,6 +1508,58 @@
     $('saStaffRefresh').addEventListener('click',refresh);refresh();
   }
   function refreshSuperAdminStaff(){loadSuperAdminStaffAccounts();loadSuperAdminStaffInvites();loadSuperAdminStaffAudit();}
+  function pollSay(text){var m=$('pollCreateStatus');if(m)m.textContent=text;}
+  function wirePolls(){
+    if(!$('pollCreate')||$('pollCreate').dataset.wired)return;
+    $('pollCreate').dataset.wired='1';
+    $('pollAddOption').addEventListener('click',function(){
+      var wrap=$('pollOptionInputs'),n=wrap.querySelectorAll('.poll-option-input').length+1;
+      if(n>8){pollSay('A poll can have at most 8 options.');return;}
+      var label=document.createElement('label');label.textContent='Option '+n;
+      var input=document.createElement('input');input.type='text';input.maxLength=80;input.className='poll-option-input';
+      wrap.appendChild(label);wrap.appendChild(input);
+    });
+    $('pollCreate').addEventListener('click',function(){
+      var question=$('pollQuestion').value.trim();
+      var options=Array.prototype.map.call($('pollOptionInputs').querySelectorAll('.poll-option-input'),function(i){return i.value.trim();}).filter(Boolean);
+      if(question.length<3){pollSay('Give the poll a question of at least 3 characters.');return;}
+      if(options.length<2){pollSay('Give at least two non-empty options.');return;}
+      var btn=$('pollCreate');btn.disabled=true;pollSay('Creating poll…');
+      db.rpc('admin_create_poll',{p_question:question,p_options:options}).then(function(r){
+        if(r.error){pollSay(r.error.message);return;}
+        pollSay('Poll created.');
+        $('pollQuestion').value='';
+        $('pollOptionInputs').innerHTML='<label>Option 1</label><input type="text" class="poll-option-input" maxlength="80">'+
+          '<label>Option 2</label><input type="text" class="poll-option-input" maxlength="80">';
+        loadPollAdminList();
+      }).finally(function(){btn.disabled=false;});
+    });
+    loadPollAdminList();
+  }
+  function loadPollAdminList(){
+    var host=$('pollAdminList');if(!host)return;
+    db.rpc('admin_list_polls').then(function(r){
+      if(r.error){host.textContent='Polls unavailable: '+r.error.message;return;}
+      var rows=r.data||[];
+      host.innerHTML=rows.length?rows.map(function(p){
+        var options=(p.options||[]);
+        var total=options.reduce(function(s,o){return s+(Number(o.votes)||0);},0);
+        var optionList=options.map(function(o){return '<li>'+esc(o.label)+' — '+(Number(o.votes)||0)+' vote'+((Number(o.votes)||0)===1?'':'s')+'</li>';}).join('');
+        return '<article class="post"><strong>'+esc(p.question)+'</strong><div class="muted">'+(p.is_open?'Open':'Closed')+' · '+total+' total votes</div>'+
+          '<ul class="poll-admin-options">'+optionList+'</ul>'+
+          (p.is_open?'<button class="small danger" type="button" data-poll-close="'+esc(p.poll_id)+'">Close poll</button>':'')+
+          '</article>';
+      }).join(''):'No polls yet.';
+      host.querySelectorAll('[data-poll-close]').forEach(function(b){b.onclick=function(){
+        if(!confirm('Close this poll? No further votes will be accepted.'))return;
+        b.disabled=true;
+        db.rpc('admin_close_poll',{p_poll_id:Number(b.dataset.pollClose)}).then(function(r){
+          if(r.error){pollSay(r.error.message);return;}
+          loadPollAdminList();
+        });
+      };});
+    });
+  }
   function loadSuperAdminStaffAccounts(){
     var host=$('saStaffAccounts');if(!host)return;
     Promise.all([
