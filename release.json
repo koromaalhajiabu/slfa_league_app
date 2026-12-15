@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2026.12.15.2",
+  "release_version": "2026.12.15.3",
   "release_date": "2026-12-15",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v381",
+  "service_worker": "slfa-app-v382",
   "update_policy": "user-approved",
-  "release_notes": "Refreshes the staged update coordinator and keeps user-controlled update activation; first-time installation remains automatic.",
+  "release_notes": "Adds fan polls, match-comment moderation and squad-transfer screens to the Super Admin panel.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [

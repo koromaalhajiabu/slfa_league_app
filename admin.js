@@ -254,6 +254,14 @@
       '<p class="muted">Fan comment submission is currently switched off; this reviews any comments already on record.</p>' +
       '<label for="commentFilter">Show</label><select id="commentFilter"><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="">All</option></select>' +
       '<div id="commentAdminList" class="muted">Loading comments…</div></section>' +
+      '<section class="sa-squad-transfers" id="superAdminSquadTransfers"><h2 class="rt">Squad Transfers</h2>' +
+      '<p class="muted">Move a player to another club directly. The move is applied only once approved below.</p>' +
+      '<label for="transferPlayer">Player</label><select id="transferPlayer"><option value="">Loading players…</option></select>' +
+      '<label for="transferClub">Destination club</label><select id="transferClub"><option value="">Loading clubs…</option></select>' +
+      '<div class="btns"><button class="primary" type="button" id="transferRequest">Request transfer</button></div>' +
+      '<div class="status" id="transferStatus" role="status"></div>' +
+      '<label for="transferFilter">Show</label><select id="transferFilter"><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option><option value="">All</option></select>' +
+      '<div id="transferAdminList" class="muted">Loading transfers…</div></section>' +
       '<h2 class="rt">Downloads</h2>' +
       '<p class="muted">Super Admin only. Each download is recorded in the export log.</p>' +
       '<div class="btns"><button class="secondary" data-export="matches">Matches and results (CSV)</button>' +
@@ -394,6 +402,7 @@
     wireSuperAdminStaffManagement();
     wirePolls();
     wireMatchComments();
+    wireSquadTransfers();
     wireClubs();
     wireMatchInformationAdmin();
     loadReview();
@@ -1513,6 +1522,57 @@
     $('saStaffRefresh').addEventListener('click',refresh);refresh();
   }
   function refreshSuperAdminStaff(){loadSuperAdminStaffAccounts();loadSuperAdminStaffInvites();loadSuperAdminStaffAudit();}
+  function wireSquadTransfers(){
+    if(!$('transferRequest')||$('transferRequest').dataset.wired)return;
+    $('transferRequest').dataset.wired='1';
+    Promise.all([
+      db.from('club_squad').select('id, player_name, league_clubs(club_name)').eq('registration_status','Approved').eq('status','Active').order('player_name').limit(500),
+      db.from('league_clubs').select('id,club_name').eq('is_active',true).order('club_name')
+    ]).then(function(all){
+      $('transferPlayer').innerHTML='<option value="">Choose a player…</option>'+(all[0].data||[]).map(function(x){
+        return '<option value="'+esc(x.id)+'">'+esc(x.player_name)+' · '+esc(x.league_clubs?x.league_clubs.club_name:'')+'</option>';
+      }).join('');
+      $('transferClub').innerHTML='<option value="">Choose a club…</option>'+(all[1].data||[]).map(function(x){
+        return '<option value="'+esc(x.id)+'">'+esc(x.club_name)+'</option>';
+      }).join('');
+    });
+    $('transferRequest').addEventListener('click',function(){
+      var player=$('transferPlayer').value,club=$('transferClub').value;
+      if(!player||!club){$('transferStatus').textContent='Choose a player and a destination club.';return;}
+      var btn=$('transferRequest');btn.disabled=true;$('transferStatus').textContent='Saving…';
+      db.rpc('request_squad_transfer',{p_player_id:Number(player),p_to_club:club}).then(function(r){
+        if(r.error){$('transferStatus').textContent=r.error.message;return;}
+        $('transferStatus').textContent='Transfer requested. Approve it below to move the player.';
+        loadSquadTransferList();
+      }).finally(function(){btn.disabled=false;});
+    });
+    $('transferFilter').addEventListener('change',loadSquadTransferList);
+    loadSquadTransferList();
+  }
+  function loadSquadTransferList(){
+    var host=$('transferAdminList');if(!host)return;
+    var status=$('transferFilter')?$('transferFilter').value:'Pending';
+    host.textContent='Loading transfers…';
+    db.rpc('admin_list_squad_transfers',{p_status:status||null}).then(function(r){
+      if(r.error){host.textContent='Transfers unavailable: '+r.error.message;return;}
+      var rows=r.data||[];
+      host.innerHTML=rows.length?rows.map(function(t){
+        return '<article class="post"><strong>'+esc(t.player_name||'Player')+'</strong>'+
+          '<div class="muted">'+esc(t.from_club||'—')+' → '+esc(t.to_club||'—')+' · '+esc(t.status)+' · '+new Date(t.requested_at).toLocaleString()+'</div>'+
+          (t.status==='Pending'?'<div class="btns"><button class="small primary" type="button" data-transfer-decide="'+esc(t.id)+'" data-approve="true">Approve</button>'+
+            '<button class="small danger" type="button" data-transfer-decide="'+esc(t.id)+'" data-approve="false">Reject</button></div>':'')+
+          '</article>';
+      }).join(''):'No transfers found for this filter.';
+      host.querySelectorAll('[data-transfer-decide]').forEach(function(b){b.onclick=function(){
+        if(b.dataset.approve==='true'&&!confirm('Approve this transfer? The player moves to the destination club immediately.'))return;
+        b.disabled=true;
+        db.rpc('decide_transfer',{p_id:Number(b.dataset.transferDecide),p_approve:b.dataset.approve==='true'}).then(function(r){
+          if(r.error){alert(r.error.message);b.disabled=false;return;}
+          loadSquadTransferList();
+        });
+      };});
+    });
+  }
   function wireMatchComments(){
     if(!$('commentFilter')||$('commentFilter').dataset.wired)return;
     $('commentFilter').dataset.wired='1';

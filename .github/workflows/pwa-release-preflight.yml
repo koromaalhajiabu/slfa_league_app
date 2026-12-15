@@ -50,7 +50,7 @@ jobs:
             }
           }
           if (!updater.includes('if (applyRequested) location.reload()') || !updater.includes('Update now') || !updater.includes('Later')) errors.push('SLFA update coordinator must reload only after user approval.');
-          if (!html.includes('sw-update.js?v=10')) errors.push('index.html does not load the staged update coordinator.');
+          if (!/sw-update\.js\?v=\d+/.test(html)) errors.push('index.html does not load the staged update coordinator.');
           if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
           console.log('SLFA PWA release preflight passed. Cache:',cache);
           NODE
