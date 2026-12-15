@@ -250,6 +250,10 @@
       '<button class="primary" type="button" id="pollCreate">Create poll</button></div>' +
       '<div class="status" id="pollCreateStatus" role="status"></div>' +
       '<h3>Existing polls</h3><div id="pollAdminList" class="muted">Loading polls…</div></section>' +
+      '<section class="sa-comments" id="superAdminMatchComments"><h2 class="rt">Match Comments</h2>' +
+      '<p class="muted">Fan comment submission is currently switched off; this reviews any comments already on record.</p>' +
+      '<label for="commentFilter">Show</label><select id="commentFilter"><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="">All</option></select>' +
+      '<div id="commentAdminList" class="muted">Loading comments…</div></section>' +
       '<h2 class="rt">Downloads</h2>' +
       '<p class="muted">Super Admin only. Each download is recorded in the export log.</p>' +
       '<div class="btns"><button class="secondary" data-export="matches">Matches and results (CSV)</button>' +
@@ -389,6 +393,7 @@
     $('saRefreshOverview').onclick=loadSuperAdminOverview;
     wireSuperAdminStaffManagement();
     wirePolls();
+    wireMatchComments();
     wireClubs();
     wireMatchInformationAdmin();
     loadReview();
@@ -1508,6 +1513,36 @@
     $('saStaffRefresh').addEventListener('click',refresh);refresh();
   }
   function refreshSuperAdminStaff(){loadSuperAdminStaffAccounts();loadSuperAdminStaffInvites();loadSuperAdminStaffAudit();}
+  function wireMatchComments(){
+    if(!$('commentFilter')||$('commentFilter').dataset.wired)return;
+    $('commentFilter').dataset.wired='1';
+    $('commentFilter').addEventListener('change',loadMatchComments);
+    loadMatchComments();
+  }
+  function loadMatchComments(){
+    var host=$('commentAdminList');if(!host)return;
+    var status=$('commentFilter')?$('commentFilter').value:'PENDING';
+    host.textContent='Loading comments…';
+    db.rpc('admin_list_match_comments',{p_status:status||null}).then(function(r){
+      if(r.error){host.textContent='Comments unavailable: '+r.error.message;return;}
+      var rows=r.data||[];
+      host.innerHTML=rows.length?rows.map(function(c){
+        return '<article class="post"><strong>'+esc(c.fan_name||'Fan')+'</strong>'+
+          '<div class="muted">'+esc(c.home_team)+' vs '+esc(c.away_team)+' · '+esc(c.status)+' · '+new Date(c.created_at).toLocaleString()+'</div>'+
+          '<p>'+esc(c.body)+'</p>'+
+          (c.status==='PENDING'?'<div class="btns"><button class="small primary" type="button" data-comment-decide="'+esc(c.id)+'" data-decision="APPROVED">Approve</button>'+
+            '<button class="small danger" type="button" data-comment-decide="'+esc(c.id)+'" data-decision="REJECTED">Reject</button></div>':'')+
+          '</article>';
+      }).join(''):'No comments found for this filter.';
+      host.querySelectorAll('[data-comment-decide]').forEach(function(b){b.onclick=function(){
+        b.disabled=true;
+        db.rpc('moderate_match_comment',{p_id:Number(b.dataset.commentDecide),p_decision:b.dataset.decision}).then(function(r){
+          if(r.error){alert(r.error.message);b.disabled=false;return;}
+          loadMatchComments();
+        });
+      };});
+    });
+  }
   function pollSay(text){var m=$('pollCreateStatus');if(m)m.textContent=text;}
   function wirePolls(){
     if(!$('pollCreate')||$('pollCreate').dataset.wired)return;
