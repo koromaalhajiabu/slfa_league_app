@@ -270,6 +270,19 @@
       '<p class="muted">Changes a club asked to make to its own public profile (stadium, city, founding year, description).</p>' +
       '<label for="clubChangeFilter">Show</label><select id="clubChangeFilter"><option value="SUBMITTED">Submitted</option><option value="APPROVED">Approved</option><option value="RETURNED">Returned</option><option value="">All</option></select>' +
       '<div id="clubChangeList" class="muted">Loading requests…</div></section>' +
+      '<section class="sa-cup-bracket" id="superAdminCupBracket"><h2 class="rt">Cup Brackets</h2>' +
+      '<p class="muted">Build a knockout bracket from existing fixtures. Add each tie to a round, link it to the next round\'s slot, then advance the winner once the match has a final score.</p>' +
+      '<label for="cupCompetition">Cup competition</label><select id="cupCompetition"><option value="">Loading competitions…</option></select>' +
+      '<label for="cupSeason">Season (optional)</label><select id="cupSeason"><option value="">Any season</option></select>' +
+      '<h3>Add / edit a tie</h3>' +
+      '<input type="hidden" id="cupTieId">' +
+      '<label for="cupMatch">Match</label><select id="cupMatch"><option value="">Loading matches…</option></select>' +
+      input('cupRoundName', 'Round name, for example Quarter-final') + input('cupTieNumber', 'Tie number', 'number', 'min="1"') +
+      '<label for="cupNextTie">Advances to tie (optional)</label><select id="cupNextTie"><option value="">None — this is the final</option></select>' +
+      '<label for="cupNextSlot">Advances into slot</label><select id="cupNextSlot"><option value="">—</option><option value="HOME">Home</option><option value="AWAY">Away</option></select>' +
+      '<div class="btns"><button class="primary" type="button" id="cupSaveTie">Save tie</button><button class="secondary" type="button" id="cupResetTie">Clear form</button></div>' +
+      '<div class="status" id="cupTieStatus" role="status"></div>' +
+      '<h3>Bracket</h3><div id="cupBracketList" class="muted">Choose a cup competition to load its bracket.</div></section>' +
       '<h2 class="rt">Downloads</h2>' +
       '<p class="muted">Super Admin only. Each download is recorded in the export log.</p>' +
       '<div class="btns"><button class="secondary" data-export="matches">Matches and results (CSV)</button>' +
@@ -412,6 +425,7 @@
     wireMatchComments();
     wireSquadTransfers();
     wireClubQueue();
+    wireCupBracket();
     wireClubs();
     wireMatchInformationAdmin();
     loadReview();
@@ -1531,6 +1545,91 @@
     $('saStaffRefresh').addEventListener('click',refresh);refresh();
   }
   function refreshSuperAdminStaff(){loadSuperAdminStaffAccounts();loadSuperAdminStaffInvites();loadSuperAdminStaffAudit();}
+  function wireCupBracket(){
+    if(!$('cupSaveTie')||$('cupSaveTie').dataset.wired)return;
+    $('cupSaveTie').dataset.wired='1';
+    Promise.all([
+      db.from('leagues').select('id,name').eq('competition_type','CUP').eq('is_active',true).order('name'),
+      db.from('seasons').select('id,name').order('start_date',{ascending:false})
+    ]).then(function(all){
+      $('cupCompetition').innerHTML='<option value="">Choose a cup competition…</option>'+(all[0].data||[]).map(function(l){
+        return '<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>';
+      }).join('');
+      $('cupSeason').innerHTML='<option value="">Any season</option>'+(all[1].data||[]).map(function(s){
+        return '<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>';
+      }).join('');
+    });
+    db.from('matches').select('id,home_team,away_team,match_date').order('match_date',{ascending:false}).limit(200).then(function(r){
+      $('cupMatch').innerHTML='<option value="">Choose a match…</option>'+(r.data||[]).map(function(m){
+        return '<option value="'+esc(m.id)+'">'+esc(m.home_team)+' v '+esc(m.away_team)+' · '+esc(new Date(m.match_date).toLocaleDateString())+'</option>';
+      }).join('');
+    });
+    $('cupCompetition').addEventListener('change',loadCupBracket);
+    $('cupSeason').addEventListener('change',loadCupBracket);
+    $('cupResetTie').addEventListener('click',resetCupTieForm);
+    $('cupSaveTie').addEventListener('click',function(){
+      var competition=$('cupCompetition').value;
+      if(!competition){$('cupTieStatus').textContent='Choose a cup competition first.';return;}
+      var payload={
+        p_id:$('cupTieId').value?Number($('cupTieId').value):null,
+        p_competition_id:Number(competition),
+        p_season_id:$('cupSeason').value?Number($('cupSeason').value):null,
+        p_match_id:$('cupMatch').value?Number($('cupMatch').value):null,
+        p_round_name:$('cupRoundName').value.trim(),
+        p_tie_number:Number($('cupTieNumber').value)||null,
+        p_next_tie_id:$('cupNextTie').value?Number($('cupNextTie').value):null,
+        p_next_slot:$('cupNextSlot').value||null
+      };
+      if(!payload.p_match_id){$('cupTieStatus').textContent='Choose the match for this tie.';return;}
+      var btn=$('cupSaveTie');btn.disabled=true;$('cupTieStatus').textContent='Saving…';
+      db.rpc('admin_save_cup_tie',payload).then(function(r){
+        if(r.error){$('cupTieStatus').textContent=r.error.message;return;}
+        $('cupTieStatus').textContent='Tie saved.';resetCupTieForm();loadCupBracket();
+      }).finally(function(){btn.disabled=false;});
+    });
+  }
+  function resetCupTieForm(){
+    $('cupTieId').value='';$('cupMatch').value='';$('cupRoundName').value='';$('cupTieNumber').value='';
+    $('cupNextTie').value='';$('cupNextSlot').value='';$('cupTieStatus').textContent='';
+  }
+  function loadCupBracket(){
+    var host=$('cupBracketList');if(!host)return;
+    var competition=$('cupCompetition').value;
+    if(!competition){host.textContent='Choose a cup competition to load its bracket.';return;}
+    var season=$('cupSeason').value;
+    host.textContent='Loading bracket…';
+    db.rpc('admin_list_cup_ties',{p_competition_id:Number(competition),p_season_id:season?Number(season):null}).then(function(r){
+      if(r.error){host.textContent='Bracket unavailable: '+r.error.message;return;}
+      var rows=r.data||[];
+      $('cupNextTie').innerHTML='<option value="">None — this is the final</option>'+rows.map(function(t){
+        return '<option value="'+esc(t.id)+'">'+esc(t.round_name)+' #'+esc(t.tie_number)+'</option>';
+      }).join('');
+      host.innerHTML=rows.length?rows.map(function(t){
+        var canAdvance=t.home_score!=null&&t.away_score!=null&&!t.winner_team;
+        return '<article class="post"><strong>'+esc(t.round_name)+' #'+esc(t.tie_number)+'</strong>'+
+          '<div class="muted">'+esc(t.home_team)+' '+(t.home_score!=null?t.home_score:'—')+' – '+(t.away_score!=null?t.away_score:'—')+' '+esc(t.away_team)+
+          (t.winner_team?' · Winner: '+esc(t.winner_team):'')+'</div>'+
+          '<div class="btns"><button class="small" type="button" data-cup-edit="'+esc(t.id)+'">Edit</button>'+
+          (canAdvance?'<button class="small primary" type="button" data-cup-advance="'+esc(t.id)+'" data-home="'+esc(t.home_team)+'" data-away="'+esc(t.away_team)+'">Advance winner</button>':'')+
+          '</div></article>';
+      }).join(''):'No ties in this bracket yet.';
+      var rowsById={};rows.forEach(function(t){rowsById[t.id]=t;});
+      host.querySelectorAll('[data-cup-edit]').forEach(function(b){b.onclick=function(){
+        var t=rowsById[b.dataset.cupEdit];if(!t)return;
+        $('cupTieId').value=t.id;$('cupMatch').value=t.match_id;$('cupRoundName').value=t.round_name;
+        $('cupTieNumber').value=t.tie_number;$('cupNextTie').value=t.next_tie_id||'';$('cupNextSlot').value=t.next_slot||'';
+      };});
+      host.querySelectorAll('[data-cup-advance]').forEach(function(b){b.onclick=function(){
+        var winner=prompt('Winner — type exactly "'+b.dataset.home+'" or "'+b.dataset.away+'":');
+        if(winner===null)return;
+        b.disabled=true;
+        db.rpc('admin_advance_cup_tie',{p_tie_id:Number(b.dataset.cupAdvance),p_winner_team:winner.trim()}).then(function(r){
+          if(r.error){alert(r.error.message);b.disabled=false;return;}
+          loadCupBracket();
+        });
+      };});
+    });
+  }
   function wireClubQueue(){
     if(!$('clubAppFilter')||$('clubAppFilter').dataset.wired)return;
     $('clubAppFilter').dataset.wired='1';

@@ -345,6 +345,10 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
       <section id="pollsPublic" class="polls-public" aria-label="Fan polls"><div class="muted">Loading polls…</div></section>
     </div>
 
+    <div data-view="cup-bracket" class="view" hidden>
+      <section id="cupBracketPublic" class="cup-bracket-public" aria-label="Cup bracket"><div class="muted">Loading cup competitions…</div></section>
+    </div>
+
     <div data-view="players" class="view ps-view" hidden>
       <section class="ps-hero">
         <div><span class="ps-eyebrow">SIERRA LEONE FOOTBALL ASSOCIATION</span><h2>Player Statistics Centre</h2>
@@ -704,7 +708,8 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     insights: { script: 'football-intelligence.js?v=2', style: 'football-intelligence.css?v=1' },
     players: { script: 'player-directory.js?v=8', style: 'player-directory.css?v=3' },
     'records-rules': { script: 'competition-history.js?v=3', style: 'competition-history.css?v=1' },
-    polls: { script: 'polls-public.js?v=1', style: 'polls-public.css?v=1' }
+    polls: { script: 'polls-public.js?v=1', style: 'polls-public.css?v=1' },
+    'cup-bracket': { script: 'cup-bracket-public.js?v=1', style: 'cup-bracket-public.css?v=1' }
   };
   function loadScript(src) {
     if (scripts[src]) return scripts[src];
@@ -769,6 +774,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
   ensureTab('insights', 'Insights', 'leagues');
   ensureTab('records-rules', 'Records & Rules', null);
   ensureTab('polls', 'Fan Polls', 'news');
+  ensureTab('cup-bracket', 'Cup', 'polls');
 
   if (nav) nav.addEventListener('click', function (event) {
     var tab = event.target.closest && event.target.closest('[data-tab]');

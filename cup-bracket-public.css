@@ -1,0 +1,12 @@
+/* Public cup bracket */
+.cup-bracket-public { display:grid; gap:12px; }
+.cup-bracket-public > label { color:#287b49; font-size:8px; font-weight:900; letter-spacing:.1em; }
+.cup-bracket-public > select { height:40px; padding:0 10px; border:1px solid #d2e3d8; border-radius:10px; color:#153c29; background:#fff; font:inherit; font-size:12px; max-width:320px; }
+.cup-rounds { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+.cup-round h3 { margin:0 0 8px; color:#173c29; font-size:13px; }
+.cup-tie { display:grid; gap:4px; padding:10px 12px; margin-bottom:8px; border:1px solid #dcebe1; border-radius:12px; background:linear-gradient(145deg,#fff,#f4faf6); }
+.cup-tie-decided { border-color:#9fd8b4; }
+.cup-tie-row { display:flex; align-items:center; justify-content:space-between; gap:10px; color:#173c29; font-size:12px; }
+.cup-tie-row strong { color:#08733c; }
+.cup-winner { font-weight:800; color:#08733c; }
+.cup-tie-status { font-size:10px; }
