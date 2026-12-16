@@ -758,10 +758,10 @@ test('changed governance scripts use fresh asset versions and a new service-work
   const superAdmin = fs.readFileSync(path.join(ROOT, 'super-admin.html'), 'utf8');
   const auditPage = fs.readFileSync(path.join(ROOT, 'audit-trail.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(developer.includes('admin.js?v=48'));
-  assert.ok(superAdmin.includes('admin.js?v=43'));
+  assert.ok(developer.includes('admin.js?v=49'));
+  assert.ok(superAdmin.includes('admin.js?v=44'));
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v382'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v383'/);
 });

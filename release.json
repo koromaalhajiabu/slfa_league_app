@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2026.12.15.3",
-  "release_date": "2026-12-15",
+  "release_version": "2026.12.16.1",
+  "release_date": "2026-12-16",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v382",
+  "service_worker": "slfa-app-v383",
   "update_policy": "user-approved",
-  "release_notes": "Adds fan polls, match-comment moderation and squad-transfer screens to the Super Admin panel.",
+  "release_notes": "Adds club registration application and club profile change review to the Super Admin panel, alongside fan polls, match-comment moderation and squad transfers.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [

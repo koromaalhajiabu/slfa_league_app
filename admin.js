@@ -262,6 +262,14 @@
       '<div class="status" id="transferStatus" role="status"></div>' +
       '<label for="transferFilter">Show</label><select id="transferFilter"><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option><option value="">All</option></select>' +
       '<div id="transferAdminList" class="muted">Loading transfers…</div></section>' +
+      '<section class="sa-club-queue" id="superAdminClubQueue"><h2 class="rt">Club Registration Applications</h2>' +
+      '<p class="muted">Review clubs that applied to join during sign-up. Approving creates the official club record; no account is created for the applicant.</p>' +
+      '<label for="clubAppFilter">Show</label><select id="clubAppFilter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="changes_requested">Changes requested</option><option value="">All</option></select>' +
+      '<div id="clubAppList" class="muted">Loading applications…</div>' +
+      '<h3>Club profile change requests</h3>' +
+      '<p class="muted">Changes a club asked to make to its own public profile (stadium, city, founding year, description).</p>' +
+      '<label for="clubChangeFilter">Show</label><select id="clubChangeFilter"><option value="SUBMITTED">Submitted</option><option value="APPROVED">Approved</option><option value="RETURNED">Returned</option><option value="">All</option></select>' +
+      '<div id="clubChangeList" class="muted">Loading requests…</div></section>' +
       '<h2 class="rt">Downloads</h2>' +
       '<p class="muted">Super Admin only. Each download is recorded in the export log.</p>' +
       '<div class="btns"><button class="secondary" data-export="matches">Matches and results (CSV)</button>' +
@@ -403,6 +411,7 @@
     wirePolls();
     wireMatchComments();
     wireSquadTransfers();
+    wireClubQueue();
     wireClubs();
     wireMatchInformationAdmin();
     loadReview();
@@ -1522,6 +1531,67 @@
     $('saStaffRefresh').addEventListener('click',refresh);refresh();
   }
   function refreshSuperAdminStaff(){loadSuperAdminStaffAccounts();loadSuperAdminStaffInvites();loadSuperAdminStaffAudit();}
+  function wireClubQueue(){
+    if(!$('clubAppFilter')||$('clubAppFilter').dataset.wired)return;
+    $('clubAppFilter').dataset.wired='1';
+    $('clubAppFilter').addEventListener('change',loadClubApplications);
+    $('clubChangeFilter').addEventListener('change',loadClubChangeRequests);
+    loadClubApplications();
+    loadClubChangeRequests();
+  }
+  function loadClubApplications(){
+    var host=$('clubAppList');if(!host)return;
+    var status=$('clubAppFilter')?$('clubAppFilter').value:'pending';
+    host.textContent='Loading applications…';
+    db.rpc('admin_list_club_registration_applications',{p_status:status||null}).then(function(r){
+      if(r.error){host.textContent='Applications unavailable: '+r.error.message;return;}
+      var rows=r.data||[];
+      host.innerHTML=rows.length?rows.map(function(a){
+        return '<article class="post"><strong>'+esc(a.club_name)+'</strong>'+
+          '<div class="muted">'+esc(a.contact_name)+' · '+esc(a.contact_email)+(a.contact_phone?' · '+esc(a.contact_phone):'')+' · '+esc(a.status)+'</div>'+
+          (a.application_notes?'<p>'+esc(a.application_notes)+'</p>':'')+
+          (a.status==='pending'||a.status==='changes_requested'?'<div class="btns"><button class="small primary" type="button" data-app-decide="'+esc(a.id)+'" data-decision="approved">Approve</button>'+
+            '<button class="small" type="button" data-app-decide="'+esc(a.id)+'" data-decision="changes_requested">Request changes</button>'+
+            '<button class="small danger" type="button" data-app-decide="'+esc(a.id)+'" data-decision="rejected">Reject</button></div>':'')+
+          '</article>';
+      }).join(''):'No applications found for this filter.';
+      host.querySelectorAll('[data-app-decide]').forEach(function(b){b.onclick=function(){
+        var notes=b.dataset.decision==='rejected'||b.dataset.decision==='changes_requested'?prompt('Add a note for the applicant (optional):')||'':null;
+        if(notes===''&&b.dataset.decision!=='approved')notes=null;
+        b.disabled=true;
+        db.rpc('review_club_registration_application',{p_application_id:b.dataset.appDecide,p_decision:b.dataset.decision,p_review_notes:notes}).then(function(r){
+          if(r.error){alert(r.error.message);b.disabled=false;return;}
+          loadClubApplications();
+        });
+      };});
+    });
+  }
+  function loadClubChangeRequests(){
+    var host=$('clubChangeList');if(!host)return;
+    var status=$('clubChangeFilter')?$('clubChangeFilter').value:'SUBMITTED';
+    host.textContent='Loading requests…';
+    db.rpc('admin_list_club_profile_change_requests',{p_status:status||null}).then(function(r){
+      if(r.error){host.textContent='Requests unavailable: '+r.error.message;return;}
+      var rows=r.data||[];
+      host.innerHTML=rows.length?rows.map(function(c){
+        var proposed=c.proposed_profile||{};
+        return '<article class="post"><strong>'+esc(c.club_name||'Club')+'</strong>'+
+          '<div class="muted">'+esc(c.submitted_by_name||'')+' · '+esc(c.status)+' · '+new Date(c.submitted_at).toLocaleString()+'</div>'+
+          '<ul>'+Object.keys(proposed).map(function(k){return '<li>'+esc(k)+': '+esc(proposed[k])+'</li>';}).join('')+'</ul>'+
+          (c.status==='SUBMITTED'?'<div class="btns"><button class="small primary" type="button" data-change-decide="'+esc(c.id)+'" data-decision="APPROVE">Approve</button>'+
+            '<button class="small danger" type="button" data-change-decide="'+esc(c.id)+'" data-decision="RETURN">Return to club</button></div>':'')+
+          '</article>';
+      }).join(''):'No requests found for this filter.';
+      host.querySelectorAll('[data-change-decide]').forEach(function(b){b.onclick=function(){
+        var note=prompt('Add a note (optional):')||null;
+        b.disabled=true;
+        db.rpc('review_club_profile_change',{p_request_id:Number(b.dataset.changeDecide),p_decision:b.dataset.decision,p_note:note}).then(function(r){
+          if(r.error){alert(r.error.message);b.disabled=false;return;}
+          loadClubChangeRequests();
+        });
+      };});
+    });
+  }
   function wireSquadTransfers(){
     if(!$('transferRequest')||$('transferRequest').dataset.wired)return;
     $('transferRequest').dataset.wired='1';
