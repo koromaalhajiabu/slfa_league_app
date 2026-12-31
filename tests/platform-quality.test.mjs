@@ -784,6 +784,21 @@ test('anonymous match reads are limited to public fields', () => {
   assert.doesNotMatch(migration, /referee_user_id|status_set_by|recorded_by|client_event_id|submitted_by|confirmed_by|change_reason|kickoff_reminder_sent_at/i);
 });
 
+test('client roles do not receive default public-table privileges or MAINTAIN', () => {
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261231120148_revoke_client_default_public_grants.sql'), 'utf8');
+  assert.match(migration, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public\s+REVOKE ALL ON TABLES FROM anon, authenticated/i);
+  assert.match(migration, /REVOKE MAINTAIN ON ALL TABLES IN SCHEMA public FROM anon, authenticated/i);
+});
+
+test('anonymous users can read but cannot write compatibility views', () => {
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261231120253_make_public_compatibility_views_read_only_for_anon.sql'), 'utf8');
+  for (const view of ['my_favorite_clubs', 'player_suspension_flags', 'public_squad_photos']) {
+    assert.ok(migration.includes('public.' + view), 'Missing anonymous DML revocation for ' + view);
+  }
+  assert.match(migration, /REVOKE INSERT, UPDATE, DELETE ON TABLE[\s\S]*FROM anon/i);
+});
+
+
 test('changed governance scripts use fresh asset versions and a new service-worker cache release', () => {
   const developer = fs.readFileSync(path.join(ROOT, 'developer.html'), 'utf8');
   const superAdmin = fs.readFileSync(path.join(ROOT, 'super-admin.html'), 'utf8');
