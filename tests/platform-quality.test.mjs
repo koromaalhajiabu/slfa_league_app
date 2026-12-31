@@ -393,7 +393,7 @@ test('service worker caches app assets cache-first and refreshes anonymous publi
   assert.match(sw, /jwtRole\(auth\.replace[\s\S]*?!== 'anon'/,
     'Authenticated user data must not qualify for the public-data cache.');
   assert.match(assetHandler, /cache\.match\(req\)[\s\S]*?if \(hit\) return hit[\s\S]*?return fetch\(req\)/);
-  assert.match(assetHandler, /pathname\.endsWith\('\\/sw\.js'\\)/);
+  assert.ok(assetHandler.includes("pathname.endsWith('/sw.js')"));
   assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
   const networkOnly = sw.match(/var NETWORK_ONLY_HTML = \[([\s\S]*?)\];/);
   assert.ok(networkOnly, 'Service worker must declare all private HTML routes as network-only');
