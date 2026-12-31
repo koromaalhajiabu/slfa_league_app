@@ -768,6 +768,15 @@ test('retired CLUB_ADMIN RLS policies are explicitly removed', () => {
   assert.match(migration, /DROP POLICY IF EXISTS "club admin manages own lineup" ON public\.match_lineups/i);
 });
 
+test('anonymous match reads are limited to public fields', () => {
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261231115644_restrict_public_match_read_columns.sql'), 'utf8');
+  for (const table of ['matches', 'match_events', 'match_lineups', 'match_results']) {
+    assert.match(migration, new RegExp('REVOKE SELECT ON TABLE public\\\\.' + table + ' FROM anon', 'i'));
+    assert.match(migration, new RegExp('GRANT SELECT \\\\([\\\\s\\\\S]*?\\\\) ON TABLE public\\\\.' + table + ' TO anon', 'i'));
+  }
+  assert.doesNotMatch(migration, /referee_user_id|status_set_by|recorded_by|client_event_id|submitted_by|confirmed_by|change_reason|kickoff_reminder_sent_at/i);
+});
+
 test('changed governance scripts use fresh asset versions and a new service-worker cache release', () => {
   const developer = fs.readFileSync(path.join(ROOT, 'developer.html'), 'utf8');
   const superAdmin = fs.readFileSync(path.join(ROOT, 'super-admin.html'), 'utf8');
