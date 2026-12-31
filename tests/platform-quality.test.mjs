@@ -386,23 +386,24 @@ test('service worker caches app assets cache-first and refreshes anonymous publi
   assert.match(dataHandler, /cache\.match\(req\)[\s\S]*?if \(hit\) return hit[\s\S]*?return networkPromise/, 'Cached public data may be shown while network refresh runs');
   assert.match(dataHandler, /cache\.match\(req\)[\s\S]*?if \(hit\) return hit/);
   assert.match(dataHandler, /networkPromise = fetch\(req\)/,
-    'Anonymous  const networkOnly = sw.match(/var NETWORK_ONLY_HTML = \[([\s\S]*?)\];/);
-  assert.ok(networkOnly, 'Service worker must declare all private HTML routes as network-only');
-  const privateHtmlPaths = [...networkOnly[1].matchAll(/['"]([^'"]+)['"]/g)].map(match => match[1]);
-  for (const page of PRIVATE_HTML_EXPECTED) {
-    assert.ok(privateHtmlPaths.includes(page), 'Private page must bypass shared-device HTML caching: ' + page);
-  }
-  assert.match(sw, /NETWORK_ONLY_HTML\.some\(function \(path\)/, 'Every declared private route must use the network-only handler');
- public data must refresh from the network in the background.');
+    'Anonymous public data must refresh from the network in the background.');
   assert.match(dataHandler, /e\.waitUntil\(networkPromise/);
   assert.match(dataHandler, /return networkPromise\.catch/,
     'A cache miss must still fall back to the network response.');
   assert.match(sw, /jwtRole\(auth\.replace[\s\S]*?!== 'anon'/,
     'Authenticated user data must not qualify for the public-data cache.');
   assert.match(assetHandler, /cache\.match\(req\)[\s\S]*?if \(hit\) return hit[\s\S]*?return fetch\(req\)/);
-  assert.match(assetHandler, /pathname\.endsWith\('\/sw\.js'\)/);
+  assert.match(assetHandler, /pathname\.endsWith\('\\/sw\.js'\\)/);
   assert.match(sw, /const CACHE = 'slfa-app-v\d+'/);
+  const networkOnly = sw.match(/var NETWORK_ONLY_HTML = \[([\s\S]*?)\];/);
+  assert.ok(networkOnly, 'Service worker must declare all private HTML routes as network-only');
+  const privateHtmlPaths = [...networkOnly[1].matchAll(/['"]([^'"]+)['"]/g)].map(match => match[1]);
+  for (const page of PRIVATE_HTML_EXPECTED) {
+    assert.ok(privateHtmlPaths.includes(page), 'Private page must bypass shared-device HTML caching: ' + page);
+  }
+  assert.match(sw, /NETWORK_ONLY_HTML\.some\(function \(path\)/, 'Every declared private route must use the network-only handler');
 });
+
 test('Match Centre renders matches in small pages and loads commissioner verification on demand', () => {
   const matches = fs.readFileSync(path.join(ROOT, 'match-centre.js'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'match-centre.css'), 'utf8');
@@ -793,5 +794,5 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v385'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v386'/);
 });
