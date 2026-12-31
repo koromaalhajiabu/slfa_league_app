@@ -762,6 +762,12 @@ test('Audit Trail front-end access matches the database Developer and Super Admi
 });
 
 
+test('retired CLUB_ADMIN RLS policies are explicitly removed', () => {
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261231115438_retire_legacy_club_admin_policies.sql'), 'utf8');
+  assert.match(migration, /DROP POLICY IF EXISTS "club admin updates own club profile" ON public\.league_clubs/i);
+  assert.match(migration, /DROP POLICY IF EXISTS "club admin manages own lineup" ON public\.match_lineups/i);
+});
+
 test('changed governance scripts use fresh asset versions and a new service-worker cache release', () => {
   const developer = fs.readFileSync(path.join(ROOT, 'developer.html'), 'utf8');
   const superAdmin = fs.readFileSync(path.join(ROOT, 'super-admin.html'), 'utf8');
