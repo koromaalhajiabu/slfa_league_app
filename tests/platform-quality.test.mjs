@@ -770,9 +770,15 @@ test('retired CLUB_ADMIN RLS policies are explicitly removed', () => {
 
 test('anonymous match reads are limited to public fields', () => {
   const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261231115644_restrict_public_match_read_columns.sql'), 'utf8');
-  for (const table of ['matches', 'match_events', 'match_lineups', 'match_results']) {
-    assert.match(migration, new RegExp('REVOKE SELECT ON TABLE public\\\\.' + table + ' FROM anon', 'i'));
-    assert.match(migration, new RegExp('GRANT SELECT \\\\([\\\\s\\\\S]*?\\\\) ON TABLE public\\\\.' + table + ' TO anon', 'i'));
+  const tableGrants = [
+    [/REVOKE SELECT ON TABLE public\.matches FROM anon/i, /GRANT SELECT \([\s\S]*?\) ON TABLE public\.matches TO anon/i],
+    [/REVOKE SELECT ON TABLE public\.match_events FROM anon/i, /GRANT SELECT \([\s\S]*?\) ON TABLE public\.match_events TO anon/i],
+    [/REVOKE SELECT ON TABLE public\.match_lineups FROM anon/i, /GRANT SELECT \([\s\S]*?\) ON TABLE public\.match_lineups TO anon/i],
+    [/REVOKE SELECT ON TABLE public\.match_results FROM anon/i, /GRANT SELECT \([\s\S]*?\) ON TABLE public\.match_results TO anon/i]
+  ];
+  for (const [revoke, grant] of tableGrants) {
+    assert.match(migration, revoke);
+    assert.match(migration, grant);
   }
   assert.doesNotMatch(migration, /referee_user_id|status_set_by|recorded_by|client_event_id|submitted_by|confirmed_by|change_reason|kickoff_reminder_sent_at/i);
 });
