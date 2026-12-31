@@ -2,7 +2,7 @@
 // 1. Keeps the app shell available offline (pages, scripts, styles, images).
 // 2. Shows league alerts sent as push messages.
 // League data always comes from the network, so scores and news are never stale.
-const CACHE = 'slfa-app-v385';
+const CACHE = 'slfa-app-v386';
 // Saved copies of public league data, so fans can still read the last information when offline
 const DATA_CACHE = CACHE + '-data';
 const PUBLIC_TABLES = ['matches', 'league_standings', 'season_standings', 'league_clubs', 'club_squad', 'media_posts', 'leagues', 'match_events', 'match_lineups', 'club_announcements', 'top_scorers', 'top_assists', 'clean_sheets', 'motm_awards', 'competition_rules', 'seasons', 'slfa_publications', 'league_division_settings', 'league_movement_records'];
@@ -65,6 +65,19 @@ self.addEventListener('activate', function (e) {
     return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== DATA_CACHE; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
+var NETWORK_ONLY_HTML = [
+  "/developer.html",
+  "/super-admin.html",
+  "/referee.html",
+  "/team-official.html",
+  "/match-data-operator.html",
+  "/media.html",
+  "/disciplinary.html",
+  "/league-admin.html",
+  "/audit-trail.html",
+  "/my-data.html",
+  "/reset-password.html"
+];
 // Public league data from the database. Signed-in responses are never saved, so they cannot show on a shared phone.
 function jwtRole(token) {
   try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role || ''; } catch (e) { return ''; }
@@ -83,7 +96,8 @@ function isPublicDataRequest(req) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   // Staff portals are deliberately network-only: never precache or retain their HTML on shared devices.
-  var privatePath = /\/(team-official|match-data-operator)\.html$/.test(new URL(req.url).pathname);
+  var pathname = new URL(req.url).pathname;
+  var privatePath = NETWORK_ONLY_HTML.some(function (path) { return pathname.endsWith(path); });
   if (privatePath && req.method === 'GET' && new URL(req.url).origin === self.location.origin) {
     e.respondWith(fetch(req).catch(function () { return caches.match('./index.html'); }));
     return;

@@ -7,6 +7,8 @@ import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+const PRIVATE_HTML_EXPECTED = ["/developer.html","/super-admin.html","/referee.html","/team-official.html","/match-data-operator.html","/media.html","/disciplinary.html","/league-admin.html","/audit-trail.html","/my-data.html","/reset-password.html"];
+
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (['.git', 'node_modules'].includes(entry.name)) continue;
@@ -384,7 +386,14 @@ test('service worker caches app assets cache-first and refreshes anonymous publi
   assert.match(dataHandler, /cache\.match\(req\)[\s\S]*?if \(hit\) return hit[\s\S]*?return networkPromise/, 'Cached public data may be shown while network refresh runs');
   assert.match(dataHandler, /cache\.match\(req\)[\s\S]*?if \(hit\) return hit/);
   assert.match(dataHandler, /networkPromise = fetch\(req\)/,
-    'Anonymous public data must refresh from the network in the background.');
+    'Anonymous  const networkOnly = sw.match(/var NETWORK_ONLY_HTML = \[([\s\S]*?)\];/);
+  assert.ok(networkOnly, 'Service worker must declare all private HTML routes as network-only');
+  const privateHtmlPaths = [...networkOnly[1].matchAll(/['"]([^'"]+)['"]/g)].map(match => match[1]);
+  for (const page of PRIVATE_HTML_EXPECTED) {
+    assert.ok(privateHtmlPaths.includes(page), 'Private page must bypass shared-device HTML caching: ' + page);
+  }
+  assert.match(sw, /NETWORK_ONLY_HTML\.some\(function \(path\)/, 'Every declared private route must use the network-only handler');
+ public data must refresh from the network in the background.');
   assert.match(dataHandler, /e\.waitUntil\(networkPromise/);
   assert.match(dataHandler, /return networkPromise\.catch/,
     'A cache miss must still fall back to the network response.');
