@@ -884,7 +884,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v400'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v401'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
@@ -979,7 +979,7 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
   assert.match(migration, /image\/jpeg/i);
   assert.doesNotMatch(migration, /video\//i);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'slfa-app-v400'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v401'/);
   assert.ok(sw.includes('"./premium-media.js?v=11"'));
   assert.ok(sw.includes('"./premium-media.css?v=5"'));
 });
@@ -1024,7 +1024,7 @@ test('shared action-button system is loaded and cached on every app page', () =>
   assert.match(css, /aria-selected="true"/);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('"./slfa-modern-ui.css?v=8"'));
-  assert.match(sw, /const CACHE = 'slfa-app-v400'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v401'/);
 });
 
 test('public polls use cryptographic browser keys and validate them in the database', () => {
@@ -1053,11 +1053,11 @@ test('poll security asset and database migration are included in the automatic p
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'release.json'), 'utf8'));
-  assert.ok(sw.includes("const CACHE = 'slfa-app-v400'"));
+  assert.ok(sw.includes("const CACHE = 'slfa-app-v401'"));
   assert.ok(sw.includes('"./polls-public.js?v=2"'));
   assert.ok(index.includes('polls-public.js?v=2'));
-  assert.equal(release.release_version, '2027.01.01.14');
-  assert.equal(release.service_worker, 'slfa-app-v400');
+  assert.equal(release.release_version, '2027.01.01.15');
+  assert.equal(release.service_worker, 'slfa-app-v401');
 });
 
 test('RLS overlap consolidation migration retains separate anon and authenticated policies', () => {
