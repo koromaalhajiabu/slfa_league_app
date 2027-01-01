@@ -517,3 +517,44 @@ html[data-theme="light"] .slfa-workspace-nav__group{
 @media(prefers-reduced-motion:reduce){
   .slfa-workspace-nav__links a{transition:none!important}
 }
+
+
+
+/* 70% navigation milestone: fast search, task hints and exclusive category groups. */
+.slfa-workspace-nav__hint{
+  display:inline-flex!important;
+  align-items:center;
+  max-width:56%;
+  padding:5px 8px;
+  border:1px solid var(--slfa-shell-border);
+  border-radius:999px;
+  background:rgba(255,255,255,.045);
+  font-size:11px!important;
+  line-height:1.25;
+}
+.slfa-workspace-nav__result-count{
+  display:block;
+  margin:-4px 0 10px;
+  color:var(--slfa-shell-muted);
+  font-size:11px;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+}
+.slfa-workspace-nav__search-input{
+  scroll-margin-top:100px;
+  caret-color:#2aa879;
+}
+.slfa-workspace-nav__search-input::placeholder{
+  color:var(--slfa-shell-muted);
+  opacity:.82;
+}
+.slfa-workspace-nav__group>summary:focus-visible{
+  outline:3px solid rgba(93,190,255,.7);
+  outline-offset:-3px;
+}
+.slfa-workspace-nav__group[hidden]{display:none!important}
+.slfa-workspace-nav__links a[hidden]{display:none!important}
+@media(max-width:680px){
+  .slfa-workspace-nav__hint{max-width:54%;font-size:10px!important}
+  .slfa-workspace-nav__result-count{margin-bottom:8px}
+}
