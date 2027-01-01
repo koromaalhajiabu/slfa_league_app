@@ -21,6 +21,25 @@
   dialog.querySelector('.player-profile-close').addEventListener('click', function () { dialog.close(); });
   dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
 
+  function publicPlayerProfileUrl(playerId) {
+    var url = new URL(window.location.href);
+    url.search = '';
+    url.searchParams.set('player', String(playerId));
+    url.hash = 'players';
+    return url.toString();
+  }
+  function revealPlayerProfileLink(link, status) {
+    var field = content.querySelector('#ppShareLink');
+    if (!field) return;
+    field.hidden = false; field.value = link; field.focus(); field.select();
+    status.textContent = 'Select and copy the public player profile link.';
+  }
+  function copyPlayerProfileLink(link, status) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(link).then(function () { status.textContent = 'Player profile link copied.'; })
+        .catch(function () { revealPlayerProfileLink(link, status); });
+    } else { revealPlayerProfileLink(link, status); }
+  }
   function sum(rows, key) {
     if (!rows || !rows.length) return null;
     return rows.reduce(function (n, row) { return n + (Number(row[key]) || 0); }, 0);
@@ -175,7 +194,21 @@
         ((position || jersey) ? '<div class="pp-meta">' + (position ? '<span>' + esc(position) + '</span>' : '') + (jersey ? '<span>SHIRT #' + esc(jersey) + '</span>' : '') + '</div>' : '') +
         '</div></div><section class="pp-stats"><div class="pp-section-head"><div><span>SEASON PERFORMANCE</span><h3>Published statistics</h3></div><small>LIVE DATA</small></div><div class="pp-metrics">' +
         metrics.map(metricCard).join('') + '</div></section>';
-      content.innerHTML = baseHtml + achievementHtml + '<section class="pp-career"><div class="pp-career-head"><span>PLAYER CAREER</span><h3>Match appearances</h3></div><div id="ppCareerBody"><p class="pp-note">Loading recorded match appearances…</p></div></section><div class="pp-profile-foot"><span class="pp-foot-mark">SL</span><p>Performance figures come from published league statistics. Appearance totals are counted from recorded matchday line-ups linked to this player registration. Missing records are not treated as zero.</p></div>';
+      var shareActions = /^[0-9]+$/.test(String(playerId || ''))
+        ? '<section class="pp-share-actions"><button type="button" id="ppShareProfile">Share player profile</button><p id="ppShareStatus" role="status" aria-live="polite"></p><label hidden><span>Public profile link</span><input id="ppShareLink" type="url" readonly></label></section>'
+        : '';
+      content.innerHTML = baseHtml + shareActions + achievementHtml + '<section class="pp-career"><div class="pp-career-head"><span>PLAYER CAREER</span><h3>Match appearances</h3></div><div id="ppCareerBody"><p class="pp-note">Loading recorded match appearances…</p></div></section><div class="pp-profile-foot"><span class="pp-foot-mark">SL</span><p>Performance figures come from published league statistics. Appearance totals are counted from recorded matchday line-ups linked to this player registration. Missing records are not treated as zero.</p></div>';
+      var shareButton = content.querySelector('#ppShareProfile');
+      if (shareButton) shareButton.addEventListener('click', function () {
+        var link = publicPlayerProfileUrl(playerId);
+        var status = content.querySelector('#ppShareStatus');
+        if (!status) return;
+        if (navigator.share) {
+          navigator.share({title:name+' | The SLFA League App',text:'View this publicly published Sierra Leone football player profile.',url:link})
+            .then(function(){status.textContent='Share options opened.';})
+            .catch(function(error){if(error&&error.name==='AbortError')return;copyPlayerProfileLink(link,status);});
+        } else { copyPlayerProfileLink(link,status); }
+      });
       var careerHost = content.querySelector('#ppCareerBody');
       var scoringHost = document.createElement('div');
       scoringHost.className = 'pp-scoring-history';
@@ -231,6 +264,48 @@
       content.innerHTML = '<div class="pp-heading"><div class="pp-identity"><span class="pp-kicker">PLAYER PROFILE</span><h2 id="playerProfileTitle">' + esc(name) + '</h2><p>' + esc(club || 'Club not listed') + '</p></div></div><p class="pp-note">Published statistics are temporarily unavailable. Please try again later.</p>';
     });
   }
+  function showPublicProfileMessage(title, message) {
+    content.innerHTML = '<section class="pp-direct-message"><span class="pp-kicker">THE SLFA LEAGUE APP</span><h2 id="playerProfileTitle">' + esc(title) + '</h2><p class="pp-note">' + esc(message) + '</p></section>';
+    if (!dialog.open) dialog.showModal();
+  }
+  function openPublicPlayerProfile(playerId) {
+    var rawId=String(playerId==null?'':playerId).trim(),numericId=Number(rawId);
+    if(!/^\d+$/.test(rawId)||!Number.isSafeInteger(numericId)||numericId<1)return Promise.resolve(false);
+    var lookupRequest=++requestId;
+    return db.from('seasons').select('id').eq('is_current',true).maybeSingle().then(function(seasonResult){
+      if(seasonResult.error)throw seasonResult.error;
+      var query=db.from('club_squad').select('id,player_name,position,photo_url,jersey_number,club_id,season_id')
+        .eq('id',numericId).eq('registration_status','Approved').eq('status','Active');
+      if(seasonResult.data&&seasonResult.data.id)query=query.eq('season_id',seasonResult.data.id);
+      return query.maybeSingle();
+    }).then(function(playerResult){
+      if(lookupRequest!==requestId)return false;
+      if(playerResult.error)throw playerResult.error;
+      if(!playerResult.data){showPublicProfileMessage('Player profile unavailable','This player profile is not currently approved for public display.');return false;}
+      var player=playerResult.data;
+      return db.from('league_clubs').select('id,club_name,logo_url').eq('id',player.club_id).eq('is_active',true).maybeSingle().then(function(clubResult){
+        if(lookupRequest!==requestId)return false;
+        if(clubResult.error)throw clubResult.error;
+        if(!clubResult.data||!clubResult.data.club_name){showPublicProfileMessage('Player profile unavailable','The player’s club profile is not currently published.');return false;}
+        var club=clubResult.data,logo=String(club.logo_url||'');
+        if(logo.toLowerCase().indexOf('slfa-logo')!==-1)logo='';
+        var trigger=document.createElement('button');
+        trigger.setAttribute('data-profile-id',String(player.id));
+        trigger.setAttribute('data-profile-player',player.player_name||'');
+        trigger.setAttribute('data-profile-club',club.club_name);
+        trigger.setAttribute('data-profile-club-logo',logo);
+        trigger.setAttribute('data-profile-photo',player.photo_url||'');
+        trigger.setAttribute('data-profile-position',player.position||'');
+        trigger.setAttribute('data-profile-jersey',player.jersey_number==null?'':String(player.jersey_number));
+        openProfile(trigger);
+        return true;
+      });
+    }).catch(function(){
+      if(lookupRequest===requestId)showPublicProfileMessage('Player profile temporarily unavailable','We could not retrieve this public profile. Please try again when the app is connected.');
+      return false;
+    });
+  }
+  window.slfaOpenPublicPlayerProfile=openPublicPlayerProfile;
   document.addEventListener('click', function (e) {
     var trigger = e.target.closest && e.target.closest('[data-profile-player]');
     if (trigger) openProfile(trigger);

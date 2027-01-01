@@ -4,11 +4,11 @@ A public-facing Sierra Leone football league information platform developed by *
 
 The application is intended to support the Leone Rock Premier League and the Marampa Mines Women’s Premier League. It publishes competition information, club profiles, fixtures, confirmed results, match events, match reports, standings, player statistics, disciplinary information, news and media.
 
-The SLFA League App is a public information product. It does not replace FIFA Connect or the SLFA’s existing football administration systems. Any FIFA Connect player data is supplied as an authorised export file and imported by authorised SLFA personnel; the app does not connect to or modify FIFA Connect.
+The SLFA League App is a public-facing domestic football visibility product. It does not replace FIFA Connect or the SLFA’s existing football administration systems. FIFA Connect remains the authoritative system for official player identities, registrations and transfers. The League App’s role is to make authorised competition information, club profiles, match coverage, published player profiles, statistics and media easier for the public to discover and share. Any FIFA Connect information used by the app must be supplied through an SLFA-authorised export or another formally approved process; this app does not directly connect to, write to or modify FIFA Connect.
 
 ## Responsibilities and access
 
-- **Public users:** View published competition and match information.
+- **Public users:** Follow domestic competitions; discover clubs and approved public player profiles; view published fixtures, results, standings, statistics, news and media; and share public player-profile links.
 - **Super Admin:** Maintain official competition and season information, club profiles, fixtures, match officials, records and rules; review authorised publications; and use the player import and player-photo tools.
 - **Main Referee:** Control the assigned match clock and submit, correct or reverse the official final result through the referee result workflow.
 - **Assistant Referees:** Record match events for fixtures to which they are actively assigned. They do not submit or change the final result.

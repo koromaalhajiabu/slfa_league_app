@@ -722,9 +722,9 @@ test('Public navigation defers analytics, avoids rebuilding Teams after favourit
   assert.match(publicJs, /loadFavs\(\)\.then\(syncTeamFavouriteButtons\)/);
   assert.match(dashboardJs, /Promise\.all\(\[\s*requestFavouriteClubs\(\),[\s\S]*?user_favorite_players/);
   assert.ok(index.includes('public.js?v=109'));
-  assert.ok(index.includes('home-dashboard.js?v=11'));
+  assert.ok(index.includes('home-dashboard.js?v=12'));
   assert.ok(sw.includes('./public.js?v=109'));
-  assert.ok(sw.includes('./home-dashboard.js?v=11'));
+  assert.ok(sw.includes('./home-dashboard.js?v=12'));
 });
 
 
@@ -809,7 +809,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v387'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v388'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
@@ -830,4 +830,41 @@ test('unified SLFA design system is linked and available offline', () => {
     const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
     assert.ok(html.includes('slfa-modern-ui.css?v=1'), file + ' does not load the unified SLFA design system');
   }
+});
+
+
+test('public player profiles are shareable and direct links resolve only approved, active public roster fields', () => {
+  const profile = fs.readFileSync(path.join(ROOT, 'player-profile.js'), 'utf8');
+  const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const directory = fs.readFileSync(path.join(ROOT, 'player-directory.js'), 'utf8');
+  assert.match(profile, /function publicPlayerProfileUrl\(playerId\)/);
+  assert.match(profile, /searchParams\.set\('player'/);
+  assert.match(profile, /navigator\.share/);
+  assert.match(profile, /window\.slfaOpenPublicPlayerProfile = openPublicPlayerProfile/);
+  assert.match(profile, /select\('id,player_name,position,photo_url,jersey_number,club_id,season_id'\)/);
+  assert.match(profile, /eq\('registration_status', 'Approved'\)/);
+  assert.match(profile, /eq\('status', 'Active'\)/);
+  assert.match(profile, /eq\('is_active', true\)/);
+  assert.doesNotMatch(profile, /player_nin|fifa_connect_id|date_of_birth/i);
+  assert.match(index, /new URLSearchParams\(window\.location\.search\)\.get\('player'\)/);
+  assert.match(index, /window\.slfaOpenPublicPlayerProfile\(requestedPublicPlayer\)/);
+  assert.match(directory, /FIFA Connect/);
+  assert.match(directory, /public player profiles/);
+});
+
+test('home screen promotes real competition, club and player discovery without inventing fixture data', () => {
+  const home = fs.readFileSync(path.join(ROOT, 'home-dashboard.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'home-dashboard.css'), 'utf8');
+  const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.match(home, /function competitionDiscoveryHtml\(\)/);
+  assert.match(home, /competitionClubs\.length/);
+  assert.match(home, /competitionMatches\.filter\(done\)/);
+  assert.match(home, /data-home-tab="leagues"/);
+  assert.match(home, /data-home-tab="teams"/);
+  assert.match(home, /data-home-tab="players"/);
+  assert.match(home, /FIFA Connect remains the system of record/);
+  assert.match(css, /\.slfa-home-discovery/);
+  assert.ok(index.includes('home-dashboard.css?v=1'));
+  assert.ok(sw.includes('"./home-dashboard.css?v=1"'));
 });

@@ -104,12 +104,12 @@
     var clubOptions = clubs.slice().sort(function(a,b){return a.club_name.localeCompare(b.club_name);});
     var positions = Array.from(new Set(players.map(function(p){return p.position || '';}).filter(Boolean))).sort();
     root.innerHTML =
-      '<section class="pd-hero"><div><span class="pd-eyebrow">THE PLAYERS BEHIND THE GAME</span><h3>Player Directory</h3><p>Find registered first-team players across the participating clubs.</p></div><span class="pd-hero-mark">⚽</span></section>' +
+      '<section class="pd-hero"><div><span class="pd-eyebrow">THE PLAYERS BEHIND THE GAME</span><h3>Player Directory</h3><p>Discover public player profiles from participating clubs. Profiles show authorised information; official player registration and transfers remain in FIFA Connect.</p></div><span class="pd-hero-mark">⚽</span></section>' +
       '<div class="pd-tools"><label class="pd-search"><span>SEARCH PLAYERS</span><input id="pdSearch" type="search" placeholder="Search player or club…" value="' + esc(search) + '" autocomplete="off"></label>' +
       '<label><span>CLUB</span><select id="pdClub"><option value="">All clubs</option>' + clubOptions.map(function(c){return '<option value="' + esc(c.id) + '"' + (clubFilter === String(c.id) ? ' selected' : '') + '>' + esc(c.club_name) + '</option>';}).join('') + '</select></label>' +
       '<label><span>POSITION</span><select id="pdPosition"><option value="">All positions</option>' + positions.map(function(p){return '<option value="' + esc(p) + '"' + (normal(positionFilter) === normal(p) ? ' selected' : '') + '>' + esc(p) + '</option>';}).join('') + '</select></label>' +
       '<button type="button" class="pd-reset" id="pdReset">Reset</button></div>' +
-      '<div class="pd-result-bar"><strong>' + list.length + '</strong><span>players found</span><small>' + (currentLeague ? 'Selected competition' : 'All active competitions') + '</small></div>' +
+      '<div class="pd-result-bar"><strong>' + list.length + '</strong><span>public profiles</span><small>' + (currentLeague ? 'Selected competition' : 'All active competitions') + '</small></div>' +
       '<p class="pd-favourite-status" aria-live="polite">' + Object.keys(favouritePlayerIds).length + ' followed players · ' + (db.auth ? 'Follow players to add them to your supporter dashboard.' : '') + '</p>' +
       (compareIds.length ? '<section class="pd-compare-panel"><div class="pd-compare-head"><div><span>PLAYER INTELLIGENCE</span><strong>Player comparison</strong></div><button type="button" id="pdCompareClear">Clear selection</button></div><p class="pd-compare-selected">' +
         compareIds.map(function(id){var p=players.find(function(x){return String(x.id)===String(id);});return p?esc(p.player_name)+' · '+esc(p.club_name):'';}).filter(Boolean).join(' vs ') +
@@ -124,7 +124,7 @@
           '<button type="button" class="pd-favourite-toggle" data-favourite-player="' + esc(p.id) + '" aria-pressed="' + (!!favouritePlayerIds[String(p.id)]) + '" aria-label="' + (favouritePlayerIds[String(p.id)] ? 'Unfollow ' : 'Follow ') + esc(p.player_name) + '">' + (favouritePlayerIds[String(p.id)] ? '★ Following' : '☆ Follow') + '</button>' +
           '<button type="button" class="pd-compare-toggle" data-compare-player="' + esc(p.id) + '" aria-pressed="' + compareIds.some(function(id){return String(id)===String(p.id);}) + '">' +
           (compareIds.some(function(id){return String(id)===String(p.id);}) ? 'Selected' : 'Compare') + '</button><span class="pd-open">VIEW PROFILE ↗</span></article>';
-      }).join('') + '</div>' : '<div class="pd-empty"><span>⚽</span><strong>No players match your search</strong><p>Try another name, club or position, or reset the filters.</p></div>') +
+      }).join('') + '</div>' : '<div class="pd-empty"><span>⚽</span><strong>'+(players.length?'No players match your search':'No public player profiles have been published yet.')+'</strong><p>'+(players.length?'Try another name, club or position, or reset the filters.':'Public profiles appear when authorised current-season squad information is approved for release. Player registration and transfers remain in FIFA Connect.')+'</p></div>') +
       (list.length > visiblePlayers.length ? '<div class="pd-more-wrap"><small>Showing ' + visiblePlayers.length + ' of ' + list.length + ' players</small><button type="button" class="pd-more" id="pdLoadMore">Load more players</button></div>' : '');
     var input = root.querySelector('#pdSearch');
     input.addEventListener('input', function(){search=input.value; visiblePlayerCount=PLAYER_PAGE_SIZE; var pos=input.selectionStart; render(); var next=root.querySelector('#pdSearch'); next.focus(); next.setSelectionRange(pos,pos);});
@@ -181,7 +181,7 @@
     if (directoryLoading || (directoryLoaded && !force)) return;
     directoryLoading = true;
     visiblePlayerCount = PLAYER_PAGE_SIZE;
-    root.innerHTML = '<div class="pd-loading">Loading registered players…</div>';
+    root.innerHTML = '<div class="pd-loading">Loading published player profiles…</div>';
     var shared = window.slfaPublicData;
     var sharedClubs = shared && Array.isArray(shared.clubs) && shared.clubs.length ? shared.clubs : null;
     var clubRequest = sharedClubs

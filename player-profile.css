@@ -99,3 +99,14 @@
 .pp-match-log-events li>span{min-width:28px;color:#8be5ad;font-variant-numeric:tabular-nums}
 .pp-match-log-events li strong{font-weight:600}
 @media(prefers-color-scheme:light){.pp-match-log{background:#f1f8f3;border-color:rgba(20,100,60,.14)}.pp-match-log-head h3,.pp-match-log-fixture strong,.pp-match-log-events li{color:#153b28}.pp-match-log-fixture small{color:#547562}.pp-match-log-metrics span{background:#e1f3e7;color:#14552f}.pp-match-log-events{border-color:rgba(20,100,60,.14)}}
+
+
+/* Public profile sharing and direct-link states */
+.pp-share-actions{display:grid;gap:8px;margin:0 0 14px;padding:12px;border:1px solid rgba(137,221,165,.2);border-radius:15px;background:rgba(16,75,45,.38)}
+.pp-share-actions>button{justify-self:start;min-height:40px;padding:9px 14px;border:1px solid rgba(145,238,184,.42);border-radius:11px;background:linear-gradient(120deg,#087b43,#126b95);color:#fff;font-size:11px;font-weight:850;cursor:pointer}
+.pp-share-actions>p{min-height:14px;margin:0;color:#bde8cd;font-size:10px;line-height:1.45}
+.pp-share-actions label{display:grid;gap:5px;color:#c5e8d1;font-size:9px;font-weight:800}
+.pp-share-actions input{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid rgba(145,238,184,.3);border-radius:9px;background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:10px}
+.pp-share-actions [hidden]{display:none!important}
+.pp-direct-message{display:grid;gap:10px;min-height:180px;align-content:center;padding:28px 8px}
+.pp-direct-message h2{margin:0;color:#f2fff6;font-size:22px}

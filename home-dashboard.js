@@ -34,6 +34,32 @@
   }
   function crest(name){var c=clubs.find(function(x){return x.club_name===name;});var url=c&&c.logo_url;return url?'<img class="slfa-home-crest" src="'+esc(url)+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="slfa-home-crest slfa-home-crest-fallback" hidden>'+esc(String(name||'?').charAt(0).toUpperCase())+'</span>':'<span class="slfa-home-crest slfa-home-crest-fallback">'+esc(String(name||'?').charAt(0).toUpperCase())+'</span>';}
   function featured(list){var active=list.filter(live).sort(function(a,b){return new Date(b.match_date)-new Date(a.match_date);});if(active.length)return {match:active[0],kind:'LIVE'};var next=list.filter(upcoming).sort(function(a,b){return new Date(a.match_date)-new Date(b.match_date);});if(next.length)return {match:next[0],kind:'UP NEXT'};var recent=list.filter(done).sort(function(a,b){return new Date(b.match_date)-new Date(a.match_date);});if(recent.length)return {match:recent[0],kind:'LATEST RESULT'};return null;}
+  function competitionDiscoveryHtml(){
+    var activeCompetitions=leagues.filter(function(l){return l&&l.is_active!==false;});
+    var clubLeagueByName=Object.create(null);
+    clubs.forEach(function(c){
+      var key=String(c.club_name||'').toLowerCase().replace(/\bfc\b/g,'').replace(/[^a-z0-9]/g,'');
+      if(key)clubLeagueByName[key]=String(c.league_id||'');
+    });
+    var cards=activeCompetitions.map(function(l){
+      var id=String(l.id);
+      var competitionClubs=clubs.filter(function(c){return String(c.league_id||'')===id;});
+      var competitionMatches=rows.filter(function(m){
+        if(m.league_id!=null&&String(m.league_id)!=='')return String(m.league_id)===id;
+        var homeKey=String(m.home_team||'').toLowerCase().replace(/\bfc\b/g,'').replace(/[^a-z0-9]/g,'');
+        var awayKey=String(m.away_team||'').toLowerCase().replace(/\bfc\b/g,'').replace(/[^a-z0-9]/g,'');
+        return !!homeKey&&!!awayKey&&clubLeagueByName[homeKey]===id&&clubLeagueByName[awayKey]===id;
+      });
+      var completed=competitionMatches.filter(done).length;
+      var scheduled=competitionMatches.filter(upcoming).length;
+      var format=String(l.competition_type||'Competition').replace(/_/g,' ').toLowerCase();
+      return '<article class="slfa-home-discovery-card"><div class="slfa-home-discovery-card-top"><span>DOMESTIC COMPETITION</span><small>'+esc(format)+'</small></div><h4>'+esc(l.name||'Competition')+'</h4><div class="slfa-home-discovery-metrics"><span><strong>'+competitionClubs.length+'</strong><small>Clubs</small></span><span><strong>'+completed+'</strong><small>Completed matches</small></span><span><strong>'+scheduled+'</strong><small>Published fixtures</small></span></div></article>';
+    }).join('');
+    return '<section class="slfa-home-discovery" aria-label="Domestic competition and player discovery"><div class="slfa-home-discovery-heading"><div><span>SIERRA LEONE DOMESTIC FOOTBALL</span><h3>Follow competitions. Discover local talent.</h3><p>Explore the leagues and clubs, follow the matchday story, and find public player profiles as approved squad information is released.</p></div></div>'+
+      '<div class="slfa-home-discovery-grid">'+(cards||'<p class="slfa-home-discovery-empty">Competition information will appear here when it is published.</p>')+'</div>'+
+      '<div class="slfa-home-discovery-actions"><button type="button" data-home-tab="leagues">Explore competitions</button><button type="button" data-home-tab="teams">Explore clubs</button><button type="button" data-home-tab="players">Discover players</button></div>'+
+      '<p class="slfa-home-discovery-note">FIFA Connect remains the system of record for official player registration and transfers. This app displays only information authorised for public release.</p></section>';
+  }
   function icsEscape(value){return String(value||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');}
   function icsDate(value){return new Date(value).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');}
   function localReminderIds(){try{return JSON.parse(localStorage.getItem('slfa_match_reminders')||'{}');}catch(e){return {};}}
@@ -164,10 +190,17 @@
       var reminderOn=!!localReminderIds()[String(m.id)];
       return '<article class="slfa-home-fixture"><div><strong>'+esc(m.home_team)+' <span>vs</span> '+esc(m.away_team)+'</strong><small>'+esc(dateText(m.match_date))+' · '+esc(m.venue||'Venue to be confirmed')+'</small></div><button type="button" class="slfa-home-remind" data-slfa-remind="'+esc(m.id)+'" aria-pressed="'+reminderOn+'">'+(reminderOn?'Reminder set · Remove':'Remind me')+'</button></article>';
     }).join(''):'<p class="slfa-home-empty slfa-home-fixture-empty">No upcoming fixtures have been published.</p>';
-    host.innerHTML='<div class="slfa-home-topline"><span>FOOTBALL AT A GLANCE</span><small>'+esc(label)+'</small></div><section class="slfa-supporter-dashboard" id="slfaSupporterDashboard" aria-label="Followed clubs and players"><div class="slfa-supporter-load"><p>See your saved clubs, followed players and upcoming club fixtures.</p><button type="button" data-slfa-load-follows>Load followed clubs and players</button></div></section><section class="slfa-home-feature" aria-label="Featured match">'+matchHtml+'</section><div class="slfa-home-stats"><div class="slfa-home-stat"><strong>'+clubCount+'</strong><span>Clubs</span></div><div class="slfa-home-stat"><strong>'+played+'</strong><span>Completed matches</span></div><div class="slfa-home-stat"><strong>'+next+'</strong><span>Upcoming fixtures</span></div></div><section class="slfa-home-upcoming"><div class="slfa-home-upcoming-head"><div><span>YOUR FIXTURE PLANNER</span><strong>Coming up</strong></div><button type="button" data-slfa-calendar>＋ Add to calendar</button></div>'+upcomingHtml+'</section><details class="slfa-home-quick-table" id="slfaQuickStandings"><summary><span><small>OFFICIAL STANDINGS</small><strong>Quick table preview</strong></span><span class="slfa-home-quick-chevron" aria-hidden="true">＋</span></summary><div id="slfaQuickStandingsBody" class="slfa-home-quick-body"><p class="slfa-home-quick-empty">Loading the official table preview…</p></div><div class="slfa-home-quick-actions"><button type="button" data-slfa-open-table>View full official table</button></div></details>';
+    host.innerHTML='<div class="slfa-home-topline"><span>FOOTBALL AT A GLANCE</span><small>'+esc(label)+'</small></div><section class="slfa-supporter-dashboard" id="slfaSupporterDashboard" aria-label="Followed clubs and players"><div class="slfa-supporter-load"><p>See your saved clubs, followed players and upcoming club fixtures.</p><button type="button" data-slfa-load-follows>Load followed clubs and players</button></div></section><section class="slfa-home-feature" aria-label="Featured match">'+matchHtml+'</section><div class="slfa-home-stats"><div class="slfa-home-stat"><strong>'+clubCount+'</strong><span>Clubs</span></div><div class="slfa-home-stat"><strong>'+played+'</strong><span>Completed matches</span></div><div class="slfa-home-stat"><strong>'+next+'</strong><span>Upcoming fixtures</span></div></div>'+competitionDiscoveryHtml()+'<section class="slfa-home-upcoming"><div class="slfa-home-upcoming-head"><div><span>YOUR FIXTURE PLANNER</span><strong>Coming up</strong></div><button type="button" data-slfa-calendar>＋ Add to calendar</button></div>'+upcomingHtml+'</section><details class="slfa-home-quick-table" id="slfaQuickStandings"><summary><span><small>OFFICIAL STANDINGS</small><strong>Quick table preview</strong></span><span class="slfa-home-quick-chevron" aria-hidden="true">＋</span></summary><div id="slfaQuickStandingsBody" class="slfa-home-quick-body"><p class="slfa-home-quick-empty">Loading the official table preview…</p></div><div class="slfa-home-quick-actions"><button type="button" data-slfa-open-table>View full official table</button></div></details>';
     var calendarButton=host.querySelector('[data-slfa-calendar]');
     if(calendarButton)calendarButton.addEventListener('click',function(){exportCalendar(list.filter(upcoming).sort(function(a,b){return new Date(a.match_date)-new Date(b.match_date);}));});
     var tableButton=host.querySelector('[data-slfa-open-table]');if(tableButton)tableButton.addEventListener('click',function(){var tab=document.querySelector('[data-tab="table"]');if(tab)tab.click();});
+    host.querySelectorAll('[data-home-tab]').forEach(function(button){
+      button.addEventListener('click',function(){
+        var target=button.getAttribute('data-home-tab');
+        var tab=document.querySelector('[data-tab="'+target+'"]');
+        if(tab)tab.click();
+      });
+    });
     var quickTable=host.querySelector('#slfaQuickStandings');if(quickTable)quickTable.addEventListener('toggle',function(){if(quickTable.open)loadQuickStandings();});
     renderQuickStandings();
     host.querySelectorAll('[data-slfa-remind]').forEach(function(b){b.addEventListener('click',function(){setMatchReminder(b.getAttribute('data-slfa-remind'),b);});});

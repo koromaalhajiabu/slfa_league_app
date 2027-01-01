@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2027.01.01.1",
+  "release_version": "2027.01.01.2",
   "release_date": "2027-01-01",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v387",
+  "service_worker": "slfa-app-v388",
   "update_policy": "user-approved",
-  "release_notes": "Introduces a unified responsive SLFA interface system across the public League Centre, staff workspaces, account screens and help pages. Keeps the SLFA Supabase project and role-based workflows separate from the Koroma Leone Tech website.",
+  "release_notes": "Refocuses the public League Centre on domestic competition discovery and local player visibility. Adds shareable links to approved public player profiles, a competition discovery hub and clearer FIFA Connect boundaries. Keeps the SLFA app database separate and user-approved PWA updates intact.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [
