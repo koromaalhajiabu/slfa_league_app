@@ -117,7 +117,7 @@
     if (applyRequested) location.reload();
   });
 
-  navigator.serviceWorker.register('sw.js?v=261', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('sw.js?v=262', { updateViaCache: 'none' })
     .then(function (reg) {
       registration = reg;
       checkForUpdate();
