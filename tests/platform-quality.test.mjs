@@ -868,3 +868,31 @@ test('home screen promotes real competition, club and player discovery without i
   assert.ok(index.includes('home-dashboard.css?v=1'));
   assert.ok(sw.includes('"./home-dashboard.css?v=1"'));
 });
+
+
+test('Football Visibility & Talent Spotlight uses lightweight media and public player links', () => {
+  const admin = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+  const media = fs.readFileSync(path.join(ROOT, 'premium-media.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'premium-media.css'), 'utf8');
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20270101100042_lightweight_media_storage_limits.sql'), 'utf8');
+  assert.match(admin, /function compressPhoto\(file\)/);
+  assert.match(admin, /450\*1024/);
+  assert.match(admin, /npPlayerProfileId/);
+  assert.match(admin, /public_player_id:playerProfileId\?Number\(playerProfileId\):null/);
+  assert.doesNotMatch(admin, /npVideoFile|video\/mp4|45\*1024\*1024|40\*1024\*1024/);
+  assert.match(admin, /upd\.video_url=row\.video_url\|\|null/);
+  assert.match(media, /Open highlight on source platform/);
+  assert.match(media, /data-media-tab="teams"/);
+  assert.match(media, /data-media-tab="players"/);
+  assert.match(media, /public_player_id/);
+  assert.match(media, /loading="lazy" decoding="async"/);
+  assert.doesNotMatch(media, /<iframe|<video|youtube-nocookie|player\.vimeo\.com/);
+  assert.doesNotMatch(css, /\.pm-video-file|\.pm-video iframe/);
+  assert.match(migration, /file_size_limit = 1048576/i);
+  assert.match(migration, /image\/jpeg/i);
+  assert.doesNotMatch(migration, /video\//i);
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.match(sw, /const CACHE = 'slfa-app-v389'/);
+  assert.ok(sw.includes('"./premium-media.js?v=11"'));
+  assert.ok(sw.includes('"./premium-media.css?v=5"'));
+});
