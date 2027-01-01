@@ -999,3 +999,15 @@ test('poll security asset and database migration are included in the automatic p
   assert.equal(release.release_version, '2027.01.01.9');
   assert.equal(release.service_worker, 'slfa-app-v395');
 });
+
+test('RLS overlap consolidation migration retains separate anon and authenticated policies', () => {
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20270101131200_consolidate_overlapping_rls_policies.sql'), 'utf8');
+  assert.match(migration, /ARRAY\['anon','authenticated'\]::text\[\]/);
+  assert.match(migration, /pol\.roles @> ARRAY\['public'\]::name\[\] OR pol\.roles @> ARRAY\[r::name\]/);
+  assert.match(migration, /Restrictive policies and all unrelated policies remain unchanged/);
+  assert.match(migration, /ALTER POLICY "developer update own profile only"/);
+  assert.match(migration, /SELECT auth\.uid\(\)/);
+  assert.match(migration, /ALTER FUNCTION public\.admin_assign_league_admin\(text,bigint\) SECURITY INVOKER/);
+  assert.match(migration, /ALTER FUNCTION public\.admin_revoke_league_admin\(bigint\) SECURITY INVOKER/);
+  assert.match(migration, /RAISE EXCEPTION 'Unexpected custom role policy found/);
+});
