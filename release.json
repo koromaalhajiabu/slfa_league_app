@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2027.01.01.14",
+  "release_version": "2027.01.01.15",
   "release_date": "2027-01-01",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v400",
+  "service_worker": "slfa-app-v401",
   "update_policy": "automatic-after-precache",
-  "release_notes": "Synchronises all public and staff pages on one shared interface stylesheet, removes redundant Super Admin navigation, and applies consistent primary, secondary, destructive, and compact button standards.",
+  "release_notes": "Adds searchable, progressively disclosed role-aware workspace navigation, including the Developer workspace; updates mobile navigation styles and section discovery.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [
