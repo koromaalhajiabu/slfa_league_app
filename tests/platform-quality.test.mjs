@@ -1042,7 +1042,7 @@ test('poll security asset and database migration are included in the automatic p
   assert.ok(sw.includes("const CACHE = 'slfa-app-v400'"));
   assert.ok(sw.includes('"./polls-public.js?v=2"'));
   assert.ok(index.includes('polls-public.js?v=2'));
-  assert.equal(release.release_version, '2027.01.01.12');
+  assert.equal(release.release_version, '2027.01.01.14');
   assert.equal(release.service_worker, 'slfa-app-v400');
 });
 
