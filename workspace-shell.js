@@ -338,7 +338,7 @@
         var groupMatches = 0;
         group.links.forEach(function (record) {
           var searchable = itemSearchText(record.item, labels[record.item.category]);
-          var terms = query.split(/\\s+/).filter(Boolean);
+          var terms = query.split(/\s+/).filter(Boolean);
           var visible = !query || terms.every(function (term) { return searchable.indexOf(term) !== -1; });
           record.link.hidden = !visible;
           if (visible) groupMatches += 1;
