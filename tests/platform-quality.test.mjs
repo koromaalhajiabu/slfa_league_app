@@ -809,7 +809,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v386'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v387'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
