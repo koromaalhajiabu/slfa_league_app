@@ -57,7 +57,7 @@ jobs:
           if (!/sw-update\.js\?v=\d+/.test(html)) errors.push('index.html does not load the staged update coordinator.');
           if (!html.includes('slfa-modern-ui.css?v=1') || !sw.includes('"./slfa-modern-ui.css?v=1"') || uiCss.length < 10000) errors.push('The unified SLFA interface stylesheet must be linked and precached.');
           if (!html.includes('home-dashboard.css?v=1') || !sw.includes('"./home-dashboard.css?v=1"') || homeCss.length < 10000) errors.push('The public competition discovery stylesheet must be linked and precached.');
-          if (!playerProfile.includes("searchParams.set('player'") || !html.includes("get('player')") || !playerProfile.includes("eq('registration_status', 'Approved')")) errors.push('Shareable player links must resolve only approved public roster records.');
+          if (!playerProfile.includes("searchParams.set('player'") || !html.includes("get('player')") || !playerProfile.includes("eq('registration_status','Approved')")) errors.push('Shareable player links must resolve only approved public roster records.');
           if (!appConfig.includes('https://ticcaervmjdzbprdpxxv.supabase.co') || appConfig.includes('https://nclncqlgnxnijlumznnt.supabase.co')) errors.push('SLFA app config must remain connected only to its dedicated Supabase project.');
           if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
           console.log('SLFA PWA release preflight passed. Cache:',cache);

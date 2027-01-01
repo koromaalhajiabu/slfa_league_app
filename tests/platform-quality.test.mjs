@@ -840,11 +840,11 @@ test('public player profiles are shareable and direct links resolve only approve
   assert.match(profile, /function publicPlayerProfileUrl\(playerId\)/);
   assert.match(profile, /searchParams\.set\('player'/);
   assert.match(profile, /navigator\.share/);
-  assert.match(profile, /window\.slfaOpenPublicPlayerProfile = openPublicPlayerProfile/);
+  assert.match(profile, /window\.slfaOpenPublicPlayerProfile\s*=\s*openPublicPlayerProfile/);
   assert.match(profile, /select\('id,player_name,position,photo_url,jersey_number,club_id,season_id'\)/);
-  assert.match(profile, /eq\('registration_status', 'Approved'\)/);
-  assert.match(profile, /eq\('status', 'Active'\)/);
-  assert.match(profile, /eq\('is_active', true\)/);
+  assert.match(profile, /eq\('registration_status',\s*'Approved'\)/);
+  assert.match(profile, /eq\('status',\s*'Active'\)/);
+  assert.match(profile, /eq\('is_active',\s*true\)/);
   assert.doesNotMatch(profile, /player_nin|fifa_connect_id|date_of_birth/i);
   assert.match(index, /new URLSearchParams\(window\.location\.search\)\.get\('player'\)/);
   assert.match(index, /window\.slfaOpenPublicPlayerProfile\(requestedPublicPlayer\)/);
