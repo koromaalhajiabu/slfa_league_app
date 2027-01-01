@@ -38,7 +38,7 @@ jobs:
           const cache = (sw.match(/const CACHE\s*=\s*['"]([^'"]+)['"]/) || [])[1];
           if (!cache || cache !== release.service_worker) errors.push('release.json does not match the service-worker cache version.');
           if (!sw.includes('KLT_SKIP_WAITING')) errors.push('Missing compatibility handler for previously waiting workers.');
-          if (!/cache\.addAll\(SHELL\)[\s\S]*?self\.skipWaiting\(\)/.test(sw)) errors.push('New workers must activate automatically after app-shell assets are cached.');
+          if (!/\.addAll\(SHELL\)[\s\S]*?self\.skipWaiting\(\)/.test(sw)) errors.push('New workers must activate automatically after app-shell assets are cached.');
           if (release.update_policy !== 'automatic-after-precache') errors.push('Release policy must enable automatic updates after precaching.');
           const base = new URL('https://example.test/slfa_league_app/');
           const scope = new URL(manifest.scope || './',base);

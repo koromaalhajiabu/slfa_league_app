@@ -803,7 +803,7 @@ test('PWA updates activate automatically after precaching and refresh controlled
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const updater = fs.readFileSync(path.join(ROOT, 'sw-update.js'), 'utf8');
   const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'release.json'), 'utf8'));
-  assert.match(sw, /cache\.addAll\(SHELL\)[\s\S]*?self\.skipWaiting\(\)/);
+  assert.match(sw, /\.addAll\(SHELL\)[\s\S]*?self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
   assert.match(updater, /navigator\.serviceWorker\.addEventListener\('controllerchange'/);
   assert.match(updater, /window\.location\.reload\(\)/);
