@@ -63,11 +63,15 @@ jobs:
           if (!html.includes('#staffAccountActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Staff account actions must not be forced into a single column.');
           if (!uiCss.includes('Explicit parallel layout for the page-level hero and account actions')) errors.push('Homepage hero actions must remain parallel.');
           if (!homeCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Home discovery actions must remain in a parallel mobile layout.');
-          const primaryNav = (html.match(/<div class="tabs-primary"[^>]*>[\\s\\S]*?<\\/div>/) || [])[0] || '';
-          const moreNav = (html.match(/<div class="tabs-more-menu"[^>]*>[\\s\\S]*?<\\/div>/) || [])[0] || '';
+          const primaryStart = html.indexOf('<div class="tabs-primary"');
+          const primaryEnd = html.indexOf('</div>', primaryStart);
+          const moreStart = html.indexOf('<div class="tabs-more-menu"');
+          const moreEnd = html.indexOf('</div>', moreStart);
+          const primaryNav = primaryStart >= 0 && primaryEnd > primaryStart ? html.slice(primaryStart, primaryEnd) : '';
+          const moreNav = moreStart >= 0 && moreEnd > moreStart ? html.slice(moreStart, moreEnd) : '';
           if (!primaryNav || !moreNav) errors.push('Public sections must use the compact primary and More navigation.');
           if ((primaryNav.match(/data-tab="/g) || []).length !== 5) errors.push('The public primary navigation must contain exactly five destinations.');
-          if (primaryNav.includes('data-tab="news"') || !moreNav.includes('data-tab="news"')) errors.push('News must appear once inside More, not as a duplicate primary tab.');
+          if (primaryNav.includes('data-tab="news"') || !moreNav.includes('data-tab="news"') || html.split('data-tab="news"').length - 1 !== 1) errors.push('News must appear once inside More, not as a duplicate primary tab.');
           if (!html.includes('class="slfa-competition-toolbar"')) errors.push('Competition and season controls must share the responsive filter toolbar.');
           if (!html.includes('data-view="overview"') || !html.includes('data-tab="overview"') || !html.includes('id="homeDashboard"')) errors.push('The home dashboard must be the separate Overview destination.');
           if (!html.includes('data-view="matches"') || !html.includes('id="matchList"')) errors.push('Detailed fixtures must remain in the dedicated Matches destination.');

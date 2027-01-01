@@ -300,14 +300,18 @@ test('supporter-first home screen avoids repeated standings and keeps Clubs and 
 
 test('public navigation has five unique primary destinations and keeps News only in More', () => {
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const primary = (index.match(/<div class="tabs-primary"[^>]*>[\\s\\S]*?<\\/div>/) || [])[0] || '';
-  const more = (index.match(/<div class="tabs-more-menu"[^>]*>[\\s\\S]*?<\\/div>/) || [])[0] || '';
+  const primaryStart = index.indexOf('<div class="tabs-primary"');
+  const primaryEnd = index.indexOf('</div>', primaryStart);
+  const moreStart = index.indexOf('<div class="tabs-more-menu"');
+  const moreEnd = index.indexOf('</div>', moreStart);
+  const primary = primaryStart >= 0 && primaryEnd > primaryStart ? index.slice(primaryStart, primaryEnd) : '';
+  const more = moreStart >= 0 && moreEnd > moreStart ? index.slice(moreStart, moreEnd) : '';
   const primaryTabs = primary.match(/data-tab="/g) || [];
   assert.equal(primaryTabs.length, 5, 'Keep exactly five primary destinations');
   for (const key of ['overview','matches','table','teams','players']) assert.match(primary, new RegExp('data-tab="' + key + '"'));
   assert.doesNotMatch(primary, /data-tab="news"/);
   assert.match(more, /data-tab="news"/);
-  assert.equal((index.match(/data-tab="news"/g) || []).length, 1, 'News must have only one navigation entry');
+  assert.equal(index.split('data-tab="news"').length - 1, 1, 'News must have only one navigation entry');
   assert.match(index, /class="slfa-competition-toolbar"/);
   assert.match(index, /id="leagueSwitch"/);
   assert.match(index, /id="seasonPick"/);
