@@ -58,7 +58,7 @@ jobs:
           if (!sw.includes('client.navigate(client.url)') || !sw.includes('includeUncontrolled: true') || !sw.includes('self.clients.claim()')) errors.push('Service worker must automatically navigate existing app windows after an update.');
           if (!updater.includes('registration.update()') || updater.includes('Update now') || updater.includes('window.confirm')) errors.push('SLFA update checker must detect releases without manual prompts.');
           if (!/sw-update\.js\?v=\d+/.test(html)) errors.push('index.html does not load the staged update coordinator.');
-          if (!html.includes('slfa-modern-ui.css?v=6') || !sw.includes('"./slfa-modern-ui.css?v=6"') || uiCss.length < 10000) errors.push('The unified SLFA interface stylesheet must be linked and precached.');
+          if (!html.includes('slfa-modern-ui.css?v=7') || !sw.includes('"./slfa-modern-ui.css?v=7"') || uiCss.length < 10000) errors.push('The unified SLFA interface stylesheet must be linked and precached.');
           if (!uiCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Mobile action buttons must use a parallel two-column layout.');
           if (!html.includes('#staffAccountActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Staff account actions must not be forced into a single column.');
           if (!uiCss.includes('Explicit parallel layout for the page-level hero and account actions')) errors.push('Homepage hero actions must remain parallel.');
