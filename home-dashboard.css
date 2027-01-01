@@ -123,5 +123,5 @@
 .slfa-home-discovery-actions button:focus-visible{outline:2px solid #a8f5c9;outline-offset:3px}
 .slfa-home-discovery-note{margin:0;padding-top:9px;border-top:1px solid rgba(145,238,184,.13);color:#b9d9c6;font-size:9px;line-height:1.5}
 #public .hero .hero-description{max-width:640px;margin:8px 0 0;color:#d7eee0;font-size:12px;line-height:1.55}
-@media(max-width:520px){.slfa-home-discovery{padding:13px}.slfa-home-discovery-actions{display:grid;grid-template-columns:1fr}.slfa-home-discovery-actions button{width:100%}#public .hero .hero-description{font-size:11px}}
+@media(max-width:520px){.slfa-home-discovery{padding:13px}.slfa-home-discovery-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}.slfa-home-discovery-actions button{width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}.slfa-home-discovery-actions button:last-child:nth-child(odd){grid-column:1/-1}#public .hero .hero-description{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.slfa-home-discovery-actions button{transition:none}}
