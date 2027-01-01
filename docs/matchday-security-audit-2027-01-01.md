@@ -33,13 +33,13 @@ The live Supabase Security Advisor reported:
 | Finding | Current count | Interpretation |
 |---|---:|---|
 | Anonymous-executable SECURITY DEFINER functions | 15 | Several are deliberately public read or supporter functions; assess each returned field and input control. |
-| Authenticated-executable SECURITY DEFINER functions | 84 | Many contain active-role, assignment or ownership checks. The linter count alone is not evidence of a privilege bypass. |
+| Authenticated-executable SECURITY DEFINER functions | 83 | Down from 84 after the retired team-sheet RPC was revoked; remaining functions still require individual review. |
 | Leaked-password protection disabled | 1 | Requires a Supabase Auth configuration change; it is not enabled by a repository migration. |
 | Multiple permissive RLS policies | 31 | Review policy overlap without merging policies blindly. |
 | Auth RLS initialization-plan warning | 1 | A query-plan/performance item, not an access-control finding. |
 | Health advisor findings | 0 | No health finding was returned during this check. |
 
-A screening of the 84 authenticated-executable functions found 59 with explicit role checks, 7 with identity or ownership checks, 3 with publication/status filters, 4 stable read functions, and 11 requiring individual review because the guard was not obvious from a simple source scan. The matchday functions above were inspected individually. The remaining warnings have not been declared resolved.
+A screening before the revocation classified 84 authenticated-executable functions: 59 with explicit role checks, 7 with identity or ownership checks, 3 with publication/status filters, 4 stable read functions, and 11 requiring individual review because the guard was not obvious from a simple source scan. The revoked legacy team-sheet RPC was in the explicit-role group. The current warning count is 83; the remaining functions have not been declared fully reviewed or resolved. The matchday functions above were inspected individually.
 
 ### Changes included in this release
 
