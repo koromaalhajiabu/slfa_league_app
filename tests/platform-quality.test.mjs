@@ -809,7 +809,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v389'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v390'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
@@ -824,11 +824,11 @@ test('unified SLFA design system is linked and available offline', () => {
   const stylesheet = path.join(ROOT, 'slfa-modern-ui.css');
   assert.ok(fs.existsSync(stylesheet), 'Missing unified SLFA interface stylesheet');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('"./slfa-modern-ui.css?v=1"'), 'The new interface stylesheet must be cached in the public shell');
+  assert.ok(sw.includes('"./slfa-modern-ui.css?v=2"'), 'The new interface stylesheet must be cached in the public shell');
   const required = ['index.html','developer.html','super-admin.html','referee.html','team-official.html','match-data-operator.html','media.html','disciplinary.html','league-admin.html','help.html','my-data.html','privacy.html','reset-password.html','audit-trail.html'];
   for (const file of required) {
     const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
-    assert.ok(html.includes('slfa-modern-ui.css?v=1'), file + ' does not load the unified SLFA design system');
+    assert.ok(html.includes('slfa-modern-ui.css?v=2'), file + ' does not load the unified SLFA design system');
   }
 });
 
@@ -892,7 +892,7 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
   assert.match(migration, /image\/jpeg/i);
   assert.doesNotMatch(migration, /video\//i);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'slfa-app-v389'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v390'/);
   assert.ok(sw.includes('"./premium-media.js?v=11"'));
   assert.ok(sw.includes('"./premium-media.css?v=5"'));
 });
