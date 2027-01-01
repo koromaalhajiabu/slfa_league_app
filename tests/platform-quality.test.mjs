@@ -1011,3 +1011,14 @@ test('RLS overlap consolidation migration retains separate anon and authenticate
   assert.match(migration, /ALTER FUNCTION public\.admin_revoke_league_admin\(bigint\) SECURITY INVOKER/);
   assert.match(migration, /RAISE EXCEPTION 'Unexpected custom role policy found/);
 });
+
+test('FOR ALL RLS policies are expanded per action and preserve anon/authenticated predicates', () => {
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20270101131800_expand_all_rls_policies_without_overlap.sql'), 'utf8');
+  assert.ok(migration.includes("ARRAY['SELECT','INSERT','UPDATE','DELETE']::text[]"));
+  assert.ok(migration.includes("pol.cmd IN ('ALL',a)"));
+  assert.ok(migration.includes("pol.roles @> ARRAY['public']::name[] OR pol.roles @> ARRAY[r::name]"));
+  assert.ok(migration.includes("WHEN a='UPDATE' THEN coalesce(pol.with_check,pol.qual)"));
+  assert.ok(migration.includes("WHEN a='INSERT' AND pol.cmd='ALL' THEN coalesce(pol.with_check,pol.qual,'true')"));
+  assert.ok(migration.includes("Unexpected custom role policy found"));
+  assert.ok(migration.includes("Restrictive policies are never modified"));
+});
