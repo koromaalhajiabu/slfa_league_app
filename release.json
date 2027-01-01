@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2027.01.01.12",
+  "release_version": "2027.01.01.13",
   "release_date": "2027-01-01",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v398",
+  "service_worker": "slfa-app-v399",
   "update_policy": "automatic-after-precache",
-  "release_notes": "Reduces the public navigation to five unique primary destinations, consolidates competition filters, aligns key action buttons, and refines staff workspace layouts.",
+  "release_notes": "Corrects mobile navigation into balanced grid controls, moves the More menu into page flow to prevent footer overlap, and preserves desktop navigation and existing destinations.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [
