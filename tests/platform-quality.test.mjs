@@ -917,12 +917,12 @@ test('shared action-button system is loaded and cached on every app page', () =>
   ];
   for (const pageName of pages) {
     const page = fs.readFileSync(path.join(ROOT, pageName), 'utf8');
-    assert.match(page, /slfa-modern-ui\\.css\\?v=2/, pageName + ' must load the refined shared controls');
+    assert.ok(page.includes('slfa-modern-ui.css?v=2'), pageName + ' must load the refined shared controls');
   }
   const css = fs.readFileSync(path.join(ROOT, 'slfa-modern-ui.css'), 'utf8');
   assert.match(css, /SLFA unified action buttons/);
-  assert.match(css, /button\\.primary/);
-  assert.match(css, /button\\.danger/);
+  assert.ok(css.includes('button.primary'));
+  assert.ok(css.includes('button.danger'));
   assert.match(css, /button:focus-visible/);
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /aria-selected="true"/);
