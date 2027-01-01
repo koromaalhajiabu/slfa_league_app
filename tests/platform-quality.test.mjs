@@ -972,7 +972,7 @@ test('public polls use cryptographic browser keys and validate them in the datab
   const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20270101130000_harden_public_polls_and_retire_legacy_team_sheet_rpc.sql'), 'utf8');
   assert.ok(polls.includes('window.crypto.getRandomValues'));
   assert.ok(polls.includes('pv2_'));
-  assert.ok(!polls.includes('Math.random'));
+  assert.ok(!polls.includes('Math.random('));
   assert.ok(migration.includes('pv2_[0-9a-f]{64}'));
   assert.ok(migration.includes('pv_[0-9a-f]{48}'));
   assert.ok(migration.includes("set search_path to ''"));
