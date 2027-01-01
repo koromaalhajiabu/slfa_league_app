@@ -2,7 +2,7 @@
 // 1. Keeps the app shell available offline (pages, scripts, styles, images).
 // 2. Shows league alerts sent as push messages.
 // League data always comes from the network, so scores and news are never stale.
-const CACHE = 'slfa-app-v392';
+const CACHE = 'slfa-app-v393';
 // Saved copies of public league data, so fans can still read the last information when offline
 const DATA_CACHE = CACHE + '-data';
 const PUBLIC_TABLES = ['matches', 'league_standings', 'season_standings', 'league_clubs', 'club_squad', 'media_posts', 'leagues', 'match_events', 'match_lineups', 'club_announcements', 'top_scorers', 'top_assists', 'clean_sheets', 'motm_awards', 'competition_rules', 'seasons', 'slfa_publications', 'league_division_settings', 'league_movement_records'];
@@ -12,7 +12,7 @@ const SHELL = [
   "./index.html",
   "./config.js",
   "./i18n.js?v=34",
-  "./sw-update.js?v=13",
+  "./sw-update.js?v=14",
   "./release.json",
   "./match-minute-format.js?v=1",
   "./public.js?v=110",
@@ -70,8 +70,30 @@ self.addEventListener('message', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== DATA_CACHE; }).map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+    // A prior version cache means this is an upgrade, not a first installation.
+    var isUpgrade = keys.some(function (key) {
+      return /^slfa-app-v\d+$/.test(key) && key !== CACHE;
+    });
+    return Promise.all(keys.filter(function (key) {
+      return key !== CACHE && key !== DATA_CACHE;
+    }).map(function (key) { return caches.delete(key); }))
+      .then(function () { return self.clients.claim(); })
+      .then(function () {
+        if (!isUpgrade) return;
+        // Refresh existing app windows so devices still running an older updater
+        // also move to the fully cached release without a manual reload.
+        return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (windows) {
+          return Promise.all(windows.map(function (client) {
+            var target;
+            try { target = new URL(client.url); } catch (error) { return Promise.resolve(); }
+            if (target.origin !== self.location.origin ||
+                target.href.indexOf(self.registration.scope) !== 0 ||
+                typeof client.navigate !== 'function') return Promise.resolve();
+            return client.navigate(client.url).catch(function () {});
+          }));
+        });
+      });
+  }));
 });
 var NETWORK_ONLY_HTML = [
   "/developer.html",

@@ -1,30 +1,11 @@
-// SLFA League App automatic update coordinator.
-// A new version installs in the background. Once every shell asset is cached,
-// the new worker activates and controlled pages refresh automatically.
+// SLFA League App automatic update checker.
+// The service worker activates only after caching the full app shell and
+// refreshes existing app windows itself, including windows running older code.
 (function () {
   'use strict';
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
 
   var registration = null;
-  var hasController = Boolean(navigator.serviceWorker.controller);
-  var reloadPending = false;
-  var reloadStarted = false;
-
-  function reloadWhenVisible() {
-    if (!reloadPending || reloadStarted || document.visibilityState !== 'visible') return;
-    reloadStarted = true;
-    window.location.reload();
-  }
-
-  function onControllerChange() {
-    // Do not reload a first visit merely because its first service worker took control.
-    if (!hasController) {
-      hasController = true;
-      return;
-    }
-    reloadPending = true;
-    reloadWhenVisible();
-  }
 
   function activateWaitingWorker() {
     if (registration && registration.waiting) {
@@ -48,16 +29,12 @@
     }
   }
 
-  navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') {
-      reloadWhenVisible();
-      checkForUpdate();
-    }
+    if (document.visibilityState === 'visible') checkForUpdate();
   });
   window.addEventListener('focus', checkForUpdate);
 
-  navigator.serviceWorker.register('sw.js?v=264', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('sw.js?v=265', { updateViaCache: 'none' })
     .then(function (reg) {
       registration = reg;
       checkForUpdate();
