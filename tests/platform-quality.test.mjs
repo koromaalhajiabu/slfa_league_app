@@ -1022,3 +1022,13 @@ test('FOR ALL RLS policies are expanded per action and preserve anon/authenticat
   assert.ok(migration.includes("Unexpected custom role policy found"));
   assert.ok(migration.includes("Restrictive policies are never modified"));
 });
+
+test('intentionally public SECURITY DEFINER RPCs grant only anon and authenticated, not generic PUBLIC', () => {
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20270101132000_restrict_public_rpc_execute_grants.sql'), 'utf8');
+  assert.ok(migration.includes('REVOKE EXECUTE ON FUNCTION'));
+  assert.ok(migration.includes('FROM PUBLIC'));
+  assert.ok(migration.includes('TO anon, authenticated'));
+  for (const fn of ['cup_bracket(bigint,bigint)','get_push_public_key()','log_app_event(text)','public_match_comments(bigint)']) {
+    assert.ok(migration.includes(fn), 'Missing explicit grant for ' + fn);
+  }
+});
