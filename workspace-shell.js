@@ -177,6 +177,7 @@
 
     var existing = document.getElementById(navId);
     if (existing && signature === lastSignature) return;
+    if (existing && existing._slfaSectionObserver) existing._slfaSectionObserver.disconnect();
 
     var labels = currentLabels();
     var nav = document.createElement('nav');
@@ -304,7 +305,8 @@
       groupRecords.forEach(function (group) {
         var groupMatches = 0;
         group.links.forEach(function (record) {
-          var visible = !query || record.item.label.toLowerCase().indexOf(query) !== -1;
+          var searchable = (record.item.label + ' ' + labels[record.item.category]).toLowerCase();
+          var visible = !query || searchable.indexOf(query) !== -1;
           record.link.hidden = !visible;
           if (visible) groupMatches += 1;
         });
@@ -345,6 +347,7 @@
         if (item && item !== currentItem) setCurrent(item);
       }, { rootMargin: '-8% 0px -68% 0px', threshold: 0 });
       items.forEach(function (item) { observer.observe(item.node); });
+      nav._slfaSectionObserver = observer;
     }
   }
 
