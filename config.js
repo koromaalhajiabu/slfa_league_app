@@ -1,4 +1,5 @@
-// Public connection settings for the SLFA League App.
+// Public connection settings for the standalone SLFA League App.
+// This app uses its own Supabase project; do not point it at the Koroma Leone Tech website database.
 // The publishable key and the VAPID public key are safe to share in the browser.
 // Never put a secret or private key here.
 window.SLFA_CONFIG = {

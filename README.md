@@ -48,6 +48,10 @@ The database enforces the role boundaries. Official match results are written th
 
 The public League Centre and staff workspaces include English (default), Krio, French and Arabic interface wording. Shared translations are maintained in `i18n.js`; the selected language is saved on the user's device. The public and staff pages load the shared dictionary before their dynamic interface modules, and the service worker precaches the versioned language asset.
 
+## Standalone application boundary
+
+The SLFA League App is an independent application with its own Supabase project, authentication, database and deployment scope. It does not share customer accounts, records, API configuration or database access with the Koroma Leone Tech public website. The Koroma Leone Tech name is retained only as software developer attribution; the public League Centre does not depend on or route users into that website.
+
 ## Configuration
 
 Project settings are in `config.js`. The browser uses the Supabase publishable key only; no service-role key belongs in the public repository.

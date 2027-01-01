@@ -31,6 +31,8 @@ jobs:
           const sw = fs.readFileSync('sw.js','utf8');
           const updater = fs.readFileSync('sw-update.js','utf8');
           const html = fs.readFileSync('index.html','utf8');
+          const uiCss = fs.readFileSync('slfa-modern-ui.css','utf8');
+          const appConfig = fs.readFileSync('config.js','utf8');
           const cache = (sw.match(/const CACHE\s*=\s*['"]([^'"]+)['"]/) || [])[1];
           if (!cache || cache !== release.service_worker) errors.push('release.json does not match the service-worker cache version.');
           if (!sw.includes('KLT_SKIP_WAITING')) errors.push('Missing explicit user-approval message handler.');
@@ -51,6 +53,8 @@ jobs:
           }
           if (!updater.includes('if (applyRequested) location.reload()') || !updater.includes('Update now') || !updater.includes('Later')) errors.push('SLFA update coordinator must reload only after user approval.');
           if (!/sw-update\.js\?v=\d+/.test(html)) errors.push('index.html does not load the staged update coordinator.');
+          if (!html.includes('slfa-modern-ui.css?v=1') || !sw.includes('"./slfa-modern-ui.css?v=1"') || uiCss.length < 10000) errors.push('The unified SLFA interface stylesheet must be linked and precached.');
+          if (!appConfig.includes('https://ticcaervmjdzbprdpxxv.supabase.co') || appConfig.includes('https://nclncqlgnxnijlumznnt.supabase.co')) errors.push('SLFA app config must remain connected only to its dedicated Supabase project.');
           if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
           console.log('SLFA PWA release preflight passed. Cache:',cache);
           NODE
