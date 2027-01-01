@@ -283,20 +283,41 @@ test('Krio translations load across public and all staff portals', () => {
 });
 
 
-test('supporter-first home screen and quick standings preview are present', () => {
+test('supporter-first home screen avoids repeated standings and keeps Clubs and Players in section navigation', () => {
   const home = fs.readFileSync(path.join(ROOT, 'home-dashboard.js'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'home-dashboard.css'), 'utf8');
+  const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(home.indexOf('id="slfaSupporterDashboard"') < home.indexOf('aria-label="Featured match"'),
-    'Followed clubs and players should appear before the featured match on the home screen');
-  assert.match(home, /data-home-tab="teams"/);
-  assert.match(home, /data-home-tab="players"/);
-  assert.match(home, /id="slfaQuickStandings"/);
+    'Followed clubs and players should remain easy to reach on the Matches screen');
+  assert.match(index, /data-tab="teams"/);
+  assert.match(index, /data-tab="players"/);
+  assert.doesNotMatch(home, /data-home-tab="teams"|data-home-tab="players"/);
+  assert.doesNotMatch(home, /slfaQuickStandings|loadQuickStandings|renderQuickStandings/);
+  assert.doesNotMatch(home, /db\.from\('league_standings'\)|db\.rpc\('season_table'/);
+  assert.doesNotMatch(css, /\.slfa-home-quick-table/);
   assert.doesNotMatch(home, /data-slfa-open-table|View full official table/);
-  assert.match(home, /db\.from\('league_standings'\)/);
-  assert.match(home, /db\.rpc\('season_table'/);
-  assert.match(home, /slice\(0,chosen\?5:3\)/);
-  assert.match(css, /\.slfa-home-quick-table/);
-  assert.doesNotMatch(css, /\.slfa-supporter-actions|\.slfa-home-quick-actions/);
+});
+
+test('public navigation groups secondary destinations and scopes the home dashboard to Matches', () => {
+  const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(index, /class="tabs-primary"/);
+  assert.match(index, /class="tabs-more-menu"/);
+  for (const key of ['matches','table','teams','players','news','videos','publications']) {
+    assert.match(index, new RegExp('data-tab="' + key + '"'));
+  }
+  assert.match(index, /id="homeDashboard" class="slfa-home-dashboard view" data-view="matches"/);
+});
+
+test('Super Admin has one authoritative fixture details and status editor', () => {
+  const admin = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+  assert.match(admin, /id="matchInformationHeading">Fixture details &amp; status/);
+  assert.doesNotMatch(admin, /id="msMatch"|id="msSave"|loadStatusOptions/);
+});
+
+test('staff workspaces avoid duplicate Developer navigation and duplicate return links', () => {
+  const shell = fs.readFileSync(path.join(ROOT, 'workspace-shell.js'), 'utf8');
+  assert.match(shell, /body\.getAttribute\('data-portal'\) === 'DEVELOPER'/);
+  assert.match(shell, /document\.querySelector\('\.portal-head \.back'\)/);
 });
 
 test('Match Centre includes a swipeable seven-day date strip', () => {
@@ -722,9 +743,9 @@ test('Public navigation defers analytics, avoids rebuilding Teams after favourit
   assert.match(publicJs, /loadFavs\(\)\.then\(syncTeamFavouriteButtons\)/);
   assert.match(dashboardJs, /Promise\.all\(\[\s*requestFavouriteClubs\(\),[\s\S]*?user_favorite_players/);
   assert.ok(index.includes('public.js?v=110'));
-  assert.ok(index.includes('home-dashboard.js?v=12'));
+  assert.ok(index.includes('home-dashboard.js?v=13'));
   assert.ok(sw.includes('./public.js?v=110'));
-  assert.ok(sw.includes('./home-dashboard.js?v=12'));
+  assert.ok(sw.includes('./home-dashboard.js?v=13'));
 });
 
 
@@ -826,7 +847,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v395'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v396'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
@@ -851,11 +872,11 @@ test('unified SLFA design system is linked and available offline', () => {
   const stylesheet = path.join(ROOT, 'slfa-modern-ui.css');
   assert.ok(fs.existsSync(stylesheet), 'Missing unified SLFA interface stylesheet');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('"./slfa-modern-ui.css?v=4"'), 'The new interface stylesheet must be cached in the public shell');
+  assert.ok(sw.includes('"./slfa-modern-ui.css?v=5"'), 'The new interface stylesheet must be cached in the public shell');
   const required = ['index.html','developer.html','super-admin.html','referee.html','team-official.html','match-data-operator.html','media.html','disciplinary.html','league-admin.html','help.html','my-data.html','privacy.html','reset-password.html','audit-trail.html'];
   for (const file of required) {
     const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
-    assert.ok(html.includes('slfa-modern-ui.css?v=4'), file + ' does not load the unified SLFA design system');
+    assert.ok(html.includes('slfa-modern-ui.css?v=5'), file + ' does not load the unified SLFA design system');
   }
 });
 
@@ -879,7 +900,7 @@ test('public player profiles are shareable and direct links resolve only approve
   assert.match(directory, /public player profiles/);
 });
 
-test('home screen promotes real competition, club and player discovery without inventing fixture data', () => {
+test('home screen promotes competition discovery without repeating Clubs and Players destinations', () => {
   const home = fs.readFileSync(path.join(ROOT, 'home-dashboard.js'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'home-dashboard.css'), 'utf8');
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -888,12 +909,13 @@ test('home screen promotes real competition, club and player discovery without i
   assert.match(home, /competitionClubs\.length/);
   assert.match(home, /competitionMatches\.filter\(done\)/);
   assert.match(home, /data-home-tab="leagues"/);
-  assert.match(home, /data-home-tab="teams"/);
-  assert.match(home, /data-home-tab="players"/);
+  assert.doesNotMatch(home, /data-home-tab="teams"|data-home-tab="players"/);
+  assert.match(index, /data-tab="teams"/);
+  assert.match(index, /data-tab="players"/);
   assert.match(home, /FIFA Connect remains the system of record/);
   assert.match(css, /\.slfa-home-discovery/);
-  assert.ok(index.includes('home-dashboard.css?v=1'));
-  assert.ok(sw.includes('"./home-dashboard.css?v=1"'));
+  assert.ok(index.includes('home-dashboard.css?v=2'));
+  assert.ok(sw.includes('"./home-dashboard.css?v=2"'));
 });
 
 
@@ -919,7 +941,7 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
   assert.match(migration, /image\/jpeg/i);
   assert.doesNotMatch(migration, /video\//i);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'slfa-app-v395'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v396'/);
   assert.ok(sw.includes('"./premium-media.js?v=11"'));
   assert.ok(sw.includes('"./premium-media.css?v=5"'));
 });
@@ -928,8 +950,8 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
 test('home screen has one destination per discovery, reminder and standings action', () => {
   const home = fs.readFileSync(path.join(ROOT, 'home-dashboard.js'), 'utf8');
   const supporter = home.slice(home.indexOf('function renderSupporterDashboard'), home.indexOf('function exportCalendar'));
-  assert.match(home, /data-home-tab="teams"/);
-  assert.match(home, /data-home-tab="players"/);
+  assert.match(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), /data-tab="teams"/);
+  assert.match(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), /data-tab="players"/);
   assert.doesNotMatch(supporter, /data-slfa-open-tab|data-slfa-remind|slfa-supporter-actions/);
   assert.match(home, /data-slfa-remind/);
   assert.doesNotMatch(home, /data-slfa-open-table|View full official table/);
@@ -953,7 +975,7 @@ test('shared action-button system is loaded and cached on every app page', () =>
   ];
   for (const pageName of pages) {
     const page = fs.readFileSync(path.join(ROOT, pageName), 'utf8');
-    assert.ok(page.includes('slfa-modern-ui.css?v=4'), pageName + ' must load the refined shared controls');
+    assert.ok(page.includes('slfa-modern-ui.css?v=5'), pageName + ' must load the refined shared controls');
   }
   const css = fs.readFileSync(path.join(ROOT, 'slfa-modern-ui.css'), 'utf8');
   assert.match(css, /SLFA unified action buttons/);
@@ -963,8 +985,8 @@ test('shared action-button system is loaded and cached on every app page', () =>
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /aria-selected="true"/);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('"./slfa-modern-ui.css?v=4"'));
-  assert.match(sw, /const CACHE = 'slfa-app-v395'/);
+  assert.ok(sw.includes('"./slfa-modern-ui.css?v=5"'));
+  assert.match(sw, /const CACHE = 'slfa-app-v396'/);
 });
 
 test('public polls use cryptographic browser keys and validate them in the database', () => {
@@ -993,11 +1015,11 @@ test('poll security asset and database migration are included in the automatic p
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'release.json'), 'utf8'));
-  assert.ok(sw.includes("const CACHE = 'slfa-app-v395'"));
+  assert.ok(sw.includes("const CACHE = 'slfa-app-v396'"));
   assert.ok(sw.includes('"./polls-public.js?v=2"'));
   assert.ok(index.includes('polls-public.js?v=2'));
-  assert.equal(release.release_version, '2027.01.01.9');
-  assert.equal(release.service_worker, 'slfa-app-v395');
+  assert.equal(release.release_version, '2027.01.01.10');
+  assert.equal(release.service_worker, 'slfa-app-v396');
 });
 
 test('RLS overlap consolidation migration retains separate anon and authenticated policies', () => {

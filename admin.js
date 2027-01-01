@@ -346,19 +346,14 @@
       '<div class="btns"><button type="button" class="secondary" id="histLoad">Load table</button><button type="button" class="secondary" id="histAddRow">Add club row</button><button type="button" class="primary" id="histSave">Save manual table</button></div>' +
       '<div class="status" id="histManualMsg" role="status"></div>' +
       '</section>' +
-      '<h2 class="rt">Match status</h2>' +
-      '<label for="msMatch">Match</label><select id="msMatch"><option value="">Loading matches…</option></select>' +
-      '<label for="msStatus">Status</label><select id="msStatus"><option value="SCHEDULED">Scheduled</option><option value="POSTPONED">Postponed</option><option value="RESCHEDULED">Rescheduled</option><option value="CANCELLED">Cancelled</option></select>' +
-      input('msReason', 'Reason (optional)') +
-      '<div class="btns"><button class="primary" id="msSave">Save status</button></div>' +
-      '<section class="match-information-admin" aria-labelledby="matchInformationHeading"><h2 class="rt" id="matchInformationHeading">Match Information Management</h2><p class="muted">Edit published fixture details. This editor does not change scores, match events or referee submissions. Give an official reason when postponing, rescheduling or cancelling a match.</p>' +
+      '<section class="match-information-admin" aria-labelledby="matchInformationHeading"><h2 class="rt" id="matchInformationHeading">Fixture details &amp; status</h2><p class="muted">Edit published fixture details. This editor does not change scores, match events or referee submissions. Give an official reason when postponing, rescheduling or cancelling a match.</p>' +
       '<label for="miMatch">Select fixture to edit</label><select id="miMatch"><option value="">Loading fixtures…</option></select>' +
       '<label for="miLeague">Competition</label><select id="miLeague"><option value="">Choose competition…</option></select>' +
       '<label for="miSeason">Season</label><select id="miSeason"><option value="">Choose season…</option></select>' +
       input('miHome', 'Home team') + input('miAway', 'Away team') + input('miDate', 'Kick-off date and time', 'datetime-local') + input('miVenue', 'Match venue') +
       '<label for="miStatus">Fixture status</label><select id="miStatus"><option value="SCHEDULED">Scheduled</option><option value="POSTPONED">Postponed</option><option value="RESCHEDULED">Rescheduled</option><option value="CANCELLED">Cancelled</option><option value="LIVE" disabled>Live · referee controlled</option><option value="HT" disabled>Half Time · referee controlled</option><option value="FT" disabled>Full Time · referee controlled</option></select>' +
       '<label for="miReason">Official reason / status note</label><textarea id="miReason" rows="3" maxlength="1000" placeholder="Required for postponement, rescheduling or cancellation"></textarea>' +
-      '<div class="btns"><button class="primary" id="miSave" type="button">Save match information</button><button class="secondary" id="miReset" type="button">Clear selection</button></div><div class="status" id="miStatusMsg" role="status"></div></section>' +
+      '<div class="btns"><button class="primary" id="miSave" type="button">Save fixture changes</button><button class="secondary" id="miReset" type="button">Clear selection</button></div><div class="status" id="miStatusMsg" role="status"></div></section>' +
       '<h2 class="rt">Live match</h2>' +
       '<label for="lvMatch">Match</label><select id="lvMatch"><option value="">Loading matches…</option></select>' +
       '<p class="muted">The referee starts, pauses, times and ends the match.</p>' +
@@ -407,7 +402,7 @@
           if (r && r.error) throw r.error;
           msg('Fixture added and both club records linked. Club Representatives can now see this fixture.');
           $('fxHome').value = ''; $('fxAway').value = ''; $('fxVenue').value = '';
-          loadSuperAdminOverview(); loadStatusOptions(); loadAssignOptions();
+          loadSuperAdminOverview(); loadAssignOptions();
         }).catch(function (error) {
           msg('Fixture was not saved: ' + (error.message || 'Check the selected clubs, season and kick-off time.'));
         }).finally(function () { start.disabled = false; });
@@ -429,14 +424,6 @@
     wireClubs();
     wireMatchInformationAdmin();
     loadReview();
-    $('msSave').addEventListener('click', function () {
-      var id = $('msMatch').value, st = $('msStatus').value, reason = $('msReason').value.trim();
-      if (!id) { msg('Choose a match.'); return; }
-      setMatch(id, { match_status: st, status_reason: reason || null, status_set_at: new Date().toISOString() }).then(function (r) {
-        msg(r.error ? r.error.message : 'Status saved.'); $('msReason').value = ''; loadStatusOptions();
-      });
-    });
-    loadStatusOptions();
     wireLive();
     wireOfficialAssignments();
     loadSeasonAdmin();
@@ -748,7 +735,7 @@
       msg('Fixture import completed successfully.');
       impRows=[];
       $('impFile').value='';
-      loadSuperAdminOverview(); loadStatusOptions(); loadAssignOptions();
+      loadSuperAdminOverview(); loadAssignOptions();
     }).catch(function(error){
       $('impPreview').textContent='Import failed. No fixture rows were saved. '+(error.message||'Correct the file and retry.');
       msg('Fixture import failed. No partial import was committed.');
@@ -1240,19 +1227,12 @@
           if (r.error) { note('Save failed: ' + r.error.message); return; }
           if (!r.data) { note('No fixture was updated. Check your Super Admin access.'); return; }
           note('Match information saved. Both club records remain linked. Scores and referee event records were not changed.');
-          loadStatusOptions(); loadAssignOptions(); load();
+          loadAssignOptions(); load();
         }).catch(function(e) { $('miSave').disabled = false; note('Save failed: ' + (e.message || 'Unknown error')); });
     });
     load();
   }
 
-  function loadStatusOptions() {
-    db.from('matches').select('id, home_team, away_team, match_status').order('match_date', { ascending: false }).limit(60).then(function (r) {
-      $('msMatch').innerHTML = '<option value="">Choose a match…</option>' + (r.data || []).map(function (m) {
-        return '<option value="' + esc(m.id) + '">' + esc(m.home_team) + ' v ' + esc(m.away_team) + ' · ' + esc(m.match_status) + '</option>';
-      }).join('');
-    });
-  }
   function wireCompetitionAdmin() {
     var rows = [];
     var edit = $('coEdit');

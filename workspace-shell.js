@@ -24,13 +24,15 @@
   }
 
   var textLabels = currentLabels();
-  var homeLink = document.createElement('a');
-  homeLink.className = 'slfa-dashboard-return';
-  homeLink.href = 'index.html';
-  homeLink.textContent = '← ' + textLabels.backToDashboard;
-  homeLink.setAttribute('aria-label', textLabels.backToDashboard);
-  homeLink.setAttribute('title', textLabels.backToDashboard);
-  document.body.appendChild(homeLink);
+  if (!document.querySelector('.portal-head .back')) {
+    var homeLink = document.createElement('a');
+    homeLink.className = 'slfa-dashboard-return';
+    homeLink.href = 'index.html';
+    homeLink.textContent = '← ' + textLabels.backToDashboard;
+    homeLink.setAttribute('aria-label', textLabels.backToDashboard);
+    homeLink.setAttribute('title', textLabels.backToDashboard);
+    document.body.appendChild(homeLink);
+  }
 
   function categoryFor(title) {
     var value = String(title || '').toLowerCase();
@@ -48,6 +50,7 @@
   }
 
   function headings() {
+    if (body.getAttribute('data-portal') === 'DEVELOPER') return [];
     return Array.prototype.slice.call(workspace.querySelectorAll('h2')).filter(function (heading) {
       return heading.textContent.trim() && !heading.closest('#' + navId) && !heading.closest('#signIn');
     });

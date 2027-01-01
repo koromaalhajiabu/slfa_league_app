@@ -240,8 +240,8 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 </style>
 <link rel="stylesheet" href="mobile-performance.css?v=3">
 <style id="klt-developer-credit-branding">.app-credit{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px}.klt-developer-crest{width:30px;height:30px;object-fit:contain;flex:0 0 30px;vertical-align:middle}.app-credit a{color:inherit;text-decoration:none}.app-credit a:hover{text-decoration:underline}@media(max-width:480px){.klt-developer-crest{width:26px;height:26px;flex-basis:26px}}</style>
-<link rel="stylesheet" href="slfa-modern-ui.css?v=4">
-<link rel="stylesheet" href="home-dashboard.css?v=1">
+<link rel="stylesheet" href="slfa-modern-ui.css?v=5">
+<link rel="stylesheet" href="home-dashboard.css?v=2">
 </head>
 <body>
 <header class="topbar">
@@ -313,18 +313,25 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
       <div class="hero-actions"><button class="share-app" id="alertBtn">Get alerts</button><button class="share-app" id="shareApp">Share</button></div>
       <div class="status" id="alertStatus" role="status" aria-live="polite"></div>
     </div>
-    <section id="homeDashboard" class="slfa-home-dashboard" aria-label="Football at a glance"><div class="slfa-home-empty">Loading the latest football information…</div></section>
     <div class="leagueSwitch" id="leagueSwitch" aria-label="Choose league"></div>
     <div class="season-switch"><label for="seasonPick">Season</label><select id="seasonPick"><option value="">Loading seasons…</option></select></div>
-    <nav class="tabs" role="tablist" aria-label="League sections">
-      <button role="tab" data-tab="matches" aria-selected="true">Matches</button>
-      <button role="tab" data-tab="table" aria-selected="false">Table</button>
-      <button role="tab" data-tab="teams" aria-selected="false">Teams</button>
-      <button role="tab" data-tab="players" aria-selected="false">Players</button>
-      <button role="tab" data-tab="news" aria-selected="false">News</button>
-      <button role="tab" data-tab="videos" aria-selected="false">Media Centre</button>
-      <button role="tab" data-tab="publications" aria-selected="false">Digital Publications</button>
+    <nav class="tabs" aria-label="League sections">
+      <div class="tabs-primary" role="tablist" aria-label="Primary league sections">
+        <button type="button" role="tab" data-tab="matches" aria-selected="true">Matches</button>
+        <button type="button" role="tab" data-tab="table" aria-selected="false">Table</button>
+        <button type="button" role="tab" data-tab="teams" aria-selected="false">Teams</button>
+        <button type="button" role="tab" data-tab="players" aria-selected="false">Players</button>
+        <button type="button" role="tab" data-tab="news" aria-selected="false">News</button>
+      </div>
+      <details class="tabs-more">
+        <summary aria-label="More sections"><span>More</span></summary>
+        <div class="tabs-more-menu" role="tablist" aria-label="More league sections">
+          <button type="button" role="tab" data-tab="videos" aria-selected="false">Media Centre</button>
+          <button type="button" role="tab" data-tab="publications" aria-selected="false">Digital Publications</button>
+        </div>
+      </details>
     </nav>
+    <section id="homeDashboard" class="slfa-home-dashboard view" data-view="matches" aria-label="Football at a glance"><div class="slfa-home-empty">Loading the latest football information…</div></section>
 
     <section id="matchDay" class="matchday" aria-label="Match day" hidden></section>
     <div data-view="live" class="view card" id="liveList" hidden></div>
@@ -767,10 +774,9 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
       tab.setAttribute('aria-selected', 'false');
       tab.textContent = label;
     }
-    var after = afterKey ? nav.querySelector('[data-tab="' + afterKey + '"]') : null;
-    if (after && after.parentNode === nav) {
-      if (tab !== after.nextElementSibling) nav.insertBefore(tab, after.nextSibling);
-    } else if (tab.parentNode !== nav) nav.appendChild(tab);
+    var secondaryMenu = nav.querySelector('.tabs-more-menu');
+    if (secondaryMenu && tab.parentNode !== secondaryMenu) secondaryMenu.appendChild(tab);
+    else if (!secondaryMenu && tab.parentNode !== nav) nav.appendChild(tab);
     return tab;
   }
   ensureTab('leagues', 'Leagues', 'matches');
@@ -796,6 +802,19 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
       tab.title = 'This section could not load. Tap again to retry.';
     });
   }, true);
+
+  var moreDetails = nav && nav.querySelector('.tabs-more');
+  var moreMenu = nav && nav.querySelector('.tabs-more-menu');
+  function syncMoreSelection() {
+    if (!moreDetails || !moreMenu) return;
+    moreDetails.classList.toggle('has-selection', !!moreMenu.querySelector('[aria-selected="true"]'));
+  }
+  if (nav) nav.addEventListener('click', function (event) {
+    var selectedTab = event.target.closest && event.target.closest('[data-tab]');
+    if (!selectedTab) return;
+    if (moreDetails) moreDetails.open = false;
+    syncMoreSelection();
+  });
 
   var profileReady = false, profileLoad = null;
   function ensurePlayerProfile() {
@@ -873,7 +892,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     document.addEventListener('visibilitychange', tryLoad);
   }
   afterFirstPaint(function () {
-    idle(function () { loadScript('home-dashboard.js?v=12').catch(function () {}); }, 1400, 450);
+    idle(function () { loadScript('home JS version').catch(function () {}); }, 1400, 450);
     idle(warmSectionResources, 5000, 2400);
     scheduleCosmicTheme();
   });

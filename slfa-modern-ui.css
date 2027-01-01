@@ -797,3 +797,45 @@ html body .btns{
     white-space:normal;
   }
 }
+
+
+/* SLFA premium interface refinement — January 2027. */
+:root{--slfa-ui-radius:16px;--slfa-ui-shadow:0 10px 30px rgba(0,0,0,.16)}
+body h1,body h2,body h3,body .brand p,body .kicker,body .sub,body .portal-head p,body .portal-head .eyebrow,body .news-eyebrow,body .ps-eyebrow{animation:none!important;text-shadow:none!important}
+body[data-portal] .portal-head{gap:12px 18px;padding:12px clamp(14px,3vw,28px);border-bottom:1px solid var(--slfa-ui-line)!important;background:var(--slfa-ui-bg-2)!important;box-shadow:0 6px 20px rgba(0,0,0,.10)}
+body[data-portal] .portal-head h1{margin:0;color:var(--slfa-ui-text)!important;font-size:clamp(18px,2vw,23px);font-weight:750;letter-spacing:-.025em;animation:none!important;text-shadow:none!important}
+body[data-portal] .portal-head .back{display:inline-flex;align-items:center;min-height:40px;padding:7px 10px;border:1px solid var(--slfa-ui-line);border-radius:10px;color:var(--slfa-ui-blue)!important;font-size:12px;font-weight:650;text-decoration:none}
+body[data-portal] .portal{width:min(1200px,calc(100% - 30px));margin:22px auto 40px}
+body[data-portal] #portalArea.card,body[data-portal] #laApp{border:1px solid var(--slfa-ui-line);border-radius:18px;background:var(--slfa-ui-surface)!important;box-shadow:var(--slfa-ui-shadow)}
+body[data-portal] #roleTools h2.rt,body[data-portal] #portalArea>section h2.rt,body[data-portal] #laApp h2{margin:24px 0 12px;padding:0 0 9px 12px;border-bottom:1px solid var(--slfa-ui-line);border-left:3px solid var(--slfa-ui-green);color:var(--slfa-ui-text)!important;font-size:clamp(16px,1.8vw,19px);font-weight:750;line-height:1.3;letter-spacing:-.015em;animation:none!important;text-shadow:none!important}
+body[data-portal] #roleTools h2.rt:first-child{margin-top:0}
+body[data-portal] .card,body[data-portal] .post,body[data-portal] .dev-overview,body[data-portal] .sa-command-centre,body[data-portal] .sa-staff-management,body[data-portal] .match-information-admin,body[data-portal] .match-officials-admin{border:1px solid var(--slfa-ui-line);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.09)}
+body[data-portal] .dev-accordion{margin:10px 0;overflow:hidden;border:1px solid var(--slfa-ui-line);border-radius:13px;background:var(--slfa-ui-surface)}
+body[data-portal] .dev-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:12px 15px;color:var(--slfa-ui-text);font-size:14px;font-weight:700;cursor:pointer;list-style:none}
+body[data-portal] .dev-accordion>summary::-webkit-details-marker{display:none}
+body[data-portal] .dev-accordion>summary::after{content:"+";display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border:1px solid var(--slfa-ui-line);border-radius:8px;color:var(--slfa-ui-muted);font-size:17px}
+body[data-portal] .dev-accordion[open]>summary::after{content:"−"}
+body[data-portal] .dev-accordion[open]>summary{border-bottom:1px solid var(--slfa-ui-line);background:var(--slfa-ui-surface-2)}
+body[data-portal] input:not([type="checkbox"]):not([type="radio"]),body[data-portal] select,body[data-portal] textarea{min-height:42px;border:1px solid var(--slfa-ui-line)!important;border-radius:9px!important;background:var(--slfa-ui-bg-2)!important;color:var(--slfa-ui-text)!important;box-shadow:none!important}
+body[data-portal] textarea{min-height:92px}
+body[data-portal] input:focus-visible,body[data-portal] select:focus-visible,body[data-portal] textarea:focus-visible,body[data-portal] button:focus-visible,body[data-portal] a:focus-visible,body[data-portal] summary:focus-visible{outline:3px solid rgba(54,199,131,.55)!important;outline-offset:2px}
+body[data-portal] button{min-height:40px;border-radius:9px!important;font-weight:650;box-shadow:none;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+body[data-portal] button.primary{border:1px solid #08784d!important;background:#08784d!important;color:#fff!important;box-shadow:0 4px 12px rgba(8,120,77,.17)}
+body[data-portal] button.secondary{border:1px solid var(--slfa-ui-line)!important;background:var(--slfa-ui-surface-2)!important;color:var(--slfa-ui-text)!important}
+body[data-portal] button.danger{border:1px solid rgba(220,70,80,.35)!important;background:rgba(190,45,58,.12)!important;color:#ff9aa2!important}
+body[data-portal] button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none!important}
+body[data-portal] .btns{gap:9px}
+body[data-portal] .btns>button{min-height:43px}
+body[data-portal] table{border-color:var(--slfa-ui-line)}
+body[data-portal] th{color:var(--slfa-ui-muted)!important;font-size:10px;font-weight:750;letter-spacing:.045em;text-transform:uppercase}
+body[data-portal] td{border-color:var(--slfa-ui-line)}
+body[data-portal] .muted,body[data-portal] small{color:var(--slfa-ui-muted)}
+body[data-portal] .slfa-workspace-nav{border-color:var(--slfa-ui-line);border-radius:13px;background:var(--slfa-ui-surface);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+body[data-portal] .slfa-workspace-nav summary{min-height:48px;font-size:13px}
+body[data-portal] .slfa-workspace-nav__links a{border-color:var(--slfa-ui-line);border-radius:9px;background:var(--slfa-ui-surface-2);font-size:12px}
+body[data-portal] .slfa-dashboard-return{display:none!important}
+html[data-theme="light"] body[data-portal] .portal-head{background:#fff!important;border-color:rgba(24,66,47,.14)!important}
+html[data-theme="light"] body[data-portal] .card,html[data-theme="light"] body[data-portal] .post,html[data-theme="light"] body[data-portal] .dev-accordion,html[data-theme="light"] body[data-portal] #portalArea.card,html[data-theme="light"] body[data-portal] #laApp{background:#fff!important;color:#172c24!important;border-color:rgba(24,66,47,.14)!important}
+html[data-theme="light"] body[data-portal] input:not([type="checkbox"]):not([type="radio"]),html[data-theme="light"] body[data-portal] select,html[data-theme="light"] body[data-portal] textarea{background:#fff!important;color:#172c24!important;border-color:rgba(24,66,47,.2)!important}
+@media(max-width:600px){body[data-portal] .portal{width:calc(100% - 20px);margin:14px auto 28px}body[data-portal] #portalArea.card{padding:12px}body[data-portal] .portal-head .back{min-height:38px}body[data-portal] .dev-accordion>summary{min-height:50px}}
+@media(prefers-reduced-motion:reduce){body button,body a,body summary{transition:none!important}}
