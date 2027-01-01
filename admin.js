@@ -1485,11 +1485,19 @@
     if((status==='RETURNED'||status==='REJECTED')&&!String(note||'').trim()){msg('Add a review note before returning or rejecting.');return;}if(status==='REJECTED'&&!skipConfirm&&!confirm('Remove this item from public view?'))return;
     db.auth.getUser().then(function(u){if(!u.data||!u.data.user)throw new Error('Session expired. Sign in again.');var reviewer=u.data.user.id,upd={status:status,review_note:String(note||'').trim()||null,reviewed_by:reviewer,reviewed_at:new Date().toISOString()};
       if(status!=='PUBLISHED')return db.from('media_posts').update(upd).eq('id',id);
-      return db.from('media_posts').select('id,image_url,video_url,gallery_urls,media_metadata').eq('id',id).single().then(function(rowResult){if(rowResult.error)throw rowResult.error;var row=rowResult.data,staged=row.media_metadata&&row.media_metadata.staged_assets||{},photoPaths=staged.photos||[],videoPath=staged.video||null;
-        function publishPath(path,index,label){var leaf=path.split('/').pop(),dest=reviewer+'/'+id+'/'+Date.now()+'-'+label+'-'+index+'-'+leaf;return db.storage.from('slfa-media-staging').copy(path,dest,{destinationBucket:'slfa-media'}).then(function(copy){if(copy.error)throw copy.error;return db.storage.from('slfa-media').getPublicUrl(dest).data.publicUrl;});}
-        return Promise.all(photoPaths.map(function(path,i){return publishPath(path,i,'photo');})).then(function(photoUrls){return (videoPath?publishPath(videoPath,0,'video').then(function(url){return {photoUrls:photoUrls,videoUrl:url};}):Promise.resolve({photoUrls:photoUrls,videoUrl:null}));}).then(function(published){
-          var metadata=Object.assign({},row.media_metadata||{});delete metadata.staged_assets;upd.published_at=new Date().toISOString();upd.image_url=row.image_url||published.photoUrls[0]||null;upd.gallery_urls=(row.gallery_urls||[]).concat(published.photoUrls);upd.video_url=row.video_url||published.videoUrl||null;upd.media_metadata=metadata;
-          return db.from('media_posts').update(upd).eq('id',id).then(function(saved){if(saved.error)throw saved.error;var paths=photoPaths.concat(videoPath?[videoPath]:[]);return paths.length?db.storage.from('slfa-media-staging').remove(paths).then(function(del){if(del.error)throw del.error;return saved;}):saved;});
+      return db.from('media_posts').select('id,image_url,video_url,gallery_urls,media_metadata').eq('id',id).single().then(function(rowResult){if(rowResult.error)throw rowResult.error;var row=rowResult.data,staged=row.media_metadata&&row.media_metadata.staged_assets||{},photoPaths=staged.photos||[],legacyVideoPath=staged.video||null;
+        function publishPhoto(path,index){var leaf=path.split('/').pop(),dest=reviewer+'/'+id+'/'+Date.now()+'-photo-'+index+'-'+leaf;return db.storage.from('slfa-media-staging').copy(path,dest,{destinationBucket:'slfa-media'}).then(function(copy){if(copy.error)throw copy.error;return db.storage.from('slfa-media').getPublicUrl(dest).data.publicUrl;});}
+        return Promise.all(photoPaths.map(function(path,i){return publishPhoto(path,i);})).then(function(photoUrls){
+          var metadata=Object.assign({},row.media_metadata||{});delete metadata.staged_assets;
+          upd.published_at=new Date().toISOString();upd.image_url=row.image_url||photoUrls[0]||null;
+          upd.gallery_urls=(row.gallery_urls||[]).concat(photoUrls);
+          // Only an external HTTPS URL is retained. Legacy staged video files are discarded, not republished.
+          upd.video_url=row.video_url||null;upd.media_metadata=metadata;
+          return db.from('media_posts').update(upd).eq('id',id).then(function(saved){
+            if(saved.error)throw saved.error;
+            var paths=photoPaths.concat(legacyVideoPath?[legacyVideoPath]:[]);
+            return paths.length?db.storage.from('slfa-media-staging').remove(paths).then(function(del){if(del.error)throw del.error;return saved;}):saved;
+          });
         });
       });
     }).then(function(r){if(r&&r.error){msg(r.error.message);return;}msg(status==='PUBLISHED'?'Media approved, assets published and staging files secured.':status==='RETURNED'?'Returned to author.':'Media rejected and hidden.');loadReview();}).catch(function(e){msg(e.message||'Review action failed.');});
@@ -2589,7 +2597,7 @@
   // ---------- MEDIA OFFICER ----------
   function mediaOfficer(p) {
     box().innerHTML =
-      '<h2 class="rt">Premium Media Studio</h2>' +
+      '<h2 class="rt">Football Visibility Studio</h2><p class="muted">Create text-first club stories, player spotlights, compressed match photography and verified reports. Video is linked from an external platform; this app does not store video files.</p>' +
       '<label for="npCat">Category</label><select id="npCat"><option value="NEWS">News</option><option value="PRESS_RELEASE">Press release</option><option value="MATCH_REPORT">Match report</option><option value="ANNOUNCEMENT">Announcement</option></select>' +
       '<label for="npMatch">Match (for match reports, optional)</label><select id="npMatch"><option value="">Not linked to a match</option></select>' +
       '<label for="npLeague">Competition</label><select id="npLeague"><option value="">All competitions</option></select>' +
@@ -2598,11 +2606,13 @@
       '<label for="npInterviewee">Interview subject (optional)</label><input id="npInterviewee" type="text" maxlength="120" placeholder="Player, coach or official">' +
       '<label for="npBody">Story / editorial summary</label><textarea id="npBody" rows="5" placeholder="Write the introduction and key context…"></textarea>' +
       '<label for="npGallery">Additional gallery image URLs (one HTTPS link per line)</label><textarea id="npGallery" rows="3" placeholder="https://…"></textarea>' +
-      '<label for="npGalleryFiles">Upload match photographs from your phone (up to 12 images, 8 MB each)</label><input id="npGalleryFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>' +
+      '<label for="npGalleryFiles">Upload match photographs (up to 6; JPEG, PNG or WebP; each is resized and compressed before upload)</label><input id="npGalleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>' +
       '<div id="npGalleryNames" class="muted">No photos selected.</div>' +
-      input('npImage', 'Cover photo URL (optional)', 'url') + input('npVideo', 'Video link (optional)', 'url') +
-      '<label for="npVideoFile">Or upload a video (MP4, WebM or MOV · maximum 45 MB)</label><input id="npVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime">' +
-      '<div id="npVideoName" class="muted">No video selected.</div><div id="npUploadStatus" class="status" role="status"></div>' +
+      input('npImage', 'Cover photo URL (optional)', 'url') + input('npVideo', 'External video link (optional)', 'url') +
+      '<p class="muted">Use a supported HTTPS link from YouTube, Vimeo, TikTok or Facebook. Video files are never uploaded to SLFA storage.</p>' +
+      '<label for="npPlayerProfileId">Approved public player profile ID (optional)</label><input id="npPlayerProfileId" type="number" min="1" step="1" inputmode="numeric" placeholder="Numeric ID from the player profile share link">' +
+      '<p class="muted">For a player spotlight, add the ID from that player’s existing public profile link. The public profile resolver still checks approval and active status.</p>' +
+      '<div id="npUploadStatus" class="status" role="status"></div>' +
       '<section class="pm-report-form"><h3>Professional match report</h3>' +
       '<label for="npReport">Match summary</label><textarea id="npReport" rows="3" placeholder="Verified account of the match…"></textarea>' +
       '<label for="npKeyMoments">Key moments</label><textarea id="npKeyMoments" rows="3" placeholder="Goals, cards, substitutions and decisive moments…"></textarea>' +
@@ -2615,41 +2625,93 @@
       '<h2 class="rt">My posts</h2><div id="myPosts" class="muted">Loading…</div>' +
       '<div class="status" id="roleMsg"></div>';
 
+    function compressPhoto(file) {
+      return new Promise(function(resolve,reject){
+        if(!file||['image/jpeg','image/png','image/webp'].indexOf(file.type)<0){reject(new Error('Choose JPEG, PNG or WebP photographs only.'));return;}
+        if(file.size>8*1024*1024){reject(new Error('Each original photo must be 8 MB or smaller before compression.'));return;}
+        var objectUrl=URL.createObjectURL(file),image=new Image();
+        image.onload=function(){
+          URL.revokeObjectURL(objectUrl);
+          var maxSide=1280,quality=.78,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+          if(!ctx){reject(new Error('Photo compression is not supported by this browser.'));return;}
+          function encode(){
+            var width0=image.naturalWidth||image.width,height0=image.naturalHeight||image.height;
+            var ratio=Math.min(1,maxSide/Math.max(width0,height0));
+            canvas.width=Math.max(1,Math.round(width0*ratio));
+            canvas.height=Math.max(1,Math.round(height0*ratio));
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            ctx.drawImage(image,0,0,canvas.width,canvas.height);
+            canvas.toBlob(function(blob){
+              if(!blob){reject(new Error('Could not compress one of the selected photographs.'));return;}
+              if(blob.size<=450*1024){
+                var base=String(file.name||'match-photo').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]/g,'-').slice(-60)||'match-photo';
+                resolve(new File([blob],base+'.jpg',{type:'image/jpeg',lastModified:Date.now()}));
+              }else if(quality>.61){quality=Math.max(.60,quality-.09);encode();}
+              else if(maxSide>720){maxSide=Math.max(720,maxSide-160);quality=.75;encode();}
+              else reject(new Error('A selected photo could not be reduced below 450 KB. Choose a smaller original image.'));
+            },'image/jpeg',quality);
+          }
+          encode();
+        };
+        image.onerror=function(){URL.revokeObjectURL(objectUrl);reject(new Error('A selected photo could not be opened.'));};
+        image.src=objectUrl;
+      });
+    }
+    function compressPhotos(files){
+      return files.reduce(function(chain,file){
+        return chain.then(function(done){return compressPhoto(file).then(function(photo){done.push(photo);return done;});});
+      },Promise.resolve([]));
+    }
     function save(status) {
       var t=$('npTitle').value.trim(),imageLink=$('npImage').value.trim(),videoLink=$('npVideo').value.trim();
-      var photoInput=$('npGalleryFiles'),videoInput=$('npVideoFile'),photos=Array.prototype.slice.call(photoInput.files||[]),videoFile=videoInput.files&&videoInput.files[0];
+      var playerProfileId=String($('npPlayerProfileId').value||'').trim();
+      var photoInput=$('npGalleryFiles'),photos=Array.prototype.slice.call(photoInput.files||[]);
       if(!t){msg('Give the post a title.');return;}
       if(imageLink&&imageLink.indexOf('https://')!==0){msg('Cover photo links must use HTTPS.');return;}
+      if(playerProfileId&&!/^[1-9]\d*$/.test(playerProfileId)){msg('Enter a valid numeric public player profile ID.');return;}
       if(videoLink){try{var vhost=new URL(videoLink).hostname.toLowerCase();if(videoLink.indexOf('https://')!==0||!['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtu.be','vimeo.com','www.vimeo.com','player.vimeo.com','tiktok.com','www.tiktok.com','facebook.com','www.facebook.com','fb.watch'].some(function(h){return vhost===h||vhost.endsWith('.'+h);}))throw new Error();}catch(e){msg('Use a valid HTTPS YouTube, Vimeo, TikTok or Facebook video link.');return;}}
-      if(photos.length>12){msg('Select no more than 12 gallery photographs.');return;}if(photos.reduce(function(n,f){return n+f.size;},0)>40*1024*1024){msg('The combined gallery upload must be 40 MB or less.');return;}
-      if(photos.some(function(f){return ['image/jpeg','image/png','image/webp','image/gif'].indexOf(f.type)<0||f.size>8*1024*1024;})){msg('Each photograph must be JPG, PNG, WebP or GIF and no larger than 8 MB.');return;}
-      if(videoFile&&(['video/mp4','video/webm','video/quicktime'].indexOf(videoFile.type)<0||videoFile.size>45*1024*1024)){msg('Video must be MP4, WebM or MOV and no larger than 45 MB.');return;}
-      if(videoLink&&videoFile){msg('Use either a video link or an uploaded video, not both.');return;}
+      if(photos.length>6){msg('Select no more than 6 gallery photographs.');return;}
+      if(photos.reduce(function(n,f){return n+f.size;},0)>24*1024*1024){msg('The selected original photos must total 24 MB or less before compression.');return;}
       var externalGallery=$('npGallery').value.split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean);
+      if(externalGallery.length>6){msg('Use no more than 6 external gallery links.');return;}
       if(externalGallery.some(function(x){return x.indexOf('https://')!==0;})){msg('Gallery links must use HTTPS.');return;}
+      $('npUploadStatus').textContent=photos.length?'Optimising photographs for mobile data…':'Preparing submission…';
       db.auth.getUser().then(function(u){
         if(!u.data||!u.data.user)throw new Error('Your session has expired. Sign in again.');
-        var userId=u.data.user.id,folder=userId+'/'+Date.now()+'-'+Math.random().toString(36).slice(2),jobs=[];
-        photos.forEach(function(file,i){var safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'-').slice(-80)||('photo-'+i+'.jpg'),path=folder+'/photo-'+i+'-'+safe;jobs.push(db.storage.from('slfa-media-staging').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type}).then(function(up){if(up.error)throw up.error;return up.data.path;}));});
-        if(videoFile){var vn=videoFile.name.replace(/[^a-zA-Z0-9._-]/g,'-').slice(-80)||'match-video.mp4',vp=folder+'/video-'+vn;jobs.push(db.storage.from('slfa-media-staging').upload(vp,videoFile,{cacheControl:'3600',upsert:false,contentType:videoFile.type}).then(function(up){if(up.error)throw up.error;return {uploadedVideoPath:up.data.path};}));}
-        $('npUploadStatus').textContent=jobs.length?'Uploading media files…':'Preparing submission…';
-        return Promise.all(jobs).then(function(uploaded){
-          var uploadedPhotos=uploaded.filter(function(x){return typeof x==='string';}),uploadedVideo=uploaded.filter(function(x){return x&&x.uploadedVideoPath;})[0];
-          var gallery=externalGallery,cover=imageLink||null,videoUrl=videoLink||null;
-          var report={summary:$('npReport').value.trim(),key_moments:$('npKeyMoments').value.trim(),lineups:$('npLineups').value.trim(),player_of_the_match:$('npPOTM').value.trim(),manager_comments:$('npManagerComments').value.trim(),analysis:$('npAnalysis').value.trim()};
-          return db.from('media_posts').insert([{category:$('npMediaType').value==='GALLERY'?'PHOTO':($('npMediaType').value==='MATCH_REPORT'?'MATCH_REPORT':$('npCat').value),media_type:$('npMediaType').value,interviewee:$('npInterviewee').value.trim()||null,gallery_urls:gallery,media_metadata:{report:$('npMediaType').value==='MATCH_REPORT'?report:null,staged_assets:{photos:uploadedPhotos,video:uploadedVideo?uploadedVideo.uploadedVideoPath:null}},title:t,body:$('npBody').value.trim(),match_id:$('npMatch').value||null,league_id:$('npLeague').value?Number($('npLeague').value):null,image_url:cover,video_url:videoUrl,status:status,created_by:userId,created_by_name:p.full_name||p.email,submitted_at:status==='SUBMITTED'?new Date().toISOString():null}]);
+        var userId=u.data.user.id,folder=userId+'/'+Date.now()+'-'+Math.random().toString(36).slice(2);
+        return compressPhotos(photos).then(function(optimizedPhotos){
+          var jobs=[];
+          optimizedPhotos.forEach(function(file,i){
+            var safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'-').slice(-80)||('photo-'+i+'.jpg'),path=folder+'/photo-'+i+'-'+safe;
+            jobs.push(db.storage.from('slfa-media-staging').upload(path,file,{cacheControl:'31536000',upsert:false,contentType:'image/jpeg'}).then(function(up){if(up.error)throw up.error;return up.data.path;}));
+          });
+          $('npUploadStatus').textContent=jobs.length?'Uploading compressed photographs…':'Preparing submission…';
+          return Promise.all(jobs).then(function(uploadedPhotos){
+            var report={summary:$('npReport').value.trim(),key_moments:$('npKeyMoments').value.trim(),lineups:$('npLineups').value.trim(),player_of_the_match:$('npPOTM').value.trim(),manager_comments:$('npManagerComments').value.trim(),analysis:$('npAnalysis').value.trim()};
+            return db.from('media_posts').insert([{
+              category:$('npMediaType').value==='GALLERY'?'PHOTO':($('npMediaType').value==='MATCH_REPORT'?'MATCH_REPORT':$('npCat').value),
+              media_type:$('npMediaType').value,
+              interviewee:$('npInterviewee').value.trim()||null,
+              gallery_urls:externalGallery,
+              media_metadata:{report:$('npMediaType').value==='MATCH_REPORT'?report:null,public_player_id:playerProfileId?Number(playerProfileId):null,staged_assets:{photos:uploadedPhotos}},
+              title:t,body:$('npBody').value.trim(),match_id:$('npMatch').value||null,
+              league_id:$('npLeague').value?Number($('npLeague').value):null,
+              image_url:imageLink||null,video_url:videoLink||null,status:status,created_by:userId,
+              created_by_name:p.full_name||p.email,submitted_at:status==='SUBMITTED'?new Date().toISOString():null
+            }]);
+          });
         });
       }).then(function(r){
-        if(r.error){msg(r.error.message);$('npUploadStatus').textContent='Submission failed. Check the file size and connection.';return;}
-        msg(status==='SUBMITTED'?'Media submitted for approval.':'Draft saved.');$('npUploadStatus').textContent='Upload and save completed.';
-        ['npTitle','npBody','npImage','npVideo','npGallery','npInterviewee','npReport','npKeyMoments','npLineups','npPOTM','npManagerComments','npAnalysis'].forEach(function(id){if($(id))$(id).value='';});
-        $('npMatch').value='';$('npLeague').value='';photoInput.value='';videoInput.value='';$('npGalleryNames').textContent='No photos selected.';$('npVideoName').textContent='No video selected.';loadMine();
+        if(r.error){msg(r.error.message);$('npUploadStatus').textContent='Submission failed. Check the connection and selected photo sizes.';return;}
+        msg(status==='SUBMITTED'?'Media submitted for approval.':'Draft saved.');
+        $('npUploadStatus').textContent='Upload and save completed. Uploaded photographs are compressed JPEGs.';
+        ['npTitle','npBody','npImage','npVideo','npGallery','npInterviewee','npReport','npKeyMoments','npLineups','npPOTM','npManagerComments','npAnalysis','npPlayerProfileId'].forEach(function(id){if($(id))$(id).value='';});
+        $('npMatch').value='';$('npLeague').value='';photoInput.value='';$('npGalleryNames').textContent='No photos selected.';loadMine();
       }).catch(function(e){msg(e.message||'Upload or submission failed.');$('npUploadStatus').textContent='Upload failed. Check your connection and try again.';});
     }
     function toggleReportFields(){var section=document.querySelector('.pm-report-form');if(section)section.hidden=$('npMediaType').value!=='MATCH_REPORT';if($('npMediaType').value==='MATCH_REPORT'&&$('npMatch').value)prefillReportFromMatch($('npMatch').value);}
     $('npMediaType').addEventListener('change',toggleReportFields);toggleReportFields();
-    $('npGalleryFiles').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('npGalleryNames').textContent=fs.length?fs.map(function(f){return f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';}).join(' · '):'No photos selected.';});
-    $('npVideoFile').addEventListener('change',function(){var f=this.files&&this.files[0];$('npVideoName').textContent=f?f.name+' ('+(f.size/1048576).toFixed(1)+' MB)':'No video selected.';});
+    $('npGalleryFiles').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('npGalleryNames').textContent=fs.length?fs.map(function(f){return f.name+' · '+(f.size/1048576).toFixed(1)+' MB original; will compress to ≤450 KB';}).join(' · '):'No photos selected.';});
     $('npDraft').addEventListener('click', function () { save('DRAFT'); });
     $('npSubmit').addEventListener('click', function () { save('SUBMITTED'); });
     function prefillReportFromMatch(matchId){
