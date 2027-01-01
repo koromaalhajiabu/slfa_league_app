@@ -26,28 +26,62 @@ The database project reported `ACTIVE_HEALTHY` during review. This is not an ind
 - Match-event reversal is limited to the Super Admin, the assigned Main Referee, or the assigned Match Data Operator who recorded that event for their live fixture. A reason is written to the audit trail.
 - Past-season scorer and assist aggregates filter out events without a publication timestamp.
 
-## Permission review
+## Permission and advisor review
 
-The live Supabase Security Advisor reported:
+The live Supabase Security Advisor was refreshed after the production migrations. Current findings:
 
-| Finding | Current count | Interpretation |
+| Finding | Current count | Review result |
 |---|---:|---|
-| Anonymous-executable SECURITY DEFINER functions | 15 | Several are deliberately public read or supporter functions; assess each returned field and input control. |
-| Authenticated-executable SECURITY DEFINER functions | 83 | Down from 84 after the retired team-sheet RPC was revoked; remaining functions still require individual review. |
-| Leaked-password protection disabled | 1 | Requires a Supabase Auth configuration change; it is not enabled by a repository migration. |
-| Multiple permissive RLS policies | 31 | Review policy overlap without merging policies blindly. |
-| Auth RLS initialization-plan warning | 1 | A query-plan/performance item, not an access-control finding. |
-| Health advisor findings | 0 | No health finding was returned during this check. |
+| Anonymous-executable SECURITY DEFINER functions | 15 | Retained only for deliberate public read, supporter, notification-preference and telemetry APIs. Each function was inspected. |
+| Authenticated-executable SECURITY DEFINER functions | 81 | Retained where functions perform RLS-protected operations or return narrowly scoped data; 66 are authenticated-only and 15 overlap with the deliberate public API set. |
+| Leaked-password protection disabled | 1 | Not changeable on this organisation's Free plan. Supabase documents this feature as available on Pro and above. |
+| Multiple permissive RLS policies | 0 | Reduced from 31 to zero by preserving the original OR predicates and splitting them by API role and command. |
+| Auth RLS initialization-plan warning | 0 | The user_profiles policy now evaluates auth.uid() through a scalar subquery. |
+| Health advisor findings | 0 | No health finding was returned. |
+| Unindexed foreign keys (info only) | 81 | Informational performance notices, not warnings. Review against real query patterns before adding indexes. |
+| Unused indexes (info only) | 68 | Informational notices, not warnings. Do not drop without workload evidence. |
 
-A screening before the revocation classified 84 authenticated-executable functions: 59 with explicit role checks, 7 with identity or ownership checks, 3 with publication/status filters, 4 stable read functions, and 11 requiring individual review because the guard was not obvious from a simple source scan. The revoked legacy team-sheet RPC was in the explicit-role group. The current warning count is 83; the remaining functions have not been declared fully reviewed or resolved. The matchday functions above were inspected individually.
+### SECURITY DEFINER review
 
-### Changes included in this release
+The 81 authenticated-executable functions were classified from their live definitions as follows:
 
-1. Revoked `PUBLIC`, `anon` and `authenticated` execution on the obsolete `public.submit_team_sheet(bigint,bigint[],bigint[])` function. It is not called by the current Team Official portal and relies on the retired `CLUB_ADMIN` role. The modern `submit_match_team_sheet_with_staff` route remains executable by authenticated users.
-2. Reworked `open_polls` and `cast_poll_vote` to validate a strict token format and use an empty function search path with schema-qualified table references.
-3. Replaced the client-side weak random fallback with a 256-bit cryptographic token for new poll sessions. Valid legacy tokens are retained so earlier votes remain associated with the same browser where possible.
+| Review category | Functions |
+|---|---:|
+| Explicit role or role-mapping checks | 58 |
+| Authenticated identity / ownership checks | 7 |
+| Publication or status filters | 3 |
+| Stable read-only functions | 4 |
+| Capability-token / endpoint / event functions requiring specific input controls | 9 |
+| **Total** | **81** |
 
-Public supporter poll RPCs remain intentionally available to `anon` and `authenticated`; an anonymous browser key does not prove a person's real-world identity. Polls remain a one-vote-per-browser-key feature, not an official election or player-registration control.
+All exposed SECURITY DEFINER functions have a fixed search_path. A source scan found no use of user-editable user_metadata or raw_user_meta_data for authorization.
+
+The 15 anonymous-callable functions are:
+- Public or published reads: cup_bracket, get_match_commissioner_status, get_push_public_key, public_match_comments, season_player_stats, season_table.
+- Supporter capability functions: open_polls, cast_poll_vote, fan_my_data, fan_delete_my_data.
+- Notification preference and telemetry functions: get_push_preferences, set_push_clubs, set_push_match_reminder, set_push_preferences, log_app_event.
+
+These are intentionally callable without a staff login. Public reads return published or limited league information; fan data calls require a high-entropy browser token; push preference calls require the device's exact subscription endpoint; event logging uses an allow-list and a rate cap. A browser token or push endpoint is a bearer capability, not proof of a person's real-world identity. These features must not be treated as formal voting, identity verification or staff authentication.
+
+The four public RPCs that previously inherited generic PostgreSQL PUBLIC execute grants now have explicit grants only to anon and authenticated. Verification confirms zero generic PUBLIC execute grants remain on exposed SECURITY DEFINER functions. The remaining anonymous warning is therefore a deliberate API exposure warning, not a generic grant leak.
+
+### Changes applied
+
+1. Revoked client execution on obsolete public.submit_team_sheet(bigint,bigint[],bigint[]); the current named-staff Team Official RPC remains available.
+2. Hardened public poll keys with cryptographic 256-bit tokens, strict server-side token validation and a compatibility path for already-issued legacy tokens.
+3. Consolidated the first set of overlapping permissive RLS policies into equivalent per-role policies.
+4. Expanded broad FOR ALL policies into separate SELECT/INSERT/UPDATE/DELETE policies while preserving the original effective predicates. Restrictive policies were left untouched.
+5. Changed two retired League Administrator placeholder RPCs from SECURITY DEFINER to SECURITY INVOKER.
+6. Fixed the user_profiles Auth initialization-plan policy pattern.
+7. Removed generic PUBLIC execute grants from four deliberately public RPCs, retaining explicit anon and authenticated grants.
+
+No blanket revocation of the remaining 81 authenticated-executable functions was performed. Many are required for role-guarded staff workflows and depend on controlled RLS bypass. Clearing this linter category completely would require a staged architecture change: move privileged routines into a non-exposed schema or trusted server-side endpoints, define narrowly granted wrappers, then test each staff role and workflow before retiring the current functions. It would be unsafe to change all of them to invoker rights or revoke them as a batch.
+
+### Remaining security action
+
+Leaked-password protection is still disabled because the linked Supabase organisation is on the Free plan and Supabase documents the feature as Pro-plan-and-above. The project cannot clear this warning by applying SQL or changing a repository file. Do not upgrade the plan without confirming the cost first. If the organisation later moves to an eligible plan, enable this option in Supabase Auth password/security settings and re-run the advisor.
+
+The 81 missing-FK-index and 68 unused-index findings are informational. Index additions and removals were deliberately not made without workload and query-plan evidence; unnecessary indexes increase storage and write overhead, while dropping an index based only on a usage counter can harm a query path that is rare or not yet exercised.
 
 ## Live operational-data limitation
 
