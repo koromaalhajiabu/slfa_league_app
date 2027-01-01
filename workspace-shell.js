@@ -17,6 +17,7 @@
       navigation: 'Workspace navigation', hint: 'Find a tool or section', current: 'Viewing',
       search: 'Search this workspace', searchPlaceholder: 'Search sections, tasks or tools…',
       noResults: 'No matching sections. Try a shorter search.',
+      resultOne: '1 section found', resultMany: 'sections found', shortcut: 'Press Ctrl+K or / to search',
       dashboard: 'Dashboard', competition: 'Competition', match: 'Match operations',
       people: 'People and access', media: 'Media and content',
       governance: 'Governance and reports', other: 'Additional tools',
@@ -26,6 +27,7 @@
       navigation: 'Navigation de l’espace', hint: 'Rechercher une rubrique', current: 'Affichage',
       search: 'Rechercher dans cet espace', searchPlaceholder: 'Rechercher une rubrique ou un outil…',
       noResults: 'Aucune rubrique correspondante. Essayez une recherche plus courte.',
+      resultOne: '1 rubrique trouvée', resultMany: 'rubriques trouvées', shortcut: 'Ctrl+K ou / pour rechercher',
       dashboard: 'Tableau de bord', competition: 'Compétitions', match: 'Opérations de match',
       people: 'Personnes et accès', media: 'Médias et contenu',
       governance: 'Gouvernance et rapports', other: 'Autres outils',
@@ -35,6 +37,7 @@
       navigation: 'Workspace navi-gation', hint: 'Find wan tool or seka', current: 'Yu de wok pan',
       search: 'Find somtin insay dis workspace', searchPlaceholder: 'Find section or tool…',
       noResults: 'Nɔ seka fayn. Try small search.',
+      resultOne: 'Wan seka fayn', resultMany: 'seka fayn', shortcut: 'Press Ctrl+K or / fɔ fayn',
       dashboard: 'Dashbɔd', competition: 'Kɔmpitishɔn', match: 'Mach dɛn',
       people: 'Pipul ɛn aksɛs', media: 'Media ɛn kɔntɛnt',
       governance: 'Gɔvɛnans ɛn ripɔt dɛn', other: 'Oda tul dɛn',
@@ -44,6 +47,7 @@
       navigation: 'التنقل داخل مساحة العمل', hint: 'ابحث عن أداة أو قسم', current: 'القسم الحالي',
       search: 'ابحث داخل مساحة العمل', searchPlaceholder: 'ابحث عن الأقسام أو الأدوات…',
       noResults: 'لا توجد أقسام مطابقة. جرّب كلمات أقصر.',
+      resultOne: 'تم العثور على قسم واحد', resultMany: 'أقسام تم العثور عليها', shortcut: 'اضغط Ctrl+K أو / للبحث',
       dashboard: 'لوحة التحكم', competition: 'المسابقات', match: 'عمليات المباريات',
       people: 'الأشخاص والصلاحيات', media: 'الإعلام والمحتوى',
       governance: 'الحوكمة والتقارير', other: 'أدوات إضافية',
@@ -82,6 +86,22 @@
     if (/media|news|publication|content|announcement|press|photo/.test(value)) return 'media';
     if (/integrity|audit|report|download|export|disciplin|case|privacy|security|account data|system activity/.test(value)) return 'governance';
     return 'other';
+  }
+
+  function itemSearchText(item, categoryLabel) {
+    var label = String(item.label || '').toLowerCase();
+    var aliases = '';
+    if (/fixture|match|kick.?off|team sheet|result/.test(label)) aliases += ' schedule scheduling fixture fixtures game games match matches score scores result results kickoff kick-off lineup line-up referee commissioner official ';
+    if (/club|team|squad/.test(label)) aliases += ' club clubs team teams squad squads register registration application applications player players ';
+    if (/player|transfer/.test(label)) aliases += ' player players squad squads transfer transfers registration register ';
+    if (/referee|commissioner|appointment|official/.test(label)) aliases += ' referee referees match commissioner commissioners official officials assign assignment appointment appointments ';
+    if (/media|news|publication|press|announcement/.test(label)) aliases += ' news story stories media photo photos video videos publication publications circular announcement announcements press release ';
+    if (/disciplin|suspension|case|sanction/.test(label)) aliases += ' discipline disciplinary suspension suspensions ban bans card cards sanction sanctions case cases ';
+    if (/staff|account|role|invitation|user management/.test(label)) aliases += ' staff user users account accounts role roles invite invitation invitations access permission permissions ';
+    if (/audit|report|download|export|integrity/.test(label)) aliases += ' audit logs report reports download downloads export exports security integrity history records ';
+    if (/competition|league|season|division|cup|standings|rule/.test(label)) aliases += ' competition competitions league leagues season seasons division divisions cup cups table standings rules regulation regulations ';
+    if (/overview|dashboard|command centre/.test(label)) aliases += ' dashboard overview summary metrics statistics status home ';
+    return (label + ' ' + String(categoryLabel || '').toLowerCase() + ' ' + aliases).replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
   function isHiddenSection(node) {
@@ -195,7 +215,7 @@
     title.textContent = labels.navigation;
     var hint = document.createElement('span');
     hint.className = 'slfa-workspace-nav__hint';
-    hint.textContent = labels.hint;
+    hint.textContent = labels.shortcut;
     summary.appendChild(title);
     summary.appendChild(hint);
     mainDetails.appendChild(summary);
@@ -216,7 +236,12 @@
     search.spellcheck = false;
     searchLabel.appendChild(searchText);
     searchLabel.appendChild(search);
+    var resultCount = document.createElement('span');
+    resultCount.className = 'slfa-workspace-nav__result-count';
+    resultCount.setAttribute('aria-live', 'polite');
+    resultCount.textContent = labels.resultMany.replace('sections', String(items.length) + ' sections');
     panel.appendChild(searchLabel);
+    panel.appendChild(resultCount);
 
     var groups = document.createElement('div');
     groups.className = 'slfa-workspace-nav__groups';
@@ -238,6 +263,12 @@
       if (!buckets[key].length) return;
       var groupDetails = document.createElement('details');
       groupDetails.className = 'slfa-workspace-nav__group';
+      groupDetails.addEventListener('toggle', function () {
+        if (!groupDetails.open || search.value.trim()) return;
+        groupRecords.forEach(function (other) {
+          if (other.node !== groupDetails) other.node.open = false;
+        });
+      });
 
       var groupSummary = document.createElement('summary');
       var groupTitle = document.createElement('span');
@@ -305,7 +336,7 @@
       groupRecords.forEach(function (group) {
         var groupMatches = 0;
         group.links.forEach(function (record) {
-          var searchable = (record.item.label + ' ' + labels[record.item.category]).toLowerCase();
+          var searchable = itemSearchText(record.item, labels[record.item.category]);
           var visible = !query || searchable.indexOf(query) !== -1;
           record.link.hidden = !visible;
           if (visible) groupMatches += 1;
@@ -316,6 +347,9 @@
         matches += groupMatches;
       });
       empty.hidden = matches !== 0;
+      resultCount.textContent = query
+        ? (matches === 1 ? labels.resultOne : matches + ' ' + labels.resultMany)
+        : items.length + ' ' + labels.resultMany;
     }
 
     search.addEventListener('input', filterItems);
@@ -359,4 +393,23 @@
     if (event.key === 'slfa_lang') buildNavigation();
   });
   window.addEventListener('slfa:language-changed', buildNavigation);
+  document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented || event.altKey) return;
+    var key = String(event.key || '').toLowerCase();
+    var shortcut = (event.ctrlKey || event.metaKey) && key === 'k';
+    var slashShortcut = key === '/' && !event.ctrlKey && !event.metaKey;
+    if (!shortcut && !slashShortcut) return;
+    var target = event.target;
+    var editing = target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+    if (editing && !shortcut) return;
+    if (editing && shortcut && target !== document.querySelector('.slfa-workspace-nav__search-input')) return;
+    var nav = document.getElementById(navId);
+    var details = nav && nav.querySelector('.slfa-workspace-nav__main');
+    var input = nav && nav.querySelector('.slfa-workspace-nav__search-input');
+    if (!details || !input) return;
+    event.preventDefault();
+    details.open = true;
+    window.requestAnimationFrame(function () { input.focus(); });
+  });
+
 })();
