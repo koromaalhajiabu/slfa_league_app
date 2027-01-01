@@ -154,7 +154,7 @@
   var navigationBuildTimer = null;
   function scheduleNavigationBuild() {
     window.clearTimeout(navigationBuildTimer);
-    navigationBuildTimer = window.setTimeout(buildNavigation, 100);
+    navigationBuildTimer = window.setTimeout(buildNavigation, 90);
   }
 
   function buildNavigation() {
