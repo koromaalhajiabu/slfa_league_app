@@ -34,7 +34,7 @@
   });
   window.addEventListener('focus', checkForUpdate);
 
-  navigator.serviceWorker.register('sw.js?v=265', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('sw.js?v=266', { updateViaCache: 'none' })
     .then(function (reg) {
       registration = reg;
       checkForUpdate();

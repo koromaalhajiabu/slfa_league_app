@@ -2,7 +2,7 @@
 // 1. Keeps the app shell available offline (pages, scripts, styles, images).
 // 2. Shows league alerts sent as push messages.
 // League data always comes from the network, so scores and news are never stale.
-const CACHE = 'slfa-app-v393';
+const CACHE = 'slfa-app-v394';
 // Saved copies of public league data, so fans can still read the last information when offline
 const DATA_CACHE = CACHE + '-data';
 const PUBLIC_TABLES = ['matches', 'league_standings', 'season_standings', 'league_clubs', 'club_squad', 'media_posts', 'leagues', 'match_events', 'match_lineups', 'club_announcements', 'top_scorers', 'top_assists', 'clean_sheets', 'motm_awards', 'competition_rules', 'seasons', 'slfa_publications', 'league_division_settings', 'league_movement_records'];
@@ -12,7 +12,7 @@ const SHELL = [
   "./index.html",
   "./config.js",
   "./i18n.js?v=34",
-  "./sw-update.js?v=14",
+  "./sw-update.js?v=15",
   "./release.json",
   "./match-minute-format.js?v=1",
   "./public.js?v=110",
@@ -47,7 +47,7 @@ const SHELL = [
   "./cosmic-theme.css?v=15",
   "./portal-visibility-fix.css?v=6",
   "./workspace-shell.css?v=4",
-  "./slfa-modern-ui.css?v=3",
+  "./slfa-modern-ui.css?v=4",
   "./home-dashboard.css?v=1",
   "./workspace-shell.js?v=3",
   "./manifest.json",

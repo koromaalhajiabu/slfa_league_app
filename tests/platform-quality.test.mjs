@@ -812,7 +812,7 @@ test('PWA updates activate automatically after precaching and navigate existing 
   assert.equal(release.update_policy, 'automatic-after-precache');
   for (const pageName of ['index.html','developer.html','disciplinary.html','match-data-operator.html','media.html','referee.html','super-admin.html','team-official.html']) {
     const page = fs.readFileSync(path.join(ROOT, pageName), 'utf8');
-    assert.ok(page.includes('sw-update.js?v=14'), pageName + ' must load the automatic update coordinator');
+    assert.ok(page.includes('sw-update.js?v=15'), pageName + ' must load the automatic update coordinator');
   }
 });
 
@@ -826,7 +826,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v393'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v394'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
@@ -837,15 +837,25 @@ test('SLFA app remains isolated from the Koroma Leone Tech website backend', () 
   assert.ok(!/https:\/\/koromaalhajiabu\.github\.io\/["']/.test(home), 'The standalone League Centre must not link to the Koroma Leone Tech website root');
 });
 
+test('main page button groups are explicitly laid out side by side', () => {
+  const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'slfa-modern-ui.css'), 'utf8');
+  assert.ok(index.includes('#staffAccountActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))'));
+  assert.ok(index.includes('#staffAccountActions button:last-child{grid-column:1/-1}'));
+  assert.ok(css.includes('Explicit parallel layout for the page-level hero and account actions'));
+  assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr)) !important'));
+  assert.ok(css.includes('#public .hero-actions'));
+});
+
 test('unified SLFA design system is linked and available offline', () => {
   const stylesheet = path.join(ROOT, 'slfa-modern-ui.css');
   assert.ok(fs.existsSync(stylesheet), 'Missing unified SLFA interface stylesheet');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('"./slfa-modern-ui.css?v=3"'), 'The new interface stylesheet must be cached in the public shell');
+  assert.ok(sw.includes('"./slfa-modern-ui.css?v=4"'), 'The new interface stylesheet must be cached in the public shell');
   const required = ['index.html','developer.html','super-admin.html','referee.html','team-official.html','match-data-operator.html','media.html','disciplinary.html','league-admin.html','help.html','my-data.html','privacy.html','reset-password.html','audit-trail.html'];
   for (const file of required) {
     const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
-    assert.ok(html.includes('slfa-modern-ui.css?v=3'), file + ' does not load the unified SLFA design system');
+    assert.ok(html.includes('slfa-modern-ui.css?v=4'), file + ' does not load the unified SLFA design system');
   }
 });
 
@@ -909,7 +919,7 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
   assert.match(migration, /image\/jpeg/i);
   assert.doesNotMatch(migration, /video\//i);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'slfa-app-v393'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v394'/);
   assert.ok(sw.includes('"./premium-media.js?v=11"'));
   assert.ok(sw.includes('"./premium-media.css?v=5"'));
 });
@@ -943,7 +953,7 @@ test('shared action-button system is loaded and cached on every app page', () =>
   ];
   for (const pageName of pages) {
     const page = fs.readFileSync(path.join(ROOT, pageName), 'utf8');
-    assert.ok(page.includes('slfa-modern-ui.css?v=3'), pageName + ' must load the refined shared controls');
+    assert.ok(page.includes('slfa-modern-ui.css?v=4'), pageName + ' must load the refined shared controls');
   }
   const css = fs.readFileSync(path.join(ROOT, 'slfa-modern-ui.css'), 'utf8');
   assert.match(css, /SLFA unified action buttons/);
@@ -953,6 +963,6 @@ test('shared action-button system is loaded and cached on every app page', () =>
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /aria-selected="true"/);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('"./slfa-modern-ui.css?v=3"'));
-  assert.match(sw, /const CACHE = 'slfa-app-v393'/);
+  assert.ok(sw.includes('"./slfa-modern-ui.css?v=4"'));
+  assert.match(sw, /const CACHE = 'slfa-app-v394'/);
 });

@@ -767,3 +767,33 @@ html body .btns{
     grid-column:1 / -1;
   }
 }
+
+/* Explicit parallel layout for the page-level hero and account actions
+   The staff account block is a separate container from .btns, so it needs its own grid.
+   The public hero action pair also stays in two columns on narrow screens. */
+#staffAccountActions {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  align-items:stretch;
+}
+#staffAccountActions > button:last-child {
+  grid-column:1 / -1;
+}
+@media (max-width:520px) {
+  html body:not([data-portal]) #public .hero-actions {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    align-items:stretch;
+    width:100%;
+    gap:8px;
+  }
+  html body:not([data-portal]) #public .hero-actions > button,
+  html body:not([data-portal]) #public .hero-actions > a {
+    box-sizing:border-box;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:44px;
+    flex:0 1 auto !important;
+    white-space:normal;
+  }
+}

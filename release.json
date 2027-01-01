@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2027.01.01.7",
+  "release_version": "2027.01.01.8",
   "release_date": "2027-01-01",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v393",
+  "service_worker": "slfa-app-v394",
   "update_policy": "automatic-after-precache",
-  "release_notes": "Completes automatic PWA upgrades: after the new app shell is cached, the service worker activates and navigates existing app windows to the new release, including devices still running the older update coordinator.",
+  "release_notes": "Fixes the remaining single-column account-action override and aligns the public hero actions in two columns on mobile; refreshes the shared button stylesheet and keeps automatic PWA updates enabled.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [

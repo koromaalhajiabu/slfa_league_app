@@ -97,7 +97,7 @@
 <link rel="preload" as="style" href="button-system.css?v=1" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="button-system.css?v=1"></noscript>
 <style>
 details.admin.staff-only:not(.staff-open){display:none !important}
-#staffAccountActions{display:grid!important;grid-template-columns:minmax(0,1fr);gap:9px;width:100%;margin:0 0 14px;position:relative;z-index:1002}
+#staffAccountActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;margin:0 0 14px;position:relative;z-index:1002}\n#staffAccountActions button:last-child{grid-column:1/-1}
 #staffAccountActions.hidden{display:none!important}
 #staffAccountActions button{display:flex!important;align-items:center;justify-content:center;visibility:visible!important;opacity:1!important;width:100%!important;min-height:44px!important;position:relative!important;z-index:1003!important}
 details.admin{position:relative;z-index:1001}
@@ -240,7 +240,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 </style>
 <link rel="stylesheet" href="mobile-performance.css?v=3">
 <style id="klt-developer-credit-branding">.app-credit{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px}.klt-developer-crest{width:30px;height:30px;object-fit:contain;flex:0 0 30px;vertical-align:middle}.app-credit a{color:inherit;text-decoration:none}.app-credit a:hover{text-decoration:underline}@media(max-width:480px){.klt-developer-crest{width:26px;height:26px;flex-basis:26px}}</style>
-<link rel="stylesheet" href="slfa-modern-ui.css?v=3">
+<link rel="stylesheet" href="slfa-modern-ui.css?v=4">
 <link rel="stylesheet" href="home-dashboard.css?v=1">
 </head>
 <body>
@@ -422,7 +422,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="i18n.js?v=34"></script>
-<script src="sw-update.js?v=14"></script>
+<script src="sw-update.js?v=15"></script>
 <script>
 // Keep the install action visible and provide browser-specific fallback guidance.
 (function () {
