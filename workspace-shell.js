@@ -232,6 +232,7 @@
     search.className = 'slfa-workspace-nav__search-input';
     search.placeholder = labels.searchPlaceholder;
     search.setAttribute('aria-label', labels.search);
+    search.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
     search.autocomplete = 'off';
     search.spellcheck = false;
     searchLabel.appendChild(searchText);
@@ -239,7 +240,7 @@
     var resultCount = document.createElement('span');
     resultCount.className = 'slfa-workspace-nav__result-count';
     resultCount.setAttribute('aria-live', 'polite');
-    resultCount.textContent = labels.resultMany.replace('sections', String(items.length) + ' sections');
+    resultCount.textContent = items.length === 1 ? labels.resultOne : items.length + ' ' + labels.resultMany;
     panel.appendChild(searchLabel);
     panel.appendChild(resultCount);
 
@@ -358,6 +359,7 @@
         search.value = '';
         filterItems();
         search.blur();
+        mainDetails.open = false;
       } else if (event.key === 'Enter') {
         var first = nav.querySelector('.slfa-workspace-nav__links a:not([hidden])');
         if (first) first.click();
