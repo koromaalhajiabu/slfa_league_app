@@ -133,3 +133,7 @@ body:not([data-portal]) .slfa-home-discovery-actions button{min-height:43px;padd
  body:not([data-portal]) .tabs-more>summary{min-height:46px;padding:8px 10px;font-size:11px}
  body:not([data-portal]) .tabs-more-menu{position:fixed;top:auto;right:12px;width:min(300px,calc(100vw - 24px));max-height:60vh}
 }
+
+
+/* A single destination for each content type: match-day detail lives with Matches, not Overview. */
+body:not([data-slfa-public-tab="matches"]) #matchDay{display:none!important}

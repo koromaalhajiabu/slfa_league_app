@@ -64,7 +64,8 @@ jobs:
           if (!uiCss.includes('Explicit parallel layout for the page-level hero and account actions')) errors.push('Homepage hero actions must remain parallel.');
           if (!homeCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Home discovery actions must remain in a parallel mobile layout.');
           if (!html.includes('class="tabs-primary"') || !html.includes('class="tabs-more-menu"')) errors.push('Public sections must use the compact primary and More navigation.');
-          if (!html.includes('data-view="matches"') || !html.includes('id="homeDashboard"')) errors.push('The home dashboard must be scoped to Matches.');
+          if (!html.includes('data-view="overview"') || !html.includes('data-tab="overview"') || !html.includes('id="homeDashboard"')) errors.push('The home dashboard must be the separate Overview destination.');
+          if (!html.includes('data-view="matches"') || !html.includes('id="matchList"')) errors.push('Detailed fixtures must remain in the dedicated Matches destination.');
           if (homeJs.includes('slfaQuickStandings') || homeJs.includes('data-home-tab="teams"') || homeJs.includes('data-home-tab="players"')) errors.push('The home dashboard must not repeat standings, Clubs or Players destinations.');
           if (!html.includes('home-dashboard.css?v=2') || !sw.includes('"./home-dashboard.css?v=2"') || homeCss.length < 10000) errors.push('The public competition discovery stylesheet must be linked and precached.');
           if (!playerProfile.includes("searchParams.set('player'") || !html.includes("get('player')") || !playerProfile.includes("eq('registration_status','Approved')")) errors.push('Shareable player links must resolve only approved public roster records.');

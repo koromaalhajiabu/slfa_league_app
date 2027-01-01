@@ -165,11 +165,11 @@
   };
   window.addEventListener('online', scheduleUsageEventFlush);
   try { if (!sessionStorage.getItem('slfa_seen')) { sessionStorage.setItem('slfa_seen', '1'); var sendOpen=function(){window.slfaTrack('app_open');}; if(window.requestIdleCallback) requestIdleCallback(sendOpen,{timeout:5000}); else setTimeout(sendOpen,5000); } } catch (e) {}
-  var publicTabLoaded = { matches: true };
-  var activePublicTab = 'matches';
+  var publicTabLoaded = { overview: true, matches: true };
+  var activePublicTab = 'overview';
   function isPublicTabActive(name) { return activePublicTab === name; }
   function refreshActivePublicTab() {
-    if (!activePublicTab || activePublicTab === 'matches' || activePublicTab === 'live') return;
+    if (!activePublicTab || activePublicTab === 'overview' || activePublicTab === 'matches' || activePublicTab === 'live') return;
     publicTabLoaded[activePublicTab] = false;
     loadPublicTab(activePublicTab, true);
   }
@@ -218,7 +218,7 @@
     });
   }
   function loadPublicTab(name, force) {
-    if (!name || name === 'matches' || name === 'live') return;
+    if (!name || name === 'overview' || name === 'matches' || name === 'live') return;
     if (!force && publicTabLoaded[name]) return;
     publicTabLoaded[name] = true;
     if (name === 'table') loadTable();
@@ -238,6 +238,10 @@
       document.querySelectorAll('[data-view]').forEach(function (v) { v.hidden = v.dataset.view !== btn.dataset.tab; });
       activePublicTab = btn.dataset.tab;
       loadPublicTab(activePublicTab, false);
+      if (activePublicTab === 'matches') {
+        loadMatchDay();
+        loadLive();
+      }
       window.slfaTrack('tab_' + btn.dataset.tab);
     });
   });
