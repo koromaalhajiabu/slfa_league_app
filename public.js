@@ -1050,7 +1050,7 @@
   }
   function loadVideos() {
     if (window.slfaPremiumMediaLoad) { window.slfaPremiumMediaLoad(); return; }
-    loadOptionalSection('premium-media.css?v=4', 'premium-media.js?v=10', function () {
+    loadOptionalSection('premium-media.css?v=5', 'premium-media.js?v=11', function () {
       if (window.slfaPremiumMediaLoad) window.slfaPremiumMediaLoad();
       else loadLegacyVideos();
     }, loadLegacyVideos);
