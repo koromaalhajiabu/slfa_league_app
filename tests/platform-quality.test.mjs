@@ -354,6 +354,8 @@ test('staff navigation is searchable, grouped and includes Developer accordion t
   assert.match(shell, /nav\._slfaSectionObserver = observer/);
   assert.match(shell, /labels\[record\.item\.category\]/);
   assert.match(shell, /function itemSearchText\(item, categoryLabel\)/);
+  assert.match(shell, /terms\.every\(function \(term\)/);
+  assert.match(shell, /query\.split\(\/\\s\+\/\)/);
   assert.match(shell, /schedule scheduling fixture fixtures game games/);
   assert.match(shell, /event\.ctrlKey \|\| event\.metaKey/);
   assert.match(shell, /key === '\/'/);
