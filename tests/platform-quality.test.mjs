@@ -826,7 +826,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v394'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v395'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
@@ -919,7 +919,7 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
   assert.match(migration, /image\/jpeg/i);
   assert.doesNotMatch(migration, /video\//i);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'slfa-app-v394'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v395'/);
   assert.ok(sw.includes('"./premium-media.js?v=11"'));
   assert.ok(sw.includes('"./premium-media.css?v=5"'));
 });
@@ -964,5 +964,36 @@ test('shared action-button system is loaded and cached on every app page', () =>
   assert.match(css, /aria-selected="true"/);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('"./slfa-modern-ui.css?v=4"'));
-  assert.match(sw, /const CACHE = 'slfa-app-v394'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v395'/);
+});
+
+test('public polls use cryptographic browser keys and validate them in the database', () => {
+  const polls = fs.readFileSync(path.join(ROOT, 'polls-public.js'), 'utf8');
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20270101130000_harden_public_polls_and_retire_legacy_team_sheet_rpc.sql'), 'utf8');
+  assert.match(polls, /window\\.crypto[\\s\\S]*getRandomValues/);
+  assert.match(polls, /pv2_/);
+  assert.doesNotMatch(polls, /Math\\.random/);
+  assert.match(migration, /pv2_\\[0-9a-f\\]\\{64\\}/);
+  assert.match(migration, /pv_\\[0-9a-f\\]\\{48\\}/);
+  assert.match(migration, /set search_path to ''/i);
+});
+
+test('legacy Club Admin team-sheet RPC is revoked while named-staff workflow stays available', () => {
+  const migration = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20270101130000_harden_public_polls_and_retire_legacy_team_sheet_rpc.sql'), 'utf8');
+  const teamOfficial = fs.readFileSync(path.join(ROOT, 'team-official.js'), 'utf8');
+  assert.match(migration, /revoke all on function public\\.submit_team_sheet\\(bigint, bigint\\[\\], bigint\\[\\]\\)[\\s\\S]*from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\\.submit_match_team_sheet_with_staff\\([\\s\\S]*?\\) to authenticated/i);
+  assert.match(teamOfficial, /db\\.rpc\\('submit_match_team_sheet_with_staff'/);
+  assert.doesNotMatch(teamOfficial, /db\\.rpc\\('submit_team_sheet'/);
+});
+
+test('poll security asset and database migration are included in the automatic public app cache', () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'release.json'), 'utf8'));
+  assert.match(sw, /const CACHE = 'slfa-app-v395'/);
+  assert.ok(sw.includes('"./polls-public.js?v=2"'));
+  assert.ok(index.includes("polls-public.js?v=2"));
+  assert.equal(release.release_version, '2027.01.01.9');
+  assert.equal(release.service_worker, 'slfa-app-v395');
 });

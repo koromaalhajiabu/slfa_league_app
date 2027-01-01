@@ -1,6 +1,6 @@
-// Public fan polls: lists open polls and lets a visitor vote once per poll,
-// identified by an anonymous per-browser voter key (no account needed).
 (function () {
+  'use strict';
+  // Public fan polls: one vote per anonymous browser key; no account is required.
   var cfg = window.SLFA_CONFIG;
   if (!cfg || !window.supabase) return;
   var db = window.slfaDb || window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, {
@@ -10,19 +10,23 @@
   if (!root) return;
 
   var VOTER_KEY_STORAGE = 'slfa_poll_voter_key';
+  var LEGACY_TOKEN = /^pv_[0-9a-f]{48}$/;
+  var CURRENT_TOKEN = /^pv2_[0-9a-f]{64}$/;
+
   function voterKey() {
     try {
       var saved = window.localStorage.getItem(VOTER_KEY_STORAGE) || '';
-      if (/^[A-Za-z0-9_-]{16,100}$/.test(saved)) return saved;
-      var bytes = new Uint8Array(24);
-      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
-      else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-      var key = 'pv_';
-      for (var j = 0; j < bytes.length; j++) key += ('0' + bytes[j].toString(16)).slice(-2);
+      if (LEGACY_TOKEN.test(saved) || CURRENT_TOKEN.test(saved)) return saved;
+      // New keys require a cryptographically secure random source. No Math.random fallback.
+      if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') return '';
+      var bytes = new Uint8Array(32);
+      window.crypto.getRandomValues(bytes);
+      var key = 'pv2_';
+      for (var i = 0; i < bytes.length; i++) key += ('0' + bytes[i].toString(16)).slice(-2);
       window.localStorage.setItem(VOTER_KEY_STORAGE, key);
       return key;
     } catch (e) {
-      return 'pv_' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + '00000000';
+      return '';
     }
   }
 
@@ -48,6 +52,10 @@
 
   function render() {
     var key = voterKey();
+    if (!key) {
+      root.innerHTML = '<div class="muted" role="status">Secure voting is unavailable in this browser. Update your browser or use a supported secure connection.</div>';
+      return;
+    }
     db.rpc('open_polls', { p_voter_key: key }).then(function (r) {
       if (r.error) { root.innerHTML = '<div class="muted">Polls are unavailable right now: ' + esc(r.error.message) + '</div>'; return; }
       var polls = groupByPoll(r.data || []);

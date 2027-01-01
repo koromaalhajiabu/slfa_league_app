@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2027.01.01.8",
+  "release_version": "2027.01.01.9",
   "release_date": "2027-01-01",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v394",
+  "service_worker": "slfa-app-v395",
   "update_policy": "automatic-after-precache",
-  "release_notes": "Fixes the remaining single-column account-action override and aligns the public hero actions in two columns on mobile; refreshes the shared button stylesheet and keeps automatic PWA updates enabled.",
+  "release_notes": "Retires the obsolete Club Admin team-sheet RPC, secures anonymous poll voter keys with cryptographic randomness and strict database validation, and preserves automatic PWA updates.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [
