@@ -351,6 +351,8 @@ test('staff navigation is searchable, grouped and includes Developer accordion t
   assert.match(shell, /IntersectionObserver/);
   assert.match(shell, /aria-current', 'location'/);
   assert.match(shell, /function filterItems\(\)/);
+  assert.match(shell, /nav\._slfaSectionObserver = observer/);
+  assert.match(shell, /labels\[record\.item\.category\]/);
   assert.match(css, /\.slfa-workspace-nav__search-input/);
   assert.match(css, /\.slfa-workspace-nav__group/);
   assert.match(css, /@media\(max-width:680px\)/);
