@@ -4,33 +4,72 @@
   var body = document.body;
   if (!body || !body.hasAttribute('data-portal')) return;
 
-  var isLeagueAdmin = body.getAttribute('data-portal') === 'LEAGUE_ADMIN';
+  var role = String(body.getAttribute('data-portal') || '').toUpperCase();
+  var isLeagueAdmin = role === 'LEAGUE_ADMIN';
+  var isDeveloper = role === 'DEVELOPER';
   var workspace = document.getElementById(isLeagueAdmin ? 'laApp' : 'portalArea');
   if (!workspace) return;
 
   var navId = 'slfaWorkspaceNavigation';
   var lastSignature = '';
-  var labels = {
-    en: { navigation: 'Workspace navigation', hint: 'Jump to a section', dashboard: 'Dashboard', competition: 'Competition', match: 'Match operations', people: 'Clubs and players', media: 'Media and content', governance: 'Governance and reports', other: 'Other sections', backToDashboard: 'Back to Dashboard' },
-    fr: { navigation: 'Navigation de l’espace', hint: 'Accéder à une rubrique', dashboard: 'Vue d’ensemble', competition: 'Compétitions', match: 'Opérations de match', people: 'Clubs et joueurs', media: 'Médias et contenu', governance: 'Gouvernance et rapports', other: 'Autres rubriques', backToDashboard: 'Retour au tableau de bord' },
-    kri: { navigation: 'Navi-gation', hint: 'Go na wan seka', dashboard: 'Dashbɔd', competition: 'Kɔmpitishɔn', match: 'Mach dɛn', people: 'Klob ɛn pleya dɛn', media: 'Media ɛn kɔntɛnt', governance: 'Gɔvɛnans ɛn ripɔt dɛn', other: 'Oda seka dɛn', backToDashboard: 'Go bak to Dashbɔd' },
-    ar: { navigation: 'التنقل داخل مساحة العمل', hint: 'انتقل إلى قسم', dashboard: 'نظرة عامة', competition: 'المسابقات', match: 'عمليات المباريات', people: 'الأندية واللاعبون', media: 'الإعلام والمحتوى', governance: 'الحوكمة والتقارير', other: 'أقسام أخرى', backToDashboard: 'العودة إلى لوحة التحكم' }
+  var textLabels = {
+    en: {
+      navigation: 'Workspace navigation', hint: 'Find a tool or section', current: 'Viewing',
+      search: 'Search this workspace', searchPlaceholder: 'Search sections, tasks or tools…',
+      noResults: 'No matching sections. Try a shorter search.',
+      dashboard: 'Dashboard', competition: 'Competition', match: 'Match operations',
+      people: 'People and access', media: 'Media and content',
+      governance: 'Governance and reports', other: 'Additional tools',
+      backToDashboard: 'Back to League Centre'
+    },
+    fr: {
+      navigation: 'Navigation de l’espace', hint: 'Rechercher une rubrique', current: 'Affichage',
+      search: 'Rechercher dans cet espace', searchPlaceholder: 'Rechercher une rubrique ou un outil…',
+      noResults: 'Aucune rubrique correspondante. Essayez une recherche plus courte.',
+      dashboard: 'Tableau de bord', competition: 'Compétitions', match: 'Opérations de match',
+      people: 'Personnes et accès', media: 'Médias et contenu',
+      governance: 'Gouvernance et rapports', other: 'Autres outils',
+      backToDashboard: 'Retour au centre des compétitions'
+    },
+    kri: {
+      navigation: 'Workspace navi-gation', hint: 'Find wan tool or seka', current: 'Yu de wok pan',
+      search: 'Find somtin insay dis workspace', searchPlaceholder: 'Find section or tool…',
+      noResults: 'Nɔ seka fayn. Try small search.',
+      dashboard: 'Dashbɔd', competition: 'Kɔmpitishɔn', match: 'Mach dɛn',
+      people: 'Pipul ɛn aksɛs', media: 'Media ɛn kɔntɛnt',
+      governance: 'Gɔvɛnans ɛn ripɔt dɛn', other: 'Oda tul dɛn',
+      backToDashboard: 'Go bak to League Centre'
+    },
+    ar: {
+      navigation: 'التنقل داخل مساحة العمل', hint: 'ابحث عن أداة أو قسم', current: 'القسم الحالي',
+      search: 'ابحث داخل مساحة العمل', searchPlaceholder: 'ابحث عن الأقسام أو الأدوات…',
+      noResults: 'لا توجد أقسام مطابقة. جرّب كلمات أقصر.',
+      dashboard: 'لوحة التحكم', competition: 'المسابقات', match: 'عمليات المباريات',
+      people: 'الأشخاص والصلاحيات', media: 'الإعلام والمحتوى',
+      governance: 'الحوكمة والتقارير', other: 'أدوات إضافية',
+      backToDashboard: 'العودة إلى مركز الدوري'
+    }
   };
 
   function currentLabels() {
     var lang = 'en';
     try { lang = localStorage.getItem('slfa_lang') || 'en'; } catch (e) {}
-    return labels[lang] || labels.en;
+    return textLabels[lang] || textLabels.en;
   }
 
-  var textLabels = currentLabels();
+  function slug(value) {
+    return String(value || '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'section';
+  }
+
+  var initialLabels = currentLabels();
   if (!document.querySelector('.portal-head .back')) {
     var homeLink = document.createElement('a');
     homeLink.className = 'slfa-dashboard-return';
     homeLink.href = 'index.html';
-    homeLink.textContent = '← ' + textLabels.backToDashboard;
-    homeLink.setAttribute('aria-label', textLabels.backToDashboard);
-    homeLink.setAttribute('title', textLabels.backToDashboard);
+    homeLink.textContent = '← ' + initialLabels.backToDashboard;
+    homeLink.setAttribute('aria-label', initialLabels.backToDashboard);
+    homeLink.setAttribute('title', initialLabels.backToDashboard);
     document.body.appendChild(homeLink);
   }
 
@@ -39,34 +78,52 @@
     if (/command centre|overview|dashboard|at a glance/.test(value)) return 'dashboard';
     if (/competition|league|season|division|promotion|relegation|cup|rule|standings|historical table|club movement/.test(value)) return 'competition';
     if (/match|fixture|referee|commissioner|team sheet|live result|official appointment|data operator/.test(value)) return 'match';
-    if (/club|player|squad|team registration|team information/.test(value)) return 'people';
-    if (/media|news|publication|content|announcement/.test(value)) return 'media';
-    if (/integrity|audit|report|download|export|disciplin|case|privacy|security|account data/.test(value)) return 'governance';
+    if (/club|player|squad|team registration|team information|staff|account|role|invitation|user management/.test(value)) return 'people';
+    if (/media|news|publication|content|announcement|press|photo/.test(value)) return 'media';
+    if (/integrity|audit|report|download|export|disciplin|case|privacy|security|account data|system activity/.test(value)) return 'governance';
     return 'other';
   }
 
-  function slug(text) {
-    return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'section';
+  function isHiddenSection(node) {
+    var cursor = node;
+    while (cursor && cursor !== workspace) {
+      if (cursor.hasAttribute && (cursor.hasAttribute('hidden') || cursor.getAttribute('aria-hidden') === 'true')) return true;
+      cursor = cursor.parentElement;
+    }
+    return false;
   }
 
-  function headings() {
-    if (body.getAttribute('data-portal') === 'DEVELOPER') return [];
-    return Array.prototype.slice.call(workspace.querySelectorAll('h2')).filter(function (heading) {
-      return heading.textContent.trim() && !heading.closest('#' + navId) && !heading.closest('#signIn');
+  function collectItems() {
+    var items = [];
+    if (isDeveloper) {
+      Array.prototype.forEach.call(workspace.querySelectorAll('details.dev-accordion'), function (node) {
+        var summary = node.querySelector(':scope > summary');
+        if (!summary || !summary.textContent.trim() || isHiddenSection(node)) return;
+        items.push({ node: node, label: summary.textContent.trim(), kind: 'accordion' });
+      });
+      return items;
+    }
+
+    Array.prototype.forEach.call(workspace.querySelectorAll('h2'), function (node) {
+      var label = node.textContent.trim();
+      if (!label || node.closest('#' + navId) || node.closest('#signIn') || isHiddenSection(node)) return;
+      items.push({ node: node, label: label, kind: 'heading' });
     });
+    return items;
   }
 
-  function ensureHeadingId(heading, index) {
-    if (heading.id) return heading.id;
-    var base = 'slfa-workspace-' + slug(heading.textContent);
+  function ensureItemId(item, index) {
+    if (item.node.id) return item.node.id;
+    var base = 'slfa-workspace-' + slug(item.label);
     var candidate = base;
     var suffix = 2;
-    while (document.getElementById(candidate) && document.getElementById(candidate) !== heading) {
+    while (document.getElementById(candidate) && document.getElementById(candidate) !== item.node) {
       candidate = base + '-' + suffix;
       suffix += 1;
     }
-    heading.id = candidate;
-    heading.setAttribute('tabindex', '-1');
+    item.node.id = candidate;
+    if (item.kind === 'heading') item.node.setAttribute('tabindex', '-1');
+    else item.node.setAttribute('tabindex', '-1');
     return candidate;
   }
 
@@ -80,6 +137,7 @@
       }
       return;
     }
+
     var signedIn = document.getElementById('signedIn');
     if (signedIn && signedIn.parentNode === workspace) {
       workspace.insertBefore(nav, signedIn);
@@ -96,94 +154,206 @@
   var navigationBuildTimer = null;
   function scheduleNavigationBuild() {
     window.clearTimeout(navigationBuildTimer);
-    navigationBuildTimer = window.setTimeout(buildNavigation, 90);
+    navigationBuildTimer = window.setTimeout(buildNavigation, 100);
   }
 
   function buildNavigation() {
-    var list = headings();
-    if (list.length < 2) {
-      var old = document.getElementById(navId);
-      if (old) old.remove();
+    var items = collectItems();
+    if (items.length < 2) {
+      var oldNav = document.getElementById(navId);
+      if (oldNav) oldNav.remove();
       lastSignature = '';
       return;
     }
 
-    var signature = list.map(function (heading) {
-      return (heading.id || '') + '|' + heading.textContent.trim();
+    items.forEach(function (item, index) {
+      item.id = ensureItemId(item, index);
+      item.category = categoryFor(item.label);
+    });
+
+    var signature = items.map(function (item) {
+      return item.id + '|' + item.label;
     }).join('||');
 
     var existing = document.getElementById(navId);
     if (existing && signature === lastSignature) return;
 
-    var text = currentLabels();
+    var labels = currentLabels();
     var nav = document.createElement('nav');
     nav.className = 'slfa-workspace-nav';
     nav.id = navId;
-    nav.setAttribute('aria-label', text.navigation);
+    nav.setAttribute('aria-label', labels.navigation);
 
-    var details = document.createElement('details');
+    var mainDetails = document.createElement('details');
+    mainDetails.className = 'slfa-workspace-nav__main';
+
     var summary = document.createElement('summary');
+    summary.className = 'slfa-workspace-nav__main-summary';
     var title = document.createElement('span');
-    title.textContent = text.navigation;
+    title.className = 'slfa-workspace-nav__title';
+    title.textContent = labels.navigation;
     var hint = document.createElement('span');
     hint.className = 'slfa-workspace-nav__hint';
-    hint.textContent = text.hint;
+    hint.textContent = labels.hint;
     summary.appendChild(title);
     summary.appendChild(hint);
-    details.appendChild(summary);
+    mainDetails.appendChild(summary);
+
+    var panel = document.createElement('div');
+    panel.className = 'slfa-workspace-nav__panel';
+
+    var searchLabel = document.createElement('label');
+    searchLabel.className = 'slfa-workspace-nav__search';
+    var searchText = document.createElement('span');
+    searchText.textContent = labels.search;
+    var search = document.createElement('input');
+    search.type = 'search';
+    search.className = 'slfa-workspace-nav__search-input';
+    search.placeholder = labels.searchPlaceholder;
+    search.setAttribute('aria-label', labels.search);
+    search.autocomplete = 'off';
+    search.spellcheck = false;
+    searchLabel.appendChild(searchText);
+    searchLabel.appendChild(search);
+    panel.appendChild(searchLabel);
 
     var groups = document.createElement('div');
     groups.className = 'slfa-workspace-nav__groups';
+    var empty = document.createElement('p');
+    empty.className = 'slfa-workspace-nav__empty';
+    empty.setAttribute('role', 'status');
+    empty.textContent = labels.noResults;
+    empty.hidden = true;
+
     var order = ['dashboard', 'competition', 'match', 'people', 'media', 'governance', 'other'];
     var buckets = {};
     order.forEach(function (key) { buckets[key] = []; });
+    items.forEach(function (item) { buckets[item.category].push(item); });
 
-    list.forEach(function (heading, index) {
-      var id = ensureHeadingId(heading, index);
-      var category = categoryFor(heading.textContent);
-      buckets[category].push({ id: id, label: heading.textContent.trim() });
-    });
-
-    var labelKeys = {
-      dashboard: 'dashboard', competition: 'competition', match: 'match',
-      people: 'people', media: 'media', governance: 'governance', other: 'other'
-    };
+    var groupRecords = [];
+    var linkById = {};
 
     order.forEach(function (key) {
       if (!buckets[key].length) return;
-      var group = document.createElement('section');
-      group.className = 'slfa-workspace-nav__group';
-      var heading = document.createElement('h3');
-      heading.textContent = text[labelKeys[key]];
-      group.appendChild(heading);
+      var groupDetails = document.createElement('details');
+      groupDetails.className = 'slfa-workspace-nav__group';
+
+      var groupSummary = document.createElement('summary');
+      var groupTitle = document.createElement('span');
+      groupTitle.textContent = labels[key];
+      var count = document.createElement('span');
+      count.className = 'slfa-workspace-nav__count';
+      count.textContent = String(buckets[key].length);
+      groupSummary.appendChild(groupTitle);
+      groupSummary.appendChild(count);
+      groupDetails.appendChild(groupSummary);
+
       var links = document.createElement('div');
       links.className = 'slfa-workspace-nav__links';
+      var groupLinks = [];
+
       buckets[key].forEach(function (item) {
         var link = document.createElement('a');
         link.href = '#' + item.id;
         link.textContent = item.label;
-        link.addEventListener('click', function () { details.open = false; });
+        link.setAttribute('data-workspace-target', item.id);
+        link.addEventListener('click', function () {
+          if (item.kind === 'accordion') item.node.open = true;
+          setCurrent(item, link);
+          mainDetails.open = false;
+          window.requestAnimationFrame(function () {
+            var focusTarget = item.kind === 'accordion' ? item.node.querySelector(':scope > summary') : item.node;
+            if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus();
+          });
+        });
         links.appendChild(link);
+        groupLinks.push({ item: item, link: link });
+        linkById[item.id] = link;
       });
-      group.appendChild(links);
-      groups.appendChild(group);
+
+      groupDetails.appendChild(links);
+      groups.appendChild(groupDetails);
+      groupRecords.push({ node: groupDetails, links: groupLinks });
     });
 
-    details.appendChild(groups);
-    nav.appendChild(details);
+    panel.appendChild(groups);
+    panel.appendChild(empty);
+    mainDetails.appendChild(panel);
+    nav.appendChild(mainDetails);
+
+    var currentLabel = '';
+    var currentItem = null;
+    function setCurrent(item, clickedLink) {
+      currentItem = item;
+      currentLabel = item ? item.label : '';
+      hint.textContent = currentLabel ? labels.current + ': ' + currentLabel : labels.hint;
+      Object.keys(linkById).forEach(function (id) {
+        linkById[id].removeAttribute('aria-current');
+        linkById[id].classList.remove('is-current');
+      });
+      var link = clickedLink || (item && linkById[item.id]);
+      if (link) {
+        link.setAttribute('aria-current', 'location');
+        link.classList.add('is-current');
+      }
+    }
+
+    function filterItems() {
+      var query = String(search.value || '').trim().toLowerCase();
+      var matches = 0;
+      groupRecords.forEach(function (group) {
+        var groupMatches = 0;
+        group.links.forEach(function (record) {
+          var visible = !query || record.item.label.toLowerCase().indexOf(query) !== -1;
+          record.link.hidden = !visible;
+          if (visible) groupMatches += 1;
+        });
+        group.node.hidden = groupMatches === 0;
+        if (query && groupMatches) group.node.open = true;
+        if (!query) group.node.open = false;
+        matches += groupMatches;
+      });
+      empty.hidden = matches !== 0;
+    }
+
+    search.addEventListener('input', filterItems);
+    search.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        search.value = '';
+        filterItems();
+        search.blur();
+      } else if (event.key === 'Enter') {
+        var first = nav.querySelector('.slfa-workspace-nav__links a:not([hidden])');
+        if (first) first.click();
+      }
+    });
 
     if (window.slfaTranslateDOM) window.slfaTranslateDOM(nav);
     if (existing) existing.remove();
     insertNav(nav);
     lastSignature = signature;
+
+    if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function (entries) {
+        var visible = entries.filter(function (entry) { return entry.isIntersecting; })
+          .sort(function (a, b) {
+            return Math.abs(a.boundingClientRect.top - 110) - Math.abs(b.boundingClientRect.top - 110);
+          });
+        if (!visible.length) return;
+        var target = visible[0].target;
+        var item = items.find(function (candidate) { return candidate.node === target; });
+        if (item && item !== currentItem) setCurrent(item);
+      }, { rootMargin: '-8% 0px -68% 0px', threshold: 0 });
+      items.forEach(function (item) { observer.observe(item.node); });
+    }
   }
 
   buildNavigation();
   var observer = new MutationObserver(scheduleNavigationBuild);
-  // Attribute changes (for example, opening tabs and toggling fields) do not alter
-  // section headings. Ignore them and debounce content changes into one rebuild.
+  // Rebuild only when the available sections change, not when forms or tabs change state.
   observer.observe(workspace, { childList: true, subtree: true, characterData: true });
   window.addEventListener('storage', function (event) {
     if (event.key === 'slfa_lang') buildNavigation();
   });
+  window.addEventListener('slfa:language-changed', buildNavigation);
 })();
