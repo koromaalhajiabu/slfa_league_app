@@ -58,7 +58,7 @@ jobs:
           if (!sw.includes('client.navigate(client.url)') || !sw.includes('includeUncontrolled: true') || !sw.includes('self.clients.claim()')) errors.push('Service worker must automatically navigate existing app windows after an update.');
           if (!updater.includes('registration.update()') || updater.includes('Update now') || updater.includes('window.confirm')) errors.push('SLFA update checker must detect releases without manual prompts.');
           if (!/sw-update\.js\?v=\d+/.test(html)) errors.push('index.html does not load the staged update coordinator.');
-          if (!html.includes('slfa-modern-ui.css?v=7') || !sw.includes('"./slfa-modern-ui.css?v=7"') || uiCss.length < 10000) errors.push('The unified SLFA interface stylesheet must be linked and precached.');
+          if (!html.includes('slfa-modern-ui.css?v=8') || !sw.includes('"./slfa-modern-ui.css?v=8"') || uiCss.length < 10000) errors.push('The unified SLFA interface stylesheet must be linked and precached.');
           if (!uiCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Mobile action buttons must use a parallel two-column layout.');
           if (!html.includes('#staffAccountActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Staff account actions must not be forced into a single column.');
           if (!uiCss.includes('Explicit parallel layout for the page-level hero and account actions')) errors.push('Homepage hero actions must remain parallel.');
@@ -72,6 +72,7 @@ jobs:
           if (!primaryNav || !moreNav) errors.push('Public sections must use the compact primary and More navigation.');
           if ((primaryNav.match(/data-tab="/g) || []).length !== 5) errors.push('The public primary navigation must contain exactly five destinations.');
           if (primaryNav.includes('data-tab="news"') || !moreNav.includes('data-tab="news"') || html.split('data-tab="news"').length - 1 !== 1) errors.push('News must appear once inside More, not as a duplicate primary tab.');
+          if (html.includes('aria-label="Content Management Centre"')) errors.push('Remove the redundant Super Admin navigation; workspace headings already provide the section index.');
           if (!html.includes('class="slfa-competition-toolbar"')) errors.push('Competition and season controls must share the responsive filter toolbar.');
           if (!html.includes('data-view="overview"') || !html.includes('data-tab="overview"') || !html.includes('id="homeDashboard"')) errors.push('The home dashboard must be the separate Overview destination.');
           if (!html.includes('data-view="matches"') || !html.includes('id="matchList"')) errors.push('Detailed fixtures must remain in the dedicated Matches destination.');
