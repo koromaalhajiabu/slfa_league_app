@@ -343,6 +343,20 @@ test('staff workspaces avoid duplicate Developer navigation and duplicate return
   assert.match(shell, /document\.querySelector\('\.portal-head \.back'\)/);
 });
 
+test('staff navigation is searchable, grouped and includes Developer accordion tools', () => {
+  const shell = fs.readFileSync(path.join(ROOT, 'workspace-shell.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'workspace-shell.css'), 'utf8');
+  assert.match(shell, /details\.dev-accordion/);
+  assert.match(shell, /Search this workspace/);
+  assert.match(shell, /IntersectionObserver/);
+  assert.match(shell, /aria-current', 'location'/);
+  assert.match(shell, /function filterItems\(\)/);
+  assert.match(css, /\.slfa-workspace-nav__search-input/);
+  assert.match(css, /\.slfa-workspace-nav__group/);
+  assert.match(css, /@media\(max-width:680px\)/);
+  assert.match(css, /prefers-reduced-motion/);
+});
+
 test('Match Centre includes a swipeable seven-day date strip', () => {
   const matches = fs.readFileSync(path.join(ROOT, 'match-centre.js'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'match-centre.css'), 'utf8');
