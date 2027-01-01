@@ -839,3 +839,160 @@ html[data-theme="light"] body[data-portal] .card,html[data-theme="light"] body[d
 html[data-theme="light"] body[data-portal] input:not([type="checkbox"]):not([type="radio"]),html[data-theme="light"] body[data-portal] select,html[data-theme="light"] body[data-portal] textarea{background:#fff!important;color:#172c24!important;border-color:rgba(24,66,47,.2)!important}
 @media(max-width:600px){body[data-portal] .portal{width:calc(100% - 20px);margin:14px auto 28px}body[data-portal] #portalArea.card{padding:12px}body[data-portal] .portal-head .back{min-height:38px}body[data-portal] .dev-accordion>summary{min-height:50px}}
 @media(prefers-reduced-motion:reduce){body button,body a,body summary{transition:none!important}}
+
+
+/* SLFA staff interface — milestone refinement 02. */
+body[data-portal] .portal-head{
+  min-height:72px;
+  gap:10px 16px;
+  border-bottom:1px solid var(--slfa-ui-line)!important;
+}
+body[data-portal] .portal-head h1{
+  max-width:min(720px,100%);
+  line-height:1.15;
+}
+body[data-portal] .portal-head .back{
+  min-height:42px;
+  padding:8px 13px;
+  background:var(--slfa-ui-surface-2);
+}
+body[data-portal] .portal{
+  width:min(1280px,calc(100% - 36px))!important;
+  margin:20px auto 42px!important;
+}
+body[data-portal] #portalArea.card,
+body[data-portal] #roleTools,
+body[data-portal] #laApp{
+  border-radius:18px!important;
+}
+body[data-portal] #portalArea.card,
+body[data-portal] #roleTools{
+  padding:clamp(14px,2vw,24px)!important;
+}
+body[data-portal] .slfa-workspace-nav{
+  margin:0 0 18px!important;
+}
+body[data-portal] .slfa-workspace-nav>details>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:0 15px;
+  border-radius:12px;
+}
+body[data-portal] .slfa-workspace-nav__groups{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:13px;
+  padding:14px;
+}
+body[data-portal] .slfa-workspace-nav__group{
+  min-width:0;
+  padding:11px;
+  border:1px solid var(--slfa-ui-line);
+  border-radius:12px;
+  background:var(--slfa-ui-surface-2);
+}
+body[data-portal] .slfa-workspace-nav__group h3{
+  margin:0 0 9px;
+  font-size:11px!important;
+  font-weight:850!important;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+body[data-portal] .slfa-workspace-nav__links{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:6px;
+}
+body[data-portal] .slfa-workspace-nav__links a{
+  display:flex;
+  align-items:center;
+  min-height:38px;
+  padding:8px 10px;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+body[data-portal] .portal h2.rt{
+  margin:28px 0 13px!important;
+  padding-bottom:10px!important;
+}
+body[data-portal] .portal section.card,
+body[data-portal] .portal .la-card,
+body[data-portal] .portal .dev-overview,
+body[data-portal] .portal .sa-command-centre,
+body[data-portal] .portal .sa-staff-management{
+  margin:12px 0;
+  padding:clamp(12px,1.7vw,19px);
+}
+body[data-portal] .portal p,
+body[data-portal] .la-card p{
+  max-width:84ch;
+  line-height:1.55;
+}
+body[data-portal] .portal label{
+  display:block;
+  margin:11px 0 6px;
+}
+body[data-portal] .portal input:not([type="checkbox"]):not([type="radio"]),
+body[data-portal] .portal select,
+body[data-portal] .portal textarea{
+  width:100%;
+  max-width:100%;
+}
+body[data-portal] .portal .btns{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch;
+  gap:9px!important;
+  margin:12px 0;
+}
+body[data-portal] .portal .btns>*{
+  width:100%;
+  min-width:0!important;
+  min-height:44px;
+  justify-self:stretch;
+}
+body[data-portal] .portal .btns>:only-child{grid-column:1/-1}
+body[data-portal] .portal .btns>button:only-child{grid-column:1/-1}
+body[data-portal] .portal table{
+  width:100%;
+  min-width:560px;
+}
+body[data-portal] .portal .scroll,
+body[data-portal] .portal .table-wrap{
+  max-width:100%;
+  overflow-x:auto;
+  border-radius:12px;
+}
+body[data-portal] .portal .status{
+  margin:7px 0;
+  padding:8px 10px;
+  border-radius:9px;
+  background:var(--slfa-ui-surface-2);
+}
+html[data-theme="light"] body[data-portal] .slfa-workspace-nav__group{
+  background:#f7faf8;
+  border-color:rgba(24,66,47,.13);
+}
+html[data-theme="light"] body[data-portal] .slfa-workspace-nav__group h3{
+  color:#08784d!important;
+}
+@media(max-width:680px){
+  body[data-portal] .portal{
+    width:calc(100% - 20px)!important;
+    margin:13px auto 30px!important;
+  }
+  body[data-portal] #portalArea.card,
+  body[data-portal] #roleTools,
+  body[data-portal] #laApp{
+    padding:12px!important;
+  }
+  body[data-portal] .slfa-workspace-nav__groups{
+    grid-template-columns:1fr;
+    padding:10px;
+  }
+  body[data-portal] .portal .btns{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}

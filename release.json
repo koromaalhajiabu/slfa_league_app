@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2027.01.01.11",
+  "release_version": "2027.01.01.12",
   "release_date": "2027-01-01",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v397",
+  "service_worker": "slfa-app-v398",
   "update_policy": "automatic-after-precache",
-  "release_notes": "Introduces a distinct Overview landing screen, separates detailed Matches from the summary dashboard, and keeps secondary public sections in More.",
+  "release_notes": "Reduces the public navigation to five unique primary destinations, consolidates competition filters, aligns key action buttons, and refines staff workspace layouts.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [
