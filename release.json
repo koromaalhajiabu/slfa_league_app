@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2027.01.01.5",
+  "release_version": "2027.01.01.6",
   "release_date": "2027-01-01",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v391",
-  "update_policy": "user-approved",
-  "release_notes": "Corrects mobile action layouts so related buttons display in parallel two-column groups instead of stacking vertically; preserves full-width single actions and the dedicated account-action layout.",
+  "service_worker": "slfa-app-v392",
+  "update_policy": "automatic-after-precache",
+  "release_notes": "Adds automatic PWA updates: the new app shell is downloaded and cached first, then the service worker activates and refreshes open controlled pages without a manual update prompt.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [

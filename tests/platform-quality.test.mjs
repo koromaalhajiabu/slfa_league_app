@@ -799,6 +799,23 @@ test('anonymous users can read but cannot write compatibility views', () => {
 });
 
 
+test('PWA updates activate automatically after precaching and refresh controlled pages', () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const updater = fs.readFileSync(path.join(ROOT, 'sw-update.js'), 'utf8');
+  const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'release.json'), 'utf8'));
+  assert.match(sw, /cache\.addAll\(SHELL\)[\s\S]*?self\.skipWaiting\(\)/);
+  assert.match(sw, /self\.clients\.claim\(\)/);
+  assert.match(updater, /navigator\.serviceWorker\.addEventListener\('controllerchange'/);
+  assert.match(updater, /window\.location\.reload\(\)/);
+  assert.match(updater, /registration\.update\(\)/);
+  assert.doesNotMatch(updater, /window\.confirm|Update now|Later|createBanner/);
+  assert.equal(release.update_policy, 'automatic-after-precache');
+  for (const pageName of ['index.html','developer.html','disciplinary.html','match-data-operator.html','media.html','referee.html','super-admin.html','team-official.html']) {
+    const page = fs.readFileSync(path.join(ROOT, pageName), 'utf8');
+    assert.ok(page.includes('sw-update.js?v=13'), pageName + ' must load the automatic update coordinator');
+  }
+});
+
 test('changed governance scripts use fresh asset versions and a new service-worker cache release', () => {
   const developer = fs.readFileSync(path.join(ROOT, 'developer.html'), 'utf8');
   const superAdmin = fs.readFileSync(path.join(ROOT, 'super-admin.html'), 'utf8');
@@ -809,7 +826,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v391'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v392'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
@@ -892,7 +909,7 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
   assert.match(migration, /image\/jpeg/i);
   assert.doesNotMatch(migration, /video\//i);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'slfa-app-v391'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v392'/);
   assert.ok(sw.includes('"./premium-media.js?v=11"'));
   assert.ok(sw.includes('"./premium-media.css?v=5"'));
 });
@@ -937,5 +954,5 @@ test('shared action-button system is loaded and cached on every app page', () =>
   assert.match(css, /aria-selected="true"/);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('"./slfa-modern-ui.css?v=3"'));
-  assert.match(sw, /const CACHE = 'slfa-app-v391'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v392'/);
 });

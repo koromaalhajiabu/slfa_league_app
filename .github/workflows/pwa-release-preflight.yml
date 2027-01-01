@@ -37,8 +37,9 @@ jobs:
           const appConfig = fs.readFileSync('config.js','utf8');
           const cache = (sw.match(/const CACHE\s*=\s*['"]([^'"]+)['"]/) || [])[1];
           if (!cache || cache !== release.service_worker) errors.push('release.json does not match the service-worker cache version.');
-          if (!sw.includes('KLT_SKIP_WAITING')) errors.push('Missing explicit user-approval message handler.');
-          if (/return\s+self\.skipWaiting\s*\(/.test(sw)) errors.push('Automatic worker activation is not allowed.');
+          if (!sw.includes('KLT_SKIP_WAITING')) errors.push('Missing compatibility handler for previously waiting workers.');
+          if (!/cache\.addAll\(SHELL\)[\s\S]*?self\.skipWaiting\(\)/.test(sw)) errors.push('New workers must activate automatically after app-shell assets are cached.');
+          if (release.update_policy !== 'automatic-after-precache') errors.push('Release policy must enable automatic updates after precaching.');
           const base = new URL('https://example.test/slfa_league_app/');
           const scope = new URL(manifest.scope || './',base);
           const start = new URL(manifest.start_url || './',base);
@@ -53,7 +54,7 @@ jobs:
               if (bytes.readUInt32BE(16) !== declared[0] || bytes.readUInt32BE(20) !== declared[1]) errors.push('Incorrect dimensions: '+iconPath);
             }
           }
-          if (!updater.includes('if (applyRequested) location.reload()') || !updater.includes('Update now') || !updater.includes('Later')) errors.push('SLFA update coordinator must reload only after user approval.');
+          if (!updater.includes("navigator.serviceWorker.addEventListener('controllerchange'") || !updater.includes('window.location.reload()') || updater.includes('Update now') || updater.includes('window.confirm')) errors.push('SLFA update coordinator must refresh controlled pages automatically without manual prompts.');
           if (!/sw-update\.js\?v=\d+/.test(html)) errors.push('index.html does not load the staged update coordinator.');
           if (!html.includes('slfa-modern-ui.css?v=3') || !sw.includes('"./slfa-modern-ui.css?v=3"') || uiCss.length < 10000) errors.push('The unified SLFA interface stylesheet must be linked and precached.');
           if (!uiCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Mobile action buttons must use a parallel two-column layout.');
