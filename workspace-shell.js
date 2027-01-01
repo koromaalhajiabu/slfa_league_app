@@ -6,7 +6,7 @@
 
   var role = String(body.getAttribute('data-portal') || '').toUpperCase();
   var isLeagueAdmin = role === 'LEAGUE_ADMIN';
-  var isDeveloper = role === 'DEVELOPER';
+  var isDeveloper = body.getAttribute('data-portal') === 'DEVELOPER';
   var workspace = document.getElementById(isLeagueAdmin ? 'laApp' : 'portalArea');
   if (!workspace) return;
 
