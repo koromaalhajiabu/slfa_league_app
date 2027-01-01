@@ -288,15 +288,15 @@ test('supporter-first home screen and quick standings preview are present', () =
   const css = fs.readFileSync(path.join(ROOT, 'home-dashboard.css'), 'utf8');
   assert.ok(home.indexOf('id="slfaSupporterDashboard"') < home.indexOf('aria-label="Featured match"'),
     'Followed clubs and players should appear before the featured match on the home screen');
-  assert.match(home, /data-slfa-open-tab="teams"/);
-  assert.match(home, /data-slfa-open-tab="players"/);
+  assert.match(home, /data-home-tab="teams"/);
+  assert.match(home, /data-home-tab="players"/);
   assert.match(home, /id="slfaQuickStandings"/);
-  assert.match(home, /data-slfa-open-table/);
+  assert.doesNotMatch(home, /data-slfa-open-table|View full official table/);
   assert.match(home, /db\.from\('league_standings'\)/);
   assert.match(home, /db\.rpc\('season_table'/);
   assert.match(home, /slice\(0,chosen\?5:3\)/);
   assert.match(css, /\.slfa-home-quick-table/);
-  assert.match(css, /\.slfa-supporter-actions/);
+  assert.doesNotMatch(css, /\.slfa-supporter-actions|\.slfa-home-quick-actions/);
 });
 
 test('Match Centre includes a swipeable seven-day date strip', () => {
@@ -895,4 +895,38 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
   assert.match(sw, /const CACHE = 'slfa-app-v389'/);
   assert.ok(sw.includes('"./premium-media.js?v=11"'));
   assert.ok(sw.includes('"./premium-media.css?v=5"'));
+});
+
+
+test('home screen has one destination per discovery, reminder and standings action', () => {
+  const home = fs.readFileSync(path.join(ROOT, 'home-dashboard.js'), 'utf8');
+  const supporter = home.slice(home.indexOf('function renderSupporterDashboard'), home.indexOf('function exportCalendar'));
+  assert.match(home, /data-home-tab="teams"/);
+  assert.match(home, /data-home-tab="players"/);
+  assert.doesNotMatch(supporter, /data-slfa-open-tab|data-slfa-remind|slfa-supporter-actions/);
+  assert.match(home, /data-slfa-remind/);
+  assert.doesNotMatch(home, /data-slfa-open-table|View full official table/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), /data-tab="table"/);
+});
+
+test('shared action-button system is loaded and cached on every app page', () => {
+  const pages = [
+    'index.html','audit-trail.html','developer.html','disciplinary.html','help.html',
+    'league-admin.html','match-data-operator.html','media.html','my-data.html',
+    'privacy.html','referee.html','reset-password.html','super-admin.html','team-official.html'
+  ];
+  for (const pageName of pages) {
+    const page = fs.readFileSync(path.join(ROOT, pageName), 'utf8');
+    assert.match(page, /slfa-modern-ui\\.css\\?v=2/, pageName + ' must load the refined shared controls');
+  }
+  const css = fs.readFileSync(path.join(ROOT, 'slfa-modern-ui.css'), 'utf8');
+  assert.match(css, /SLFA unified action buttons/);
+  assert.match(css, /button\\.primary/);
+  assert.match(css, /button\\.danger/);
+  assert.match(css, /button:focus-visible/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(css, /aria-selected="true"/);
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(sw.includes('"./slfa-modern-ui.css?v=2"'));
+  assert.match(sw, /const CACHE = 'slfa-app-v390'/);
 });

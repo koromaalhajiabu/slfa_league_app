@@ -549,3 +549,192 @@ html[data-theme="light"] .slfa-workspace-nav { color: var(--slfa-ui-text) !impor
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
+
+
+/* SLFA unified action buttons — 2027 refinement.
+   One hierarchy: solid primary, outlined secondary, text ghost, and red destructive.
+   Competition tabs and specialist filter/card controls retain their own interaction layouts. */
+:root{
+  --slfa-action-primary:#0878c5;
+  --slfa-action-primary-hover:#0663a4;
+  --slfa-action-text:#eaf3fa;
+  --slfa-action-muted:#b8c9d8;
+  --slfa-action-surface:rgba(14,43,65,.74);
+  --slfa-action-border:rgba(132,170,201,.36);
+  --slfa-action-nav:rgba(7,27,46,.92);
+  --slfa-action-focus:#75c6ff;
+}
+:root[data-theme="light"]{
+  --slfa-action-text:#203447;
+  --slfa-action-muted:#64788a;
+  --slfa-action-surface:#ffffff;
+  --slfa-action-border:rgba(54,83,109,.25);
+  --slfa-action-nav:rgba(239,246,251,.96);
+  --slfa-action-focus:#0878c5;
+}
+html body button:not([role="tab"]):not(.tabs button):not(.leagueSwitch button):not(.season-switch button):not(.slfa-mc-day):not(.slfa-mc-filter):not(.fav):not(.pd-favourite-toggle):not(.pd-compare-toggle):not(.slfa-lp-league-card):not(.slfa-lp-club):not(.slfa-lp-club-link):not(.slfa-lp-player-card):not(.slfa-home-shortcut):not(.alert-dialog-close),
+html body .btnlink,
+html body .install-btn,
+html body a.back,
+html body input[type="submit"],
+html body input[type="button"]{
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:42px;
+  padding:9px 15px;
+  border:1px solid var(--slfa-action-border);
+  border-radius:11px;
+  background:var(--slfa-action-surface);
+  color:var(--slfa-action-text);
+  font-family:inherit;
+  font-size:13px;
+  font-weight:700;
+  line-height:1.2;
+  letter-spacing:0;
+  text-align:center;
+  text-decoration:none;
+  white-space:normal;
+  box-shadow:0 1px 2px rgba(0,0,0,.10);
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+html body button:not([role="tab"]):not(.tabs button):not(.leagueSwitch button):not(.season-switch button):not(.slfa-mc-day):not(.slfa-mc-filter):not(.fav):not(.pd-favourite-toggle):not(.pd-compare-toggle):not(.slfa-lp-league-card):not(.slfa-lp-club):not(.slfa-lp-club-link):not(.slfa-lp-player-card):not(.slfa-home-shortcut):not(.alert-dialog-close):hover:not(:disabled),
+html body .btnlink:hover,
+html body a.back:hover{
+  border-color:var(--slfa-action-primary);
+  background:var(--slfa-action-surface);
+  box-shadow:0 3px 10px rgba(0,0,0,.12);
+}
+html body button:not([role="tab"]):not(.tabs button):not(.leagueSwitch button):not(.season-switch button):not(.slfa-mc-day):not(.slfa-mc-filter):not(.fav):not(.pd-favourite-toggle):not(.pd-compare-toggle):not(.slfa-lp-league-card):not(.slfa-lp-club):not(.slfa-lp-club-link):not(.slfa-lp-player-card):not(.slfa-home-shortcut):not(.alert-dialog-close):active{
+  transform:scale(.985);
+}
+html body button.primary,
+html body .btns button.primary,
+html body .install-btn{
+  border:1px solid var(--slfa-action-primary);
+  background:var(--slfa-action-primary);
+  color:#ffffff;
+  box-shadow:0 5px 14px -8px rgba(8,120,197,.8);
+}
+html body button.primary:hover:not(:disabled),
+html body .btns button.primary:hover:not(:disabled),
+html body .install-btn:hover:not(:disabled){
+  border-color:var(--slfa-action-primary-hover);
+  background:var(--slfa-action-primary-hover);
+  color:#fff;
+}
+html body button.secondary,
+html body button:not([role="tab"]):not(.tabs button):not(.leagueSwitch button):not(.season-switch button):not(.slfa-mc-day):not(.slfa-mc-filter):not(.fav):not(.pd-favourite-toggle):not(.pd-compare-toggle):not(.slfa-lp-league-card):not(.slfa-lp-club):not(.slfa-lp-club-link):not(.slfa-lp-player-card):not(.slfa-home-shortcut):not(.alert-dialog-close):not(.primary):not(.danger):not(.ghost):not(.small){
+  color:var(--slfa-action-text);
+  border-color:var(--slfa-action-border);
+}
+html body button.danger{
+  color:#ff8c94;
+  border-color:rgba(238,104,116,.58);
+  background:rgba(152,35,48,.10);
+  box-shadow:none;
+}
+html body button.danger:hover:not(:disabled){
+  background:rgba(152,35,48,.20);
+  border-color:#e66c78;
+}
+html body button.ghost{
+  background:transparent;
+  border-color:transparent;
+  color:var(--slfa-action-primary);
+  box-shadow:none;
+}
+html body button.small{
+  min-height:36px;
+  padding:7px 11px;
+  border-radius:9px;
+  font-size:12px;
+}
+html body button:focus-visible,
+html body .btnlink:focus-visible,
+html body .install-btn:focus-visible,
+html body a.back:focus-visible,
+html body input[type="submit"]:focus-visible,
+html body input[type="button"]:focus-visible{
+  outline:3px solid var(--slfa-action-focus);
+  outline-offset:2px;
+}
+html body button:disabled,
+html body button[aria-disabled="true"],
+html body .install-btn:disabled{
+  opacity:.48;
+  cursor:not-allowed;
+  box-shadow:none;
+  transform:none;
+}
+html body button[aria-pressed="true"]:not([role="tab"]):not(.slfa-mc-day):not(.slfa-mc-filter):not(.fav):not(.pd-favourite-toggle):not(.pd-compare-toggle){
+  border-color:var(--slfa-action-primary);
+  background:rgba(8,120,197,.14);
+  color:var(--slfa-action-primary);
+}
+html body .tabs{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  max-width:100%;
+  padding:6px;
+  border:1px solid var(--slfa-action-border);
+  border-radius:14px;
+  background:var(--slfa-action-nav);
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
+}
+html body .tabs button[role="tab"]{
+  flex:0 0 auto;
+  min-height:39px;
+  padding:0 14px;
+  border:1px solid transparent;
+  border-radius:9px;
+  background:transparent;
+  color:var(--slfa-action-muted);
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+  box-shadow:none;
+}
+html body .tabs button[role="tab"][aria-selected="true"]{
+  border-color:var(--slfa-action-primary);
+  background:var(--slfa-action-primary);
+  color:#fff;
+  box-shadow:0 4px 11px -6px rgba(8,120,197,.8);
+}
+html body .leagueSwitch .chip,
+html body .season-switch button,
+html body .slfa-mc-filter,
+html body .slfa-mc-day{
+  border-radius:9px;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease;
+}
+html body .leagueSwitch .chip.on,
+html body .season-switch button.active,
+html body .slfa-mc-filter.active,
+html body .slfa-mc-day.active{
+  border-color:var(--slfa-action-primary);
+  background:rgba(8,120,197,.16);
+  color:var(--slfa-action-primary);
+}
+html body .btns{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:9px;
+}
+@media(max-width:520px){
+  html body .tabs{gap:4px;padding:5px}
+  html body .tabs button[role="tab"]{min-height:38px;padding:0 11px;font-size:11px}
+  html body .btns{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  html body button,html body .btnlink,html body .install-btn,html body a.back{transition:none}
+}

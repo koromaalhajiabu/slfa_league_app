@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2027.01.01.3",
+  "release_version": "2027.01.01.4",
   "release_date": "2027-01-01",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v389",
+  "service_worker": "slfa-app-v390",
   "update_policy": "user-approved",
-  "release_notes": "Adds Football Visibility & Talent Spotlight: shareable player spotlights, club and competition stories, compressed mobile-friendly photography, text-first match reports and external click-to-open video links. New media uploads are optimized JPEG images only; existing competition data, role boundaries, FIFA Connect separation and user-approved PWA updates remain intact.",
+  "release_notes": "Refines the shared SLFA action-button system, improves accessible states and tab navigation, and removes repeated home-screen shortcuts for club/player discovery, fixture reminders and Table navigation without removing their underlying features.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [
