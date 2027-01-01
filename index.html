@@ -892,7 +892,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
     document.addEventListener('visibilitychange', tryLoad);
   }
   afterFirstPaint(function () {
-    idle(function () { loadScript('home JS version').catch(function () {}); }, 1400, 450);
+    idle(function () { loadScript('home-dashboard.js?v=13').catch(function () {}); }, 1400, 450);
     idle(warmSectionResources, 5000, 2400);
     scheduleCosmicTheme();
   });
