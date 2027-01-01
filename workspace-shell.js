@@ -319,7 +319,7 @@
     function setCurrent(item, clickedLink) {
       currentItem = item;
       currentLabel = item ? item.label : '';
-      hint.textContent = currentLabel ? labels.current + ': ' + currentLabel : labels.hint;
+      hint.textContent = currentLabel ? labels.current + ': ' + currentLabel + ' · Ctrl+K' : labels.shortcut;
       Object.keys(linkById).forEach(function (id) {
         linkById[id].removeAttribute('aria-current');
         linkById[id].classList.remove('is-current');
