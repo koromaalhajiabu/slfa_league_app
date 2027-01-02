@@ -4,9 +4,11 @@
   var body = document.body;
   if (!body || !body.hasAttribute('data-portal')) return;
 
-  var role = String(body.getAttribute('data-portal') || '').toUpperCase();
-  var isLeagueAdmin = role === 'LEAGUE_ADMIN';
-  var isDeveloper = body.getAttribute('data-portal') === 'DEVELOPER';
+  var rawRole = String(body.getAttribute('data-portal') || '').toUpperCase();
+  // Legacy LEAGUE_ADMIN pages are mapped to the single Super Admin authority.
+  var role = rawRole === 'LEAGUE_ADMIN' ? 'SUPER_ADMIN' : rawRole;
+  var isLeagueAdmin = rawRole === 'LEAGUE_ADMIN';
+  var isDeveloper = role === 'DEVELOPER';
   var workspace = document.getElementById(isLeagueAdmin ? 'laApp' : 'portalArea');
   if (!workspace) return;
 
@@ -103,8 +105,7 @@
   function roleTitle() {
     var names = {
       DEVELOPER: 'Technical Director',
-      SUPER_ADMIN: 'Super Admin',
-      LEAGUE_ADMIN: 'League Administrator',
+      SUPER_ADMIN: 'Super Admin / League Administrator',
       REFEREE: 'Referee / Match Commissioner',
       MATCH_DATA_OPERATOR: 'Match Data Operator',
       TEAM_OFFICIAL: 'Team Official',
@@ -117,8 +118,7 @@
   function priorityPatterns() {
     var patterns = {
       DEVELOPER: [/platform overview/i, /production reliability|security/i, /whole application/i, /appoint the super admin/i, /super admin appointment/i, /audit trail/i],
-      SUPER_ADMIN: [/super admin command centre/i, /fixture planner/i, /match officials management/i, /club registration applications/i, /news awaiting approval/i, /pending invitations/i, /submitted team sheets/i, /match commissioner reports/i, /competition reports/i],
-      LEAGUE_ADMIN: [/fixture scheduling/i, /scheduled fixtures/i, /match-day operations oversight/i, /submitted team sheets/i, /match commissioner reports/i, /club registration/i, /disciplinary case referrals/i, /case register/i, /competition information/i, /league table and results/i],
+      SUPER_ADMIN: [/super admin command centre|league authority command centre/i, /fixture planner/i, /match officials management/i, /club registration applications/i, /news awaiting approval/i, /pending invitations/i, /submitted team sheets/i, /match commissioner reports/i, /competition reports/i, /fixture scheduling/i, /scheduled fixtures/i, /match-day operations oversight/i, /disciplinary case referrals/i, /case register/i, /competition information/i, /league table and results/i],
       REFEREE: [/my matches/i, /events so far/i, /man of the match/i],
       TEAM_OFFICIAL: [/club workspace/i, /my team-sheet submissions/i, /bench staff and team officials/i],
       MATCH_DATA_OPERATOR: [/my appointed fixtures/i, /event timeline/i, /record a live event/i],
