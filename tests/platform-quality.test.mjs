@@ -351,7 +351,7 @@ test('Super Admin and League Administrator are one role, route and authority', (
   const legacy = fs.readFileSync(path.join(ROOT, 'league-admin.html'), 'utf8');
   const operations = fs.readFileSync(path.join(ROOT, 'competition-operations.js'), 'utf8');
   assert.match(portal, /LEAGUE_ADMIN:'super-admin\.html'/);
-  assert.match(portal, /=== 'LEAGUE_ADMIN'\?'SUPER_ADMIN'/);
+  assert.ok(portal.includes("==='LEAGUE_ADMIN'?'SUPER_ADMIN'"));
   assert.match(portal, /Super Admin \/ League Administrator/);
   assert.match(shell, /rawRole === 'LEAGUE_ADMIN' \? 'SUPER_ADMIN' : rawRole/);
   assert.match(shell, /SUPER_ADMIN: 'Super Admin \/ League Administrator'/);
