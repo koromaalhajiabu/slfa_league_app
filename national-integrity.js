@@ -15,7 +15,7 @@
       userId=u.data.user.id;
       return db.from('user_profiles').select('system_role,status').eq('id',userId).maybeSingle();
     }).then(function(r){
-      if(r.error||!r.data||String(r.data.system_role).toUpperCase()!=='SUPER_ADMIN'||String(r.data.status).toLowerCase()!=='active')throw new Error('This workspace is restricted to active Super Admin accounts.');
+      if(r.error||!r.data||['SUPER_ADMIN','LEAGUE_ADMIN'].indexOf(String(r.data.system_role).toUpperCase())<0||String(r.data.status).toLowerCase()!=='active')throw new Error('This workspace is restricted to active Super Admin accounts.');
     });
   }
   function alertKey(prefix,parts){return prefix+':'+parts.map(function(x){return String(x==null?'':x);}).join(':');}
