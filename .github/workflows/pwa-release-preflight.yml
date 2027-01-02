@@ -43,6 +43,12 @@ jobs:
           const legacyLeagueAdmin = fs.readFileSync('league-admin.html','utf8');
           const superAdminPage = fs.readFileSync('super-admin.html','utf8');
           const privateRefereeInbox = fs.readFileSync('super-admin-referee-match-records.js','utf8');
+          const publicationsAdmin = fs.readFileSync('publications-admin.js','utf8');
+          const playerImport = fs.readFileSync('player-import.js','utf8');
+          const nationalIntegrity = fs.readFileSync('national-integrity.js','utf8');
+          const auditTrail = fs.readFileSync('audit-trail.js','utf8');
+          const mediaPage = fs.readFileSync('media.html','utf8');
+          const auditPage = fs.readFileSync('audit-trail.html','utf8');
           const competitionOperations = fs.readFileSync('competition-operations.js','utf8');
           const operationalPriorities = fs.readFileSync('match-ops-notifications.js','utf8');
           const matchdayNotifications = fs.readFileSync('supabase/migrations/2026-11-26-matchday-command-compliance-notifications.sql','utf8');
@@ -78,6 +84,10 @@ jobs:
           if (!html.includes("role === 'SUPER_ADMIN' ? 'Super Admin / League Administrator'")) errors.push('The public account menu must display the combined authority label.');
           if (superAdminPage.includes('league-admin-super.js')) errors.push('The combined Super Admin portal must not load the retired separate League Administrator assignment interface.');
           if (!superAdminPage.includes('super-admin-referee-match-records.js?v=6') || !privateRefereeInbox.includes("roleLabel.indexOf('SUPER ADMIN') >= 0")) errors.push('The private referee records inbox must remain compatible with the combined authority label.');
+          if (!publicationsAdmin.includes("if (role === 'LEAGUE_ADMIN') role = 'SUPER_ADMIN'") || !superAdminPage.includes('publications-admin.js?v=53') || !mediaPage.includes('publications-admin.js?v=53')) errors.push('Legacy authority accounts must retain publication management and review access.');
+          if (!playerImport.includes("'SUPER_ADMIN','LEAGUE_ADMIN'") || !superAdminPage.includes('player-import.js?v=6')) errors.push('Legacy authority accounts must retain player portrait upload access.');
+          if (!nationalIntegrity.includes("'SUPER_ADMIN','LEAGUE_ADMIN'") || !superAdminPage.includes('national-integrity.js?v=3')) errors.push('Legacy authority accounts must retain national integrity access.');
+          if (!auditTrail.includes("'DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN'") || !auditPage.includes('audit-trail.js?v=4')) errors.push('Legacy authority accounts must retain the same audit access as the Super Admin.');
           if (!adminJs.includes('Super Admin / League Administrator Command Centre') || adminJs.includes('<option value="LEAGUE_ADMIN">League Administrator</option>')) errors.push('Staff UI must not present two separate league authority roles.');
           if (!legacyLeagueAdmin.includes("location.replace('super-admin.html')") || legacyLeagueAdmin.includes('league-admin.js')) errors.push('Legacy League Administrator URL must redirect to the single authority portal.');
           if (!competitionOperations.includes('hasLeagueAuthority')) errors.push('The matchday command centre must recognise the combined league authority title.');
