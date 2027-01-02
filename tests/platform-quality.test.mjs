@@ -256,8 +256,9 @@ test('Krio translations load across public and all staff portals', () => {
   }
 
   const leagueAdmin = fs.readFileSync(path.join(ROOT, 'league-admin.html'), 'utf8');
-  assert.ok(/i18n\.js\?v=\d+/.test(leagueAdmin) && leagueAdmin.indexOf('i18n.js') < leagueAdmin.indexOf('league-admin.js'),
-    'League Administrator must load translations before its dynamic interface');
+  assert.ok(leagueAdmin.includes('super-admin.html'), 'Legacy League Administrator bookmarks must redirect to the single authority workspace.');
+  assert.ok(/i18n\.js\?v=\d+/.test(leagueAdmin), 'Legacy redirect page must retain the shared language dictionary.');
+  assert.doesNotMatch(leagueAdmin, /league-admin\.js/, 'Legacy page must not render a second League Administrator application.');
 
   const dictionary = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
   for (const phrase of [
@@ -343,10 +344,29 @@ test('staff workspaces avoid duplicate Developer navigation and duplicate return
   assert.match(shell, /document\.querySelector\('\.portal-head \.back'\)/);
 });
 
+test('Super Admin and League Administrator are one role, route and authority', () => {
+  const portal = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
+  const shell = fs.readFileSync(path.join(ROOT, 'workspace-shell.js'), 'utf8');
+  const admin = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+  const legacy = fs.readFileSync(path.join(ROOT, 'league-admin.html'), 'utf8');
+  const operations = fs.readFileSync(path.join(ROOT, 'competition-operations.js'), 'utf8');
+  assert.match(portal, /LEAGUE_ADMIN:'super-admin\.html'/);
+  assert.match(portal, /=== 'LEAGUE_ADMIN'\?'SUPER_ADMIN'/);
+  assert.match(portal, /Super Admin \/ League Administrator/);
+  assert.match(shell, /rawRole === 'LEAGUE_ADMIN' \? 'SUPER_ADMIN' : rawRole/);
+  assert.match(shell, /SUPER_ADMIN: 'Super Admin \/ League Administrator'/);
+  assert.doesNotMatch(shell, /LEAGUE_ADMIN:\s*\[/, 'Legacy League Administrator must not have a separate task-priority model.');
+  assert.doesNotMatch(admin, /<option value="LEAGUE_ADMIN">League Administrator<\/option>/, 'The staff invitation form must not offer a second league-authority role.');
+  assert.match(admin, /Super Admin \/ League Administrator Command Centre/);
+  assert.match(legacy, /location\.replace\('super-admin\.html'\)/);
+  assert.doesNotMatch(legacy, /league-admin\.js/, 'Legacy route must not run a second administrator application.');
+  assert.match(operations, /hasLeagueAuthority/);
+});
+
 test('staff workspaces render role-prioritised task dashboards without duplicating destinations', () => {
   const shell = fs.readFileSync(path.join(ROOT, 'workspace-shell.js'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'workspace-shell.css'), 'utf8');
-  for (const role of ['DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN','REFEREE','TEAM_OFFICIAL','MATCH_DATA_OPERATOR','MEDIA_OFFICER','DISCIPLINARY_OFFICER']) {
+  for (const role of ['DEVELOPER','SUPER_ADMIN','REFEREE','TEAM_OFFICIAL','MATCH_DATA_OPERATOR','MEDIA_OFFICER','DISCIPLINARY_OFFICER']) {
     assert.match(shell, new RegExp(role + ': \\['));
   }
   assert.match(shell, /mainDetails\.open = true/);
@@ -357,6 +377,23 @@ test('staff workspaces render role-prioritised task dashboards without duplicati
   assert.match(css, /\.slfa-workspace-task-card__description/);
   assert.match(css, /@media\(max-width:680px\)/);
   assert.match(shell, /item\.id \+ '\\|' \+ item\.label/);
+});
+
+test('operational priorities use one alert panel and the existing recipient/admin alert records', () => {
+  const priorities = fs.readFileSync(path.join(ROOT, 'match-ops-notifications.js'), 'utf8');
+  const migrations = fs.readFileSync(path.join(ROOT, 'supabase/migrations/2026-11-26-matchday-command-compliance-notifications.sql'), 'utf8');
+  assert.match(priorities, /ROOT_ID = 'slfaWorkPriorities'/);
+  assert.match(priorities, /Today’s priorities/);
+  assert.match(priorities, /list_match_ops_notifications_admin/);
+  assert.match(priorities, /eq\('recipient_user_id',uid\)/);
+  assert.match(priorities, /Overdue \/ urgent/);
+  assert.match(priorities, /Due soon/);
+  assert.match(priorities, /Needs review/);
+  assert.doesNotMatch(priorities, /ADMIN_ROOT_ID|slfaMatchOpsAdminNotifications|slfaMatchOpsNotifications/,
+    'Do not render two separate personal and administrator alert panels.');
+  for (const kind of ['TEAM_SHEET_DUE','TEAM_SHEET_RETURNED','REFEREE_REPORT_OVERDUE','REFEREE_REPORT_RETURNED','COMMISSIONER_REPORT_OVERDUE','TEAM_SHEET_REVIEW','REFEREE_REPORT_REVIEW','RESULT_DISCREPANCY']) {
+    assert.ok(migrations.includes(kind), 'Missing existing scheduled operational alert: ' + kind);
+  }
 });
 
 test('staff navigation is searchable, grouped and includes Developer accordion tools', () => {
@@ -911,7 +948,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v403'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v404'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
@@ -1006,7 +1043,7 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
   assert.match(migration, /image\/jpeg/i);
   assert.doesNotMatch(migration, /video\//i);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'slfa-app-v403'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v404'/);
   assert.ok(sw.includes('"./premium-media.js?v=11"'));
   assert.ok(sw.includes('"./premium-media.css?v=5"'));
 });
@@ -1051,7 +1088,7 @@ test('shared action-button system is loaded and cached on every app page', () =>
   assert.match(css, /aria-selected="true"/);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('"./slfa-modern-ui.css?v=8"'));
-  assert.match(sw, /const CACHE = 'slfa-app-v403'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v404'/);
 });
 
 test('public polls use cryptographic browser keys and validate them in the database', () => {
@@ -1080,11 +1117,11 @@ test('poll security asset and database migration are included in the automatic p
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'release.json'), 'utf8'));
-  assert.ok(sw.includes("const CACHE = 'slfa-app-v403'"));
+  assert.ok(sw.includes("const CACHE = 'slfa-app-v404'"));
   assert.ok(sw.includes('"./polls-public.js?v=2"'));
   assert.ok(index.includes('polls-public.js?v=2'));
-  assert.equal(release.release_version, '2027.01.02.01');
-  assert.equal(release.service_worker, 'slfa-app-v403');
+  assert.equal(release.release_version, '2027.01.02.02');
+  assert.equal(release.service_worker, 'slfa-app-v404');
 });
 
 test('RLS overlap consolidation migration retains separate anon and authenticated policies', () => {
