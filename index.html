@@ -678,7 +678,7 @@ body{background:radial-gradient(ellipse at 78% 0%,rgba(19,120,201,.16),transpare
           $('signedOut').classList.add('hidden');
           $('signedIn').classList.remove('hidden');
           $('whoName').textContent = p.full_name || p.email;
-          $('whoRole').textContent = role.replace(/_/g, ' ');
+          $('whoRole').textContent = role === 'SUPER_ADMIN' ? 'Super Admin / League Administrator' : role.replace(/_/g, ' ');
           $('openPortal').hidden = !page;
           if (!page) $('authStatus').textContent = 'Your role does not have a portal yet. Ask the Technical Director.';
         });
