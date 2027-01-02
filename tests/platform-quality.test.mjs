@@ -900,7 +900,7 @@ test('Developer reliability panel links the backup workflow without claiming tha
 
 test('Audit Trail front-end access matches the database Developer and Super Admin allowlist', () => {
   const audit = fs.readFileSync(path.join(ROOT, 'audit-trail.js'), 'utf8');
-  assert.match(audit, /\['DEVELOPER','SUPER_ADMIN'\]\.indexOf\(role\)<0/);
+  assert.match(audit, /\['DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN'\]\.indexOf\(role\)<0/);
   assert.doesNotMatch(audit, /\['DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN'\]/);
 });
 
@@ -967,7 +967,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('admin.js?v=52'));
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
-  assert.ok(auditPage.includes('audit-trail.js?v=3'));
+  assert.ok(auditPage.includes('audit-trail.js?v=4'));
   assert.match(sw, /const CACHE = 'slfa-app-v405'/);
 });
 
