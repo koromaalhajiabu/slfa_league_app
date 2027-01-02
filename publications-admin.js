@@ -57,6 +57,7 @@
   function mount() {
     if (mounted || !activeProfile || !root.isConnected) return;
     var role = String(activeProfile.system_role || '').toUpperCase();
+    if (role === 'LEAGUE_ADMIN') role = 'SUPER_ADMIN';
     if (['MEDIA_OFFICER','SUPER_ADMIN'].indexOf(role) === -1) return;
     reviewer = role === 'SUPER_ADMIN';
     panel = document.createElement('section');
