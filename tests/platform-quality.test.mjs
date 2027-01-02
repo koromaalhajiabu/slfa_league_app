@@ -348,12 +348,15 @@ test('Super Admin and League Administrator are one role, route and authority', (
   const portal = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
   const publicHome = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const superAdminPage = fs.readFileSync(path.join(ROOT, 'super-admin.html'), 'utf8');
+  const privateRefereeInbox = fs.readFileSync(path.join(ROOT, 'super-admin-referee-match-records.js'), 'utf8');
   const shell = fs.readFileSync(path.join(ROOT, 'workspace-shell.js'), 'utf8');
   const admin = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
   const legacy = fs.readFileSync(path.join(ROOT, 'league-admin.html'), 'utf8');
   const operations = fs.readFileSync(path.join(ROOT, 'competition-operations.js'), 'utf8');
   assert.match(portal, /LEAGUE_ADMIN:'super-admin\.html'/);
   assert.match(publicHome, /LEAGUE_ADMIN: 'super-admin\.html'/);
+  assert.ok(publicHome.includes("role === 'SUPER_ADMIN' ? 'Super Admin / League Administrator'"), 'Public account menu must use the combined authority label.');
+  assert.ok(privateRefereeInbox.includes("roleLabel.indexOf('SUPER ADMIN') >= 0") && privateRefereeInbox.includes("roleLabel.indexOf('LEAGUE ADMIN') >= 0"), 'Private referee records must remain visible to the combined authority label.');
   assert.doesNotMatch(superAdminPage, /league-admin-super\.js/, 'The combined authority portal must not load obsolete competition-based League Administrator assignments.');
   assert.ok(portal.includes("==='LEAGUE_ADMIN'?'SUPER_ADMIN'"));
   assert.match(portal, /Super Admin \/ League Administrator/);
