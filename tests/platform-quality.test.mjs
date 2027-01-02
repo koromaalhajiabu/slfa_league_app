@@ -375,7 +375,7 @@ test('Super Admin and League Administrator are one role, route and authority', (
   assert.doesNotMatch(legacy, /league-admin\.js/, 'Legacy route must not run a second administrator application.');
   assert.match(operations, /hasLeagueAuthority/);
   assert.match(publications, /if \(role === 'LEAGUE_ADMIN'\) role = 'SUPER_ADMIN'/, 'Legacy League Administrator must retain publication-review privileges.');
-  assert.match(playerImport, /'SUPER_ADMIN','LEAGUE_ADMIN'/, 'Legacy League Administrator must retain player portrait upload privileges.');
+  assert.ok(playerImport.includes("String(p.system_role).toUpperCase() !== 'SUPER_ADMIN'") && playerImport.includes("String(p.system_role).toUpperCase() !== 'LEAGUE_ADMIN'"), 'Legacy League Administrator must retain player portrait upload privileges.');
   assert.match(nationalIntegrity, /'SUPER_ADMIN','LEAGUE_ADMIN'/, 'Legacy League Administrator must retain national integrity privileges.');
   assert.match(audit, /'DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN'/, 'Legacy League Administrator must retain the same audit access as the Super Admin.');
   assert.ok(superAdminPage.includes('publications-admin.js?v=53') && superAdminPage.includes('player-import.js?v=6') && superAdminPage.includes('national-integrity.js?v=3'));
