@@ -349,6 +349,7 @@ test('staff workspaces render role-prioritised task dashboards without duplicati
   for (const role of ['DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN','REFEREE','TEAM_OFFICIAL','MATCH_DATA_OPERATOR','MEDIA_OFFICER','DISCIPLINARY_OFFICER']) {
     assert.match(shell, new RegExp(role + ': \\['));
   }
+  assert.match(shell, /mainDetails\.open = true/);
   for (const token of ['function roleTitle()', 'function roleTaskOrder(items)', 'function taskDescription(label)', 'slfa-workspace-task-card', 'slfa-workspace-task-card__badge', 'labels.workIntro']) {
     assert.ok(shell.includes(token), 'Missing task dashboard behaviour: ' + token);
   }
