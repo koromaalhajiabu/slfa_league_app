@@ -1,13 +1,13 @@
 {
   "platform": "slfa-league-app",
   "display_name": "The SLFA League App",
-  "release_version": "2027.01.02.01",
+  "release_version": "2027.01.02.02",
   "release_date": "2027-01-02",
   "release_channel": "main",
   "release_status": "tracked",
-  "service_worker": "slfa-app-v403",
+  "service_worker": "slfa-app-v404",
   "update_policy": "automatic-after-precache",
-  "release_notes": "Introduces role-specific task dashboards for staff workspaces. Existing authorised tools are prioritised into action cards with clear descriptions, a recommended first task and simplified mobile layouts; no data or permissions changed.",
+  "release_notes": "Unifies Super Admin and League Administrator into one league authority workspace; legacy League Administrator URLs redirect to it. Consolidates scheduled match-operation alerts into one Today’s Priorities panel with personal and staff-wide overdue, due-soon and review counts. No database permissions or records changed.",
   "known_good_branch": "known-good/pre-release-2026-12-15",
   "known_good_commit": "8f6df89bb250cccc51d46df249679cb7df0b63c9",
   "entry_points": [
