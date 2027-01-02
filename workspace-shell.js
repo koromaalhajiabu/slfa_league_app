@@ -14,7 +14,10 @@
   var lastSignature = '';
   var textLabels = {
     en: {
-      navigation: 'Workspace navigation', hint: 'Find a tool or section', current: 'Viewing',
+      navigation: 'My work', hint: 'Your role-based task centre', current: 'Viewing',
+      workIntro: 'Choose a task to continue. Each card opens the existing workspace section.',
+      roleSuffix: 'workspace', taskAreas: 'task areas', startHere: 'START HERE', openTask: 'Open section',
+      search: 'Find a task', searchPlaceholder: 'Try “schedule game”, “invite staff” or “player transfer”…',
       search: 'Search this workspace', searchPlaceholder: 'Search sections, tasks or tools…',
       noResults: 'No matching sections. Try a shorter search.',
       resultOne: '1 section found', resultMany: 'sections found', shortcut: 'Press Ctrl+K or / to search',
@@ -24,7 +27,10 @@
       backToDashboard: 'Back to League Centre'
     },
     fr: {
-      navigation: 'Navigation de l’espace', hint: 'Rechercher une rubrique', current: 'Affichage',
+      navigation: 'Mon travail', hint: 'Votre espace de tâches', current: 'Affichage',
+      workIntro: 'Choisissez une tâche. Chaque carte ouvre la rubrique existante.',
+      roleSuffix: 'espace', taskAreas: 'zones de travail', startHere: 'COMMENCER ICI', openTask: 'Ouvrir',
+      search: 'Trouver une tâche', searchPlaceholder: 'Rechercher une tâche ou un outil…',
       search: 'Rechercher dans cet espace', searchPlaceholder: 'Rechercher une rubrique ou un outil…',
       noResults: 'Aucune rubrique correspondante. Essayez une recherche plus courte.',
       resultOne: '1 rubrique trouvée', resultMany: 'rubriques trouvées', shortcut: 'Ctrl+K ou / pour rechercher',
@@ -34,7 +40,10 @@
       backToDashboard: 'Retour au centre des compétitions'
     },
     kri: {
-      navigation: 'Workspace navi-gation', hint: 'Find wan tool or seka', current: 'Yu de wok pan',
+      navigation: 'Mi wok dɛn', hint: 'Yu wok ples', current: 'Yu de wok pan',
+      workIntro: 'Chuz wan wok fɔ go pan. Ebri card go to di tool we don de.',
+      roleSuffix: 'workspace', taskAreas: 'wok seka dɛn', startHere: 'BIGIN YA', openTask: 'Opɛn',
+      search: 'Fayn wan wok', searchPlaceholder: 'Fayn wok or tul…',
       search: 'Find somtin insay dis workspace', searchPlaceholder: 'Find section or tool…',
       noResults: 'Nɔ seka fayn. Try small search.',
       resultOne: 'Wan seka fayn', resultMany: 'seka fayn', shortcut: 'Press Ctrl+K or / fɔ fayn',
@@ -44,7 +53,10 @@
       backToDashboard: 'Go bak to League Centre'
     },
     ar: {
-      navigation: 'التنقل داخل مساحة العمل', hint: 'ابحث عن أداة أو قسم', current: 'القسم الحالي',
+      navigation: 'مهامي', hint: 'مساحة المهام الخاصة بدورك', current: 'القسم الحالي',
+      workIntro: 'اختر مهمة للمتابعة. تفتح كل بطاقة القسم الحالي المرتبط بها.',
+      roleSuffix: 'مساحة العمل', taskAreas: 'مجالات العمل', startHere: 'ابدأ هنا', openTask: 'فتح القسم',
+      search: 'ابحث عن مهمة', searchPlaceholder: 'ابحث عن مهمة أو أداة…',
       search: 'ابحث داخل مساحة العمل', searchPlaceholder: 'ابحث عن الأقسام أو الأدوات…',
       noResults: 'لا توجد أقسام مطابقة. جرّب كلمات أقصر.',
       resultOne: 'تم العثور على قسم واحد', resultMany: 'أقسام تم العثور عليها', shortcut: 'اضغط Ctrl+K أو / للبحث',
@@ -88,6 +100,68 @@
     return 'other';
   }
 
+  function roleTitle() {
+    var names = {
+      DEVELOPER: 'Technical Director',
+      SUPER_ADMIN: 'Super Admin',
+      LEAGUE_ADMIN: 'League Administrator',
+      REFEREE: 'Referee / Match Commissioner',
+      MATCH_DATA_OPERATOR: 'Match Data Operator',
+      TEAM_OFFICIAL: 'Team Official',
+      MEDIA_OFFICER: 'Media Officer',
+      DISCIPLINARY_OFFICER: 'Disciplinary Officer'
+    };
+    return names[role] || 'Staff';
+  }
+
+  function priorityPatterns() {
+    var patterns = {
+      DEVELOPER: [/platform overview/i, /production reliability|security/i, /whole application/i, /appoint the super admin/i, /super admin appointment/i, /audit trail/i],
+      SUPER_ADMIN: [/super admin command centre/i, /fixture planner/i, /match officials management/i, /club registration applications/i, /news awaiting approval/i, /pending invitations/i, /submitted team sheets/i, /match commissioner reports/i, /competition reports/i],
+      LEAGUE_ADMIN: [/fixture scheduling/i, /scheduled fixtures/i, /match-day operations oversight/i, /submitted team sheets/i, /match commissioner reports/i, /club registration/i, /disciplinary case referrals/i, /case register/i, /competition information/i, /league table and results/i],
+      REFEREE: [/my matches/i, /events so far/i, /man of the match/i],
+      TEAM_OFFICIAL: [/club workspace/i, /my team-sheet submissions/i, /bench staff and team officials/i],
+      MATCH_DATA_OPERATOR: [/my appointed fixtures/i, /event timeline/i, /record a live event/i],
+      MEDIA_OFFICER: [/football visibility studio/i, /professional match report/i, /my posts/i],
+      DISCIPLINARY_OFFICER: [/suspensions/i, /record a decision/i, /recent decisions/i, /rules/i]
+    };
+    return patterns[role] || [];
+  }
+
+  function priorityFor(item) {
+    var patterns = priorityPatterns();
+    for (var i = 0; i < patterns.length; i++) if (patterns[i].test(item.label)) return i;
+    return 100 + item.originalIndex;
+  }
+
+  function taskDescription(label) {
+    var value = String(label || '').toLowerCase();
+    if (/command centre|platform overview|dashboard|overview/.test(value)) return 'Check your workspace overview and identify the next operational priority.';
+    if (/reliability|security/.test(value)) return 'Review platform health, security signals and service reliability.';
+    if (/fixture planner|fixture scheduling|scheduled fixtures/.test(value)) return 'Create, review or update the published competition schedule.';
+    if (/appointed fixtures|my matches|my appointments/.test(value)) return 'Open your assigned matches and review the details before match day.';
+    if (/event timeline|events so far|record a live event/.test(value)) return 'Record, verify and follow match events using your assigned match.';
+    if (/match.day operations|match officials|commissioner reports/.test(value)) return 'Review match-day submissions, appointments and official reports.';
+    if (/team.sheet|team sheets|select players/.test(value)) return 'Prepare, submit or review the authorised team sheet.';
+    if (/club registration|participating clubs|club workspace/.test(value)) return 'Review club details, registrations and required information.';
+    if (/staff|invitation|account|role management|super admin appointment/.test(value)) return 'Manage authorised staff access and review invitation status.';
+    if (/news|media|visibility|professional match report|my posts|publication/.test(value)) return 'Prepare, review or publish authorised football content.';
+    if (/disciplin|suspension|record a decision|recent decisions|case register/.test(value)) return 'Review disciplinary matters and record decisions through the authorised workflow.';
+    if (/audit|report|download|export/.test(value)) return 'Review official records and generate the reports available to your role.';
+    if (/transfer|squad/.test(value)) return 'Review player movement requests and authorised squad updates.';
+    if (/cup|bracket/.test(value)) return 'Manage the knockout competition structure and tie progression.';
+    if (/rules|competition information|season|division/.test(value)) return 'Review competition information, rules and season settings.';
+    if (/man of the match/.test(value)) return 'Submit or review the match award using the official match record.';
+    if (/bench staff|team officials/.test(value)) return 'Maintain the authorised staff and bench details for your club.';
+    return 'Open this area to review its records and available actions.';
+  }
+
+  function roleTaskOrder(items) {
+    items.forEach(function (item, index) { item.originalIndex = index; item.priority = priorityFor(item); });
+    items.sort(function (a, b) { return a.priority - b.priority || a.originalIndex - b.originalIndex; });
+    return items;
+  }
+
   function itemSearchText(item, categoryLabel) {
     var label = String(item.label || '').toLowerCase();
     var aliases = '';
@@ -101,7 +175,7 @@
     if (/audit|report|download|export|integrity/.test(label)) aliases += ' audit logs report reports download downloads export exports security integrity history records ';
     if (/competition|league|season|division|cup|standings|rule/.test(label)) aliases += ' competition competitions league leagues season seasons division divisions cup cups table standings rules regulation regulations ';
     if (/overview|dashboard|command centre/.test(label)) aliases += ' dashboard overview summary metrics statistics status home ';
-    return (label + ' ' + String(categoryLabel || '').toLowerCase() + ' ' + aliases).replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+    return (label + ' ' + taskDescription(item.label) + ' ' + String(categoryLabel || '').toLowerCase() + ' ' + aliases).replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
   function isHiddenSection(node) {
@@ -220,6 +294,22 @@
     summary.appendChild(hint);
     mainDetails.appendChild(summary);
 
+    var hero = document.createElement('div');
+    hero.className = 'slfa-workspace-nav__hero';
+    var roleChip = document.createElement('span');
+    roleChip.className = 'slfa-workspace-nav__role';
+    roleChip.textContent = roleTitle() + ' ' + labels.roleSuffix;
+    var intro = document.createElement('p');
+    intro.className = 'slfa-workspace-nav__intro';
+    intro.textContent = labels.workIntro;
+    var taskSummary = document.createElement('span');
+    taskSummary.className = 'slfa-workspace-nav__task-total';
+    taskSummary.textContent = items.length + ' ' + labels.taskAreas;
+    hero.appendChild(roleChip);
+    hero.appendChild(intro);
+    hero.appendChild(taskSummary);
+    nav.appendChild(hero);
+
     var panel = document.createElement('div');
     panel.className = 'slfa-workspace-nav__panel';
 
@@ -288,8 +378,28 @@
       buckets[key].forEach(function (item) {
         var link = document.createElement('a');
         link.href = '#' + item.id;
-        link.textContent = item.label;
+        link.className = 'slfa-workspace-task-card';
         link.setAttribute('data-workspace-target', item.id);
+        link.setAttribute('aria-label', item.label + ' — ' + labels.openTask);
+        if (item.priority < 100 && item.priority === 0) {
+          link.classList.add('is-recommended');
+          var badge = document.createElement('span');
+          badge.className = 'slfa-workspace-task-card__badge';
+          badge.textContent = labels.startHere;
+          link.appendChild(badge);
+        }
+        var cardTitle = document.createElement('strong');
+        cardTitle.className = 'slfa-workspace-task-card__title';
+        cardTitle.textContent = item.label;
+        var cardDescription = document.createElement('span');
+        cardDescription.className = 'slfa-workspace-task-card__description';
+        cardDescription.textContent = taskDescription(item.label);
+        var cardAction = document.createElement('span');
+        cardAction.className = 'slfa-workspace-task-card__action';
+        cardAction.textContent = labels.openTask + ' →';
+        link.appendChild(cardTitle);
+        link.appendChild(cardDescription);
+        link.appendChild(cardAction);
         link.addEventListener('click', function () {
           if (item.kind === 'accordion') item.node.open = true;
           setCurrent(item, link);
