@@ -353,6 +353,12 @@ test('Super Admin and League Administrator are one role, route and authority', (
   const admin = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
   const legacy = fs.readFileSync(path.join(ROOT, 'league-admin.html'), 'utf8');
   const operations = fs.readFileSync(path.join(ROOT, 'competition-operations.js'), 'utf8');
+  const publications = fs.readFileSync(path.join(ROOT, 'publications-admin.js'), 'utf8');
+  const playerImport = fs.readFileSync(path.join(ROOT, 'player-import.js'), 'utf8');
+  const nationalIntegrity = fs.readFileSync(path.join(ROOT, 'national-integrity.js'), 'utf8');
+  const audit = fs.readFileSync(path.join(ROOT, 'audit-trail.js'), 'utf8');
+  const auditPage = fs.readFileSync(path.join(ROOT, 'audit-trail.html'), 'utf8');
+  const mediaPage = fs.readFileSync(path.join(ROOT, 'media.html'), 'utf8');
   assert.match(portal, /LEAGUE_ADMIN:'super-admin\.html'/);
   assert.match(publicHome, /LEAGUE_ADMIN: 'super-admin\.html'/);
   assert.ok(publicHome.includes("role === 'SUPER_ADMIN' ? 'Super Admin / League Administrator'"), 'Public account menu must use the combined authority label.');
@@ -368,6 +374,13 @@ test('Super Admin and League Administrator are one role, route and authority', (
   assert.match(legacy, /location\.replace\('super-admin\.html'\)/);
   assert.doesNotMatch(legacy, /league-admin\.js/, 'Legacy route must not run a second administrator application.');
   assert.match(operations, /hasLeagueAuthority/);
+  assert.match(publications, /if \(role === 'LEAGUE_ADMIN'\) role = 'SUPER_ADMIN'/, 'Legacy League Administrator must retain publication-review privileges.');
+  assert.match(playerImport, /'SUPER_ADMIN','LEAGUE_ADMIN'/, 'Legacy League Administrator must retain player portrait upload privileges.');
+  assert.match(nationalIntegrity, /'SUPER_ADMIN','LEAGUE_ADMIN'/, 'Legacy League Administrator must retain national integrity privileges.');
+  assert.match(audit, /'DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN'/, 'Legacy League Administrator must retain the same audit access as the Super Admin.');
+  assert.ok(superAdminPage.includes('publications-admin.js?v=53') && superAdminPage.includes('player-import.js?v=6') && superAdminPage.includes('national-integrity.js?v=3'));
+  assert.ok(mediaPage.includes('publications-admin.js?v=53'));
+  assert.ok(auditPage.includes('audit-trail.js?v=4'));
 });
 
 test('staff workspaces render role-prioritised task dashboards without duplicating destinations', () => {
