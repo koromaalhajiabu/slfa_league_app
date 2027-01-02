@@ -64,10 +64,12 @@ jobs:
           if (!uiCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Mobile action buttons must use a parallel two-column layout.');
           if (!html.includes('#staffAccountActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Staff account actions must not be forced into a single column.');
           if (!uiCss.includes('Explicit parallel layout for the page-level hero and account actions')) errors.push('Homepage hero actions must remain parallel.');
-          if (!sw.includes('"./workspace-shell.css?v=6"') || !sw.includes('"./workspace-shell.js?v=6"')) errors.push('The PWA shell must cache the current searchable workspace navigation assets.');
+          if (!sw.includes('"./workspace-shell.css?v=7"') || !sw.includes('"./workspace-shell.js?v=7"')) errors.push('The PWA shell must cache the current searchable workspace navigation assets.');
           if (!workspaceNavigation.includes('Search this workspace') || !workspaceNavigation.includes('details.dev-accordion') || !workspaceNavigation.includes('IntersectionObserver')) errors.push('Staff navigation must support searchable sections, Developer tools and current-section feedback.');
           if (!workspaceNavigation.includes('function itemSearchText(item, categoryLabel)') || !workspaceNavigation.includes('event.ctrlKey || event.metaKey') || !workspaceNavigation.includes("key === '/'") || !workspaceNavigation.includes('resultCount.textContent')) errors.push('Task search, keyboard shortcuts and result feedback must be available in staff navigation.');
           if (!workspaceCss.includes('.slfa-workspace-nav__search-input') || !workspaceCss.includes('.slfa-workspace-nav__group')) errors.push('Searchable navigation styles are missing.');
+          if (!workspaceNavigation.includes('function roleTaskOrder(items)') || !workspaceNavigation.includes('function taskDescription(label)') || !workspaceNavigation.includes('slfa-workspace-task-card')) errors.push('Role-specific task dashboards and action cards must be available.');
+          if (!workspaceCss.includes('.slfa-workspace-task-card__description') || !workspaceCss.includes('.slfa-workspace-nav__task-total')) errors.push('Task dashboard cards and role task totals must be styled.');
           if (!homeCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))')) errors.push('Home discovery actions must remain in a parallel mobile layout.');
           const primaryStart = html.indexOf('<div class="tabs-primary"');
           const primaryEnd = html.indexOf('</div>', primaryStart);
@@ -84,7 +86,7 @@ jobs:
           if (!html.includes('data-view="matches"') || !html.includes('id="matchList"')) errors.push('Detailed fixtures must remain in the dedicated Matches destination.');
           for (const file of ['developer.html','super-admin.html','referee.html','team-official.html','match-data-operator.html','media.html','disciplinary.html','league-admin.html']) {
             const page = fs.readFileSync(file,'utf8');
-            if (!page.includes('workspace-shell.css?v=6') || !page.includes('workspace-shell.js?v=6')) errors.push(file+' must load the current role-aware navigation.');
+            if (!page.includes('workspace-shell.css?v=7') || !page.includes('workspace-shell.js?v=7')) errors.push(file+' must load the current role-aware navigation.');
           }
           if (homeJs.includes('slfaQuickStandings') || homeJs.includes('data-home-tab="teams"') || homeJs.includes('data-home-tab="players"')) errors.push('The home dashboard must not repeat standings, Clubs or Players destinations.');
           if (!html.includes('home-dashboard.css?v=3') || !sw.includes('"./home-dashboard.css?v=3"') || homeCss.length < 10000) errors.push('The public competition discovery stylesheet must be linked and precached.');
