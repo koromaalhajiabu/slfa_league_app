@@ -61,7 +61,8 @@
   }
   function mount() {
     var role = $('whoRole'), target = $('roleTools');
-    var isAdmin = role && String(role.textContent || '').trim().toUpperCase().replace(/\s+/g,'_') === 'SUPER_ADMIN';
+    var roleLabel = role ? String(role.textContent || '').trim().toUpperCase() : '';
+    var isAdmin = roleLabel.indexOf('SUPER ADMIN') >= 0 || roleLabel.indexOf('LEAGUE ADMIN') >= 0;
     if (!isAdmin || !target || !target.querySelector('.sa-command-centre')) { removePrivatePanel(); return; }
     if ($(ID)) return;
     style();
