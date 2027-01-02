@@ -898,10 +898,10 @@ test('Developer reliability panel links the backup workflow without claiming tha
   assert.match(admin, /Restore drill: not completed/);
 });
 
-test('Audit Trail front-end access matches the database Developer and Super Admin allowlist', () => {
+test('Audit Trail front-end access matches the single Developer / League Authority allowlist', () => {
   const audit = fs.readFileSync(path.join(ROOT, 'audit-trail.js'), 'utf8');
   assert.match(audit, /\['DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN'\]\.indexOf\(role\)<0/);
-  assert.doesNotMatch(audit, /\['DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN'\]/);
+  assert.doesNotMatch(audit, /\['DEVELOPER','SUPER_ADMIN'\]\.indexOf\(role\)<0/);
 });
 
 
