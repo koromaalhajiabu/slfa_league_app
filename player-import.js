@@ -356,7 +356,7 @@
         .then(function (profile) {
           var p = profile.data || {};
           if (profile.error || String(p.status).toLowerCase() !== 'active' ||
-              String(p.system_role).toUpperCase() !== 'SUPER_ADMIN') {
+              (String(p.system_role).toUpperCase() !== 'SUPER_ADMIN' && String(p.system_role).toUpperCase() !== 'LEAGUE_ADMIN')) {
             throw new Error('Only an active Super Admin can upload player portraits.');
           }
           playerPhotoMessage('Compressing and uploading the portrait…', false);
