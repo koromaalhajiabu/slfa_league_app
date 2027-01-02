@@ -282,6 +282,7 @@
 
     var mainDetails = document.createElement('details');
     mainDetails.className = 'slfa-workspace-nav__main';
+    mainDetails.open = true;
 
     var summary = document.createElement('summary');
     summary.className = 'slfa-workspace-nav__main-summary';
