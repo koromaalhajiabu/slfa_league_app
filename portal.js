@@ -8,10 +8,14 @@
   if (isDeveloperSession) { authOptions.storage = window.sessionStorage; authOptions.storageKey = 'slfa-developer-account-session'; }
   var db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:authOptions});
   window.slfaDb=db;
-  var PAGES={DEVELOPER:'developer.html',SUPER_ADMIN:'super-admin.html',REFEREE:'referee.html',MEDIA_OFFICER:'media.html',DISCIPLINARY_OFFICER:'disciplinary.html',LEAGUE_ADMIN:'league-admin.html',TEAM_OFFICIAL:'team-official.html',MATCH_DATA_OPERATOR:'match-data-operator.html'};
+  var PAGES={DEVELOPER:'developer.html',SUPER_ADMIN:'super-admin.html',LEAGUE_ADMIN:'super-admin.html',REFEREE:'referee.html',MEDIA_OFFICER:'media.html',DISCIPLINARY_OFFICER:'disciplinary.html',TEAM_OFFICIAL:'team-official.html',MATCH_DATA_OPERATOR:'match-data-operator.html'};
   var portal=document.body.dataset.portal;
   var lastFreezeState=null;
   function $(id){return document.getElementById(id);}
+  function displayRole(profile, role) {
+    if (String(role || '').toUpperCase() === 'SUPER_ADMIN') return 'Super Admin / League Administrator';
+    return profile && profile.official_title || String(role || '').replace(/_/g,' ');
+  }
   function withPortalTimeout(promise, message) {
     return new Promise(function(resolve,reject) {
       var timer=setTimeout(function(){reject(new Error(message));},15000);
@@ -21,7 +25,7 @@
   function showSignIn(message){$('signIn').hidden=false;$('portalArea').hidden=true;$('pStatus').textContent=message||'';}
   function showMaintenance(p,role,message){
     $('signIn').hidden=true;$('portalArea').hidden=false;
-    $('whoName').textContent=p.full_name||p.email;$('whoRole').textContent=role.replace(/_/g,' ');
+    $('whoName').textContent=p.full_name||p.email;$('whoRole').textContent=displayRole(p,role);
     $('roleTools').innerHTML='<div class="post" style="text-align:center;padding:28px;border-top:5px solid #16834a"><h2>Application temporarily unavailable</h2><p>'+String(message||'The SLFA League App is in maintenance mode. Please try again later.').replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c];})+'</p></div>';
   }
   var portalSignInPending=false;
@@ -103,7 +107,7 @@
     if(role!==portal){
       if(PAGES[role]&&PAGES[role]!==location.pathname.split('/').pop()){location.replace(PAGES[role]);return;}
       $('signIn').hidden=true;$('portalArea').hidden=false;$('whoName').textContent=p.full_name||p.email;
-      $('whoRole').textContent=p.official_title||role.replace(/_/g,' ');
+      $('whoRole').textContent=displayRole(p,role);
       $('roleTools').innerHTML='<p class="muted">Your role does not have a portal yet. Ask the Technical Director.</p>';return;
     }
     $('signIn').hidden=true;$('portalArea').hidden=false;$('whoName').textContent=p.full_name||p.email;
