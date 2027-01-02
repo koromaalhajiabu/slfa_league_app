@@ -343,6 +343,21 @@ test('staff workspaces avoid duplicate Developer navigation and duplicate return
   assert.match(shell, /document\.querySelector\('\.portal-head \.back'\)/);
 });
 
+test('staff workspaces render role-prioritised task dashboards without duplicating destinations', () => {
+  const shell = fs.readFileSync(path.join(ROOT, 'workspace-shell.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'workspace-shell.css'), 'utf8');
+  for (const role of ['DEVELOPER','SUPER_ADMIN','LEAGUE_ADMIN','REFEREE','TEAM_OFFICIAL','MATCH_DATA_OPERATOR','MEDIA_OFFICER','DISCIPLINARY_OFFICER']) {
+    assert.match(shell, new RegExp(role + ': \\['));
+  }
+  for (const token of ['function roleTitle()', 'function roleTaskOrder(items)', 'function taskDescription(label)', 'slfa-workspace-task-card', 'slfa-workspace-task-card__badge', 'labels.workIntro']) {
+    assert.ok(shell.includes(token), 'Missing task dashboard behaviour: ' + token);
+  }
+  assert.match(css, /\.slfa-workspace-task-card/);
+  assert.match(css, /\.slfa-workspace-task-card__description/);
+  assert.match(css, /@media\(max-width:680px\)/);
+  assert.match(shell, /item\.id \+ '\\|' \+ item\.label/);
+});
+
 test('staff navigation is searchable, grouped and includes Developer accordion tools', () => {
   const shell = fs.readFileSync(path.join(ROOT, 'workspace-shell.js'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'workspace-shell.css'), 'utf8');
@@ -895,7 +910,7 @@ test('changed governance scripts use fresh asset versions and a new service-work
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
-  assert.match(sw, /const CACHE = 'slfa-app-v402'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v403'/);
 });
 
 test('SLFA app remains isolated from the Koroma Leone Tech website backend', () => {
@@ -990,7 +1005,7 @@ test('Football Visibility & Talent Spotlight uses lightweight media and public p
   assert.match(migration, /image\/jpeg/i);
   assert.doesNotMatch(migration, /video\//i);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'slfa-app-v402'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v403'/);
   assert.ok(sw.includes('"./premium-media.js?v=11"'));
   assert.ok(sw.includes('"./premium-media.css?v=5"'));
 });
@@ -1035,7 +1050,7 @@ test('shared action-button system is loaded and cached on every app page', () =>
   assert.match(css, /aria-selected="true"/);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.ok(sw.includes('"./slfa-modern-ui.css?v=8"'));
-  assert.match(sw, /const CACHE = 'slfa-app-v402'/);
+  assert.match(sw, /const CACHE = 'slfa-app-v403'/);
 });
 
 test('public polls use cryptographic browser keys and validate them in the database', () => {
@@ -1064,11 +1079,11 @@ test('poll security asset and database migration are included in the automatic p
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'release.json'), 'utf8'));
-  assert.ok(sw.includes("const CACHE = 'slfa-app-v402'"));
+  assert.ok(sw.includes("const CACHE = 'slfa-app-v403'"));
   assert.ok(sw.includes('"./polls-public.js?v=2"'));
   assert.ok(index.includes('polls-public.js?v=2'));
-  assert.equal(release.release_version, '2027.01.01.16');
-  assert.equal(release.service_worker, 'slfa-app-v402');
+  assert.equal(release.release_version, '2027.01.02.01');
+  assert.equal(release.service_worker, 'slfa-app-v403');
 });
 
 test('RLS overlap consolidation migration retains separate anon and authenticated policies', () => {
