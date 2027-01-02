@@ -149,9 +149,9 @@
       panel.id = ROOT_ID;
       panel.setAttribute('aria-labelledby','slfaWorkPrioritiesTitle');
       panel.innerHTML =
-        '<div class="wp-head"><div><span class="wp-kicker">SLFA · LIVE OPERATIONAL WORK</span><h2 id="slfaWorkPrioritiesTitle">Today’s priorities</h2><p class="wp-intro">Overdue items appear first, followed by upcoming deadlines and work awaiting review. These alerts come from the signed-in user’s authorised records.</p></div><button type="button" class="wp-refresh" id="slfaWpRefresh">Refresh priorities</button></div>' +
+        '<div class="wp-head"><div><span class="wp-kicker">SLFA · LIVE OPERATIONAL WORK</span><h2 id="slfaWorkPrioritiesTitle">Today’s priorities</h2><p class="wp-intro">Overdue items appear first, followed by upcoming deadlines and work awaiting review. Counts are drawn from the existing scheduled alert records; the League Authority can also see outstanding alerts assigned to other officials.</p></div><button type="button" class="wp-refresh" id="slfaWpRefresh">Refresh priorities</button></div>' +
         '<div class="wp-metrics">' +
-          '<article class="wp-metric"><span>Unread for you</span><strong id="slfaWpMyUnread">—</strong></article>' +
+          '<article class="wp-metric"><span>Unread · latest 15</span><strong id="slfaWpMyUnread">—</strong></article>' +
           '<article class="wp-metric"><span>Overdue / urgent</span><strong id="slfaWpOverdue">—</strong></article>' +
           '<article class="wp-metric"><span>Due soon</span><strong id="slfaWpDue">—</strong></article>' +
           '<article class="wp-metric"><span>Needs review</span><strong id="slfaWpReview">—</strong></article>' +
@@ -163,6 +163,12 @@
       $('slfaWpRefresh').addEventListener('click', refreshAll);
     }
     $('slfaWpTeamSection').hidden = !isSuperAdmin();
+    if (isSuperAdmin()) {
+      var metricLabels = panel.querySelectorAll('.wp-metric span');
+      if (metricLabels[1]) metricLabels[1].textContent = 'Overdue / urgent · staff';
+      if (metricLabels[2]) metricLabels[2].textContent = 'Due soon · staff';
+      if (metricLabels[3]) metricLabels[3].textContent = 'Needs review · staff';
+    }
     return panel;
   }
   function renderSelf() {
