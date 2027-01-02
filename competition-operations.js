@@ -215,7 +215,9 @@
   }
   function mount() {
     var role=$('whoRole'),target=$('roleTools');
-    if(!target||!role||upper(role.textContent).replace(/\s+/g,'_')!=='SUPER_ADMIN'||!target.querySelector('.sa-command-centre')){
+    var roleLabel=role?upper(role.textContent).replace(/\s+/g,' '):'';
+    var hasLeagueAuthority=roleLabel.indexOf('SUPER ADMIN')>=0||roleLabel.indexOf('LEAGUE ADMIN')>=0;
+    if(!target||!role||!hasLeagueAuthority||!target.querySelector('.sa-command-centre')){
       if(channel){try{db.removeChannel(channel);}catch(_){}channel=null;}
       var stale=$(ROOT_ID);if(stale)stale.remove();
       return;
