@@ -340,7 +340,7 @@ test('Super Admin has one authoritative fixture details and status editor', () =
 
 test('staff workspaces avoid duplicate Developer navigation and duplicate return links', () => {
   const shell = fs.readFileSync(path.join(ROOT, 'workspace-shell.js'), 'utf8');
-  assert.match(shell, /body\.getAttribute\('data-portal'\) === 'DEVELOPER'/);
+  assert.match(shell, /var isDeveloper = role === 'DEVELOPER'/);
   assert.match(shell, /document\.querySelector\('\.portal-head \.back'\)/);
 });
 
@@ -678,7 +678,7 @@ test('Match-Day Submission Inbox reconciles both club sheets and every assigned 
   assert.match(operations, /table:'match_commissioner_reports'/);
   assert.match(operations, /coInboxRows/);
   assert.match(operations, /function exportSubmissionInbox/);
-  assert.match(superAdmin, /competition-operations\.js\?v=5/);
+  assert.match(superAdmin, /competition-operations\.js\?v=6/);
 
   const teamSheetMigration = fs.readFileSync(
     path.join(ROOT, 'supabase/migrations/2026-11-26-team-official-team-sheet-and-ocr.sql'),
@@ -947,8 +947,8 @@ test('changed governance scripts use fresh asset versions and a new service-work
   const superAdmin = fs.readFileSync(path.join(ROOT, 'super-admin.html'), 'utf8');
   const auditPage = fs.readFileSync(path.join(ROOT, 'audit-trail.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(developer.includes('admin.js?v=51'));
-  assert.ok(superAdmin.includes('admin.js?v=46'));
+  assert.ok(developer.includes('admin.js?v=52'));
+  assert.ok(superAdmin.includes('admin.js?v=52'));
   assert.ok(superAdmin.includes('platform-broadcast.js?v=1'));
   assert.ok(developer.includes('platform-broadcast.js?v=1'));
   assert.ok(auditPage.includes('audit-trail.js?v=3'));
