@@ -260,6 +260,7 @@
       return;
     }
 
+    roleTaskOrder(items);
     items.forEach(function (item, index) {
       item.id = ensureItemId(item, index);
       item.category = categoryFor(item.label);
@@ -346,6 +347,11 @@
     var buckets = {};
     order.forEach(function (key) { buckets[key] = []; });
     items.forEach(function (item) { buckets[item.category].push(item); });
+    order.sort(function (a, b) {
+      var aPriority = buckets[a].length ? Math.min.apply(null, buckets[a].map(function (item) { return item.priority; })) : 9999;
+      var bPriority = buckets[b].length ? Math.min.apply(null, buckets[b].map(function (item) { return item.priority; })) : 9999;
+      return aPriority - bPriority;
+    });
 
     var groupRecords = [];
     var linkById = {};
@@ -354,6 +360,7 @@
       if (!buckets[key].length) return;
       var groupDetails = document.createElement('details');
       groupDetails.className = 'slfa-workspace-nav__group';
+      groupDetails.open = groupRecords.length === 0;
       groupDetails.addEventListener('toggle', function () {
         if (!groupDetails.open || search.value.trim()) return;
         groupRecords.forEach(function (other) {
