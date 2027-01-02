@@ -42,6 +42,7 @@ jobs:
           const adminJs = fs.readFileSync('admin.js','utf8');
           const legacyLeagueAdmin = fs.readFileSync('league-admin.html','utf8');
           const superAdminPage = fs.readFileSync('super-admin.html','utf8');
+          const privateRefereeInbox = fs.readFileSync('super-admin-referee-match-records.js','utf8');
           const competitionOperations = fs.readFileSync('competition-operations.js','utf8');
           const operationalPriorities = fs.readFileSync('match-ops-notifications.js','utf8');
           const matchdayNotifications = fs.readFileSync('supabase/migrations/2026-11-26-matchday-command-compliance-notifications.sql','utf8');
@@ -74,7 +75,9 @@ jobs:
           if (!sw.includes('"./workspace-shell.css?v=7"') || !sw.includes('"./workspace-shell.js?v=8"')) errors.push('The PWA shell must cache the current searchable workspace navigation assets.');
           if (!portalJs.includes("LEAGUE_ADMIN:'super-admin.html'") || !portalJs.includes("Super Admin / League Administrator")) errors.push('Legacy League Administrator accounts must route to the single Super Admin authority.');
           if (!html.includes("LEAGUE_ADMIN: 'super-admin.html'")) errors.push('The public sign-in portal selector must open the same Super Admin authority for legacy League Administrator accounts.');
+          if (!html.includes("role === 'SUPER_ADMIN' ? 'Super Admin / League Administrator'")) errors.push('The public account menu must display the combined authority label.');
           if (superAdminPage.includes('league-admin-super.js')) errors.push('The combined Super Admin portal must not load the retired separate League Administrator assignment interface.');
+          if (!superAdminPage.includes('super-admin-referee-match-records.js?v=6') || !privateRefereeInbox.includes("roleLabel.indexOf('SUPER ADMIN') >= 0")) errors.push('The private referee records inbox must remain compatible with the combined authority label.');
           if (!adminJs.includes('Super Admin / League Administrator Command Centre') || adminJs.includes('<option value="LEAGUE_ADMIN">League Administrator</option>')) errors.push('Staff UI must not present two separate league authority roles.');
           if (!legacyLeagueAdmin.includes("location.replace('super-admin.html')") || legacyLeagueAdmin.includes('league-admin.js')) errors.push('Legacy League Administrator URL must redirect to the single authority portal.');
           if (!competitionOperations.includes('hasLeagueAuthority')) errors.push('The matchday command centre must recognise the combined league authority title.');
